@@ -1,8 +1,9 @@
 'use client';
 
-// Tableau du classement d'activité de `/Activite` : filtre par chambre, vue par
-// score global ou par fonction, tooltip des composantes. Lignes et libellés
-// viennent de `Activite/page.tsx`, qui lit `activite_elus_mv`.
+// Tableau du classement d'activité de `/Activite` et `/Activite/[annee]` : filtre par
+// chambre, vue par score global ou par fonction, tooltip des composantes. Lignes et
+// libellés viennent de `Activite/ActiviteContenu.tsx`, qui lit `activite_elus_mv` ou
+// `activite_elus_annee_mv`.
 
 import { useState, useMemo } from 'react';
 import { useLocale } from 'next-intl';
@@ -61,6 +62,10 @@ type ViewMode = 'score' | FonctionKey;
 interface ActiviteTableProps {
   rows: ActiviteRow[];
   color: string;
+  /** Chambres classées sur la période, dans l'ordre des filtres ; la première est
+   *  sélectionnée d'office. Le Sénat seul en 2023 : un filtre Assemblée y ouvrirait
+   *  un tableau vide. Par défaut, les deux. */
+  chambres?: ChambreFilter[];
   labels: {
     tableTitle: string;
     tableDesc: string;
@@ -146,7 +151,7 @@ const WIDTH_CLASS_FOR: Record<'rang' | 'nom' | 'score', string> = {
 
 /** Un élu sans score garde sa ligne, en fin de classement, avec un badge qui
  *  nomme le motif ; le tri et le compte des classés en tiennent compte. */
-export function ActiviteTable({ rows, color, labels }: ActiviteTableProps) {
+export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'] }: ActiviteTableProps) {
   const locale = useLocale();
   const fonctionLabels: Record<FonctionKey, string> = {
     legiferer: labels.fonctionLabelLegiferer,
@@ -168,7 +173,7 @@ export function ActiviteTable({ rows, color, labels }: ActiviteTableProps) {
 
   const [sortKey, setSortKey] = useState<SortKey>('score');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [chambreFilter, setChambreFilter] = useState<ChambreFilter>('AN');
+  const [chambreFilter, setChambreFilter] = useState<ChambreFilter>(chambres[0] ?? 'AN');
   const [viewMode, setViewMode] = useState<ViewMode>('score');
 
   const filtered = useMemo(
@@ -274,10 +279,12 @@ export function ActiviteTable({ rows, color, labels }: ActiviteTableProps) {
     </th>
   );
 
-  const filterButtons: { key: ChambreFilter; label: string }[] = [
-    { key: 'AN', label: labels.filterAN },
-    { key: 'SN', label: labels.filterSN },
-  ];
+  const filterButtons: { key: ChambreFilter; label: string }[] = (
+    [
+      { key: 'AN', label: labels.filterAN },
+      { key: 'SN', label: labels.filterSN },
+    ] as const
+  ).filter(({ key }) => chambres.includes(key));
 
   return (
     <Card>

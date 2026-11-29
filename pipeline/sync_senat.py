@@ -1803,6 +1803,9 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
         contre_final = 0
         abstentions_final = 0
         absent_final = 0
+        # Les deux termes du taux de participation par année civile du scrutin, lus par
+        # `activite_elus_annee_mv` : la somme des années redonne le taux du mandat.
+        par_annee: dict[str, dict[str, int]] = {}
         cohesion_accord = 0
         cohesion_total = 0
 
@@ -1826,8 +1829,12 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                 continue
 
             is_final = (sesann, scrnum) in votes_finaux_set
+            annee = par_annee.setdefault(scrdat[:4], {"votes": 0, "scrutins": 0}) if is_final else None
 
             if posvotcod in ("1", "2", "3"):
+                if annee is not None:
+                    annee["votes"] += 1
+                    annee["scrutins"] += 1
                 # A voté — présent
                 if posvotcod == "1":
                     pour += 1
@@ -1866,6 +1873,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                     absent += 1
                     if is_final:
                         absent_final += 1
+                        annee["scrutins"] += 1
 
         # votes_total : tous scrutins pertinents (hors gouvernement ET hors président/déport)
         votes_total = pour + contre + abstentions + absent
@@ -1881,6 +1889,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                 "votes_absent": 0,
                 "scrutins_finaux_pendant_mandat": 0,
                 "taux_participation_votes_finaux": None,
+                "participation_par_annee": None,
                 "taux_cohesion_groupe": None,
             })
             continue
@@ -1914,6 +1923,11 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
             "votes_absent": absent,
             "scrutins_finaux_pendant_mandat": scrutins_finaux,
             "taux_participation_votes_finaux": taux_participation_votes_finaux,
+            # Une année sans scrutin final compté (présidence, statut exclu) n'a pas de
+            # taux : elle sort du détail, comme le taux du mandat sort à NULL.
+            "participation_par_annee": (
+                {a: v for a, v in sorted(par_annee.items()) if v["scrutins"] > 0} or None
+            ) if taux_participation_votes_finaux is not None else None,
             "taux_cohesion_groupe": taux_cohesion,
         })
 
@@ -1942,6 +1956,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
             "votes_absent": 0,
             "scrutins_finaux_pendant_mandat": 0,
             "taux_participation_votes_finaux": None,
+            "participation_par_annee": None,
             "taux_cohesion_groupe": None,
         })
 
@@ -1975,6 +1990,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
          "votes_abstentions": "int", "votes_absent": "int",
          "scrutins_finaux_pendant_mandat": "int",
          "taux_participation_votes_finaux": "numeric",
+         "participation_par_annee": "jsonb",
          "taux_cohesion_groupe": "numeric",
          "taux_participation_votes_solennels": "numeric",
          "scrutins_solennels_pendant_mandat": "int",
@@ -2297,6 +2313,60 @@ COMMISSION_CATACTCOD_EXCLUES = ("AUDRAP", "DEPLACEMENT")
 PRESENCE_SEN_TO_STATUT = {"PRESENT": "present", "EXCUSE": "excuse"}
 
 
+# Au-delà, `_retirer_presences_senat_perimees` ne retire rien et signale : un dump
+# tronqué ferait sinon vider la table. Au 2026-11-29, 50 présences étaient à retirer
+# sur 76 000.
+PRESENCES_A_RETIRER_MAX = 1000
+
+
+def _retirer_presences_senat_perimees(pg: psycopg.Connection, presences_payloads: list[dict]) -> None:
+    """Retire de `commission_presences` les lignes `SEN:` que le dump ne porte plus.
+
+    L'upsert seul n'en retire jamais aucune. Le 2026-11-29, 50 présences restaient
+    ainsi en base sans être comptées dans `acteurs.nb_commission_presences`, calculé
+    sur le dump : 45 d'une réunion que le Sénat a retirée (`SEN:1035038`), 5 de
+    participants retirés d'une feuille. Elles faussaient les présences par année de 48
+    sénateurs dans `activite_elus_annee_mv`, qui lit la table.
+
+    Toutes les réunions `SEN:` depuis `SENAT_DERNIERE_ELECTION` sont réconciliées, et
+    pas seulement celles du dump : le dump porte tout l'historique du Sénat, donc une
+    réunion de cette fenêtre qui en est absente a été retirée par le Sénat. Avant la
+    fenêtre, rien n'est lu dans le dump, donc rien n'est retiré. Même geste
+    que `_retirer_presences_perimees` d'`import_reunions_an.py` pour l'Assemblée
+    (décision d'Alex du 2026-11-29). Au-delà de `PRESENCES_A_RETIRER_MAX`, rien n'est
+    retiré et l'anomalie est signalée.
+    """
+    voulues = {(p["reunion_uid"], p["acteur_uid"]) for p in presences_payloads}
+    en_base = {
+        (r["reunion_uid"], r["acteur_uid"])
+        # Même fenêtre que les activités lues dans le dump (`import_presences_senat`) :
+        # une présence antérieure à l'élection n'est jamais dans `presences_payloads`.
+        # Une présence sans réunion en base reste réconciliée.
+        for r in lire(pg, "SELECT p.reunion_uid, p.acteur_uid FROM commission_presences p"
+                          " LEFT JOIN commission_reunions r ON r.uid = p.reunion_uid"
+                          " WHERE p.reunion_uid LIKE 'SEN:%%'"
+                          " AND (r.date_reunion IS NULL OR r.date_reunion >= %s::date)"
+                          " ORDER BY p.reunion_uid, p.acteur_uid", (SENAT_DERNIERE_ELECTION,))
+    }
+    a_retirer = sorted(en_base - voulues)
+    if len(a_retirer) > PRESENCES_A_RETIRER_MAX:
+        signaler_anomalie(
+            "sync_senat",
+            f"{len(a_retirer)} présences en commission à retirer, au-delà de "
+            f"{PRESENCES_A_RETIRER_MAX} : rien n'est retiré (dump tronqué ?)",
+        )
+        return
+    for i in range(0, len(a_retirer), 1000):
+        lot = a_retirer[i:i + 1000]
+        pg.execute(
+            "DELETE FROM commission_presences t"
+            " USING unnest(%s::text[], %s::text[]) AS v(r, a)"
+            " WHERE t.reunion_uid = v.r AND t.acteur_uid = v.a",
+            ([r for r, _ in lot], [a for _, a in lot]),
+        )
+    print(f"   🧹 {len(a_retirer)} présence(s) que le dump ne porte plus, retirée(s)")
+
+
 def import_presences_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     """Importe les réunions de commission Sénat + présences nominatives.
 
@@ -2441,6 +2511,11 @@ def import_presences_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
                                             journal=tqdm.write)
     perdues = len(perdues_r) + len(perdues_p)
     print(f"   Écrites : {ecrites_r} réunion(s), {ecrites_p} présence(s)")
+
+    # 5b. Les présences que le dump ne porte plus. Seulement si l'upsert n'a rien perdu :
+    # une présence perdue en route serait sinon retirée au lieu d'être retentée.
+    if not perdues:
+        _retirer_presences_senat_perimees(pg, presences_payloads)
 
     # 6. Recalcul du compteur acteurs, en une transaction avec sa remise à zéro. Sans la
     # remise à zéro, un sénateur qui disparaît de la feuille de présence garderait sa

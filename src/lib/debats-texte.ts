@@ -65,12 +65,46 @@ export async function lecteurDeTextes(
  * `/api/elus/[uid]/paroles`, pour que le fil et le tiroir lisent les mêmes lignes.
  *
  * Hors présidence de séance, et plus de 20 mots comme le score (`recalc_nb_prises_parole`).
+ * Pour un parlementaire en exercice, la règle de mandat du compteur aussi (migration
+ * `2026-11-29_prises_parole_periodes_mandat.sql`) : séance de sa chambre actuelle,
+ * pendant une de ses périodes de mandat (bornes comprises ; sans période, depuis
+ * `date_debut_mandat`), jamais en qualité de membre du Gouvernement. Sans elle, la fiche
+ * de 17 anciens ministres revenus au Parlement listait leurs interventions de ministre
+ * sous un compteur qui ne les compte pas (Bruno Retailleau : 78 comptées, 243 de plus
+ * listées, le 2026-11-29). Un ministre en fonction ou un ancien élu garde tout.
  */
 export function filtreParolesElu() {
   return sql`
     (i.role_debat <> 'president' or i.role_debat is null)
     and (i.orateur_qualite <> 'président de séance' or i.orateur_qualite is null)
-    and i.nb_mots > 20`;
+    and i.nb_mots > 20
+    and (
+      not exists (
+        select 1 from acteurs e
+        where e.uid = i.acteur_uid and (e.est_depute_actuel or e.est_senateur_actuel)
+      )
+      or exists (
+        select 1 from acteurs e
+        join debat_seances sm on sm.uid = i.seance_uid
+        where e.uid = i.acteur_uid
+          and sm.chambre = case when e.est_depute_actuel then 'AN' else 'SEN' end
+          and (
+            (e.periodes_mandat_assemblee is not null and exists (
+              select 1 from jsonb_array_elements(e.periodes_mandat_assemblee) pm
+              where sm.date_seance >= (pm->>'debut')::date
+                and (pm->>'fin' is null or sm.date_seance <= (pm->>'fin')::date)))
+            or (e.periodes_mandat_assemblee is null and sm.date_seance >= e.date_debut_mandat)
+          )
+          and not (
+            coalesce(i.orateur_qualite, '') ilike 'ministre%'
+            or coalesce(i.orateur_qualite, '') ilike 'premier ministre%'
+            or coalesce(i.orateur_qualite, '') ilike 'première ministre%'
+            or coalesce(i.orateur_qualite, '') ilike 'garde des sceaux%'
+            or coalesce(i.orateur_qualite, '') ilike 'secrétaire d%tat%'
+            or coalesce(i.orateur_qualite, '') = 'secrétaire d'
+          )
+      )
+    )`;
 }
 
 /**

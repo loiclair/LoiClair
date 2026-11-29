@@ -1,9 +1,35 @@
-// Top des parlementaires les plus actifs, pour la newsletter.
-// Source : vue matérialisée `activite_elus_mv` (rafraîchie en fin de cron nightly).
-// La page /Activite, elle, interroge la vue directement : elle a besoin de toutes
-// les colonnes et d'un mapping qui lui est propre.
+// Lectures partagées du score d'activité. Top des parlementaires les plus actifs, pour
+// la newsletter (vue `activite_elus_mv`), et années du classement annuel, pour le
+// sélecteur de période de `/Activite` et de la fiche élu, les pages `/Activite/[annee]`
+// et le sitemap (vue `activite_elus_annee_mv`). Les deux vues sont rafraîchies en fin
+// de cron nightly. La page /Activite interroge elle-même les vues pour ses lignes : elle
+// a besoin de toutes les colonnes et d'un mapping qui lui est propre.
 
 import { sql } from "@/lib/db"
+
+export type ActiviteAnnee = {
+  annee: number
+  /** Les chambres classées cette année-là : le Sénat seul en 2023, la 17ᵉ législature
+   *  de l'Assemblée n'ayant commencé que le 18 juillet 2024. */
+  chambres: ("AN" | "SN")[]
+}
+
+/** Les années du classement annuel, de la plus récente à la plus ancienne.
+ *
+ *  Lues dans la vue et non écrites en dur : l'année qui commence y entre seule au
+ *  premier rafraîchissement de janvier. Lève sur erreur, comme les autres lectures
+ *  des pages figées (D-136). */
+export async function getActiviteAnnees(): Promise<ActiviteAnnee[]> {
+  const rows = await sql<{ annee: number; chambres: string[] }[]>`
+    select annee, array_agg(distinct chambre order by chambre) as chambres
+    from activite_elus_annee_mv
+    group by annee
+    order by annee desc`
+  return rows.map((r) => ({
+    annee: r.annee,
+    chambres: r.chambres.filter((c): c is "AN" | "SN" => c === "AN" || c === "SN"),
+  }))
+}
 
 export type TopActiviteElu = {
   uid: string

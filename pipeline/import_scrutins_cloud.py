@@ -1,6 +1,8 @@
 # import_scrutins_cloud.py
 # Script pour importer les scrutins (votes) de l'AN 17e législature dans la base
-# et calculer des statistiques de vote par député (acteurs) et par groupe (organes).
+# et calculer des statistiques de vote par député (acteurs) et par groupe (organes),
+# dont `participation_par_annee`, les deux termes du taux de participation par année,
+# lus par le classement annuel `activite_elus_annee_mv`.
 #
 # Source : https://data.assemblee-nationale.fr/static/openData/repository/17/loi/scrutins/Scrutins.json.zip
 # Exécuter avec : python import_scrutins_cloud.py
@@ -427,6 +429,30 @@ def est_president_assemblee(mandats) -> bool:
 # ===================================================================
 # Boucle principale
 # ===================================================================
+
+def _participation_par_annee(scrutin_dates: list, exclus: list, vd: list, in_period) -> dict | None:
+    """Numérateur et dénominateur de `taux_participation_votes_finaux` d'un député, par
+    année civile du scrutin : `{"2025": {"votes": n, "scrutins": m}}`.
+
+    Mêmes règles que le taux, appliquées scrutin par scrutin : votes finaux hors motions
+    de censure (le troisième terme de `scrutin_dates` et de `exclus`, le quatrième de
+    `vd`), pendant le mandat (`in_period`), moins les non-votants institutionnels
+    MG/PAN/PSE (`exclus`). La somme des années redonne donc exactement les deux termes
+    du taux. Lu par `activite_elus_annee_mv`, qui en tire le taux de chaque année.
+    Appelée par `importer_scrutins_from_zip`, seulement quand le taux existe.
+    """
+    par_annee: dict[str, dict[str, int]] = {}
+    for d, _, fin in scrutin_dates:
+        if fin and in_period(d):
+            par_annee.setdefault(d[:4], {"votes": 0, "scrutins": 0})["scrutins"] += 1
+    for d, _, fin in exclus:
+        if fin and in_period(d):
+            par_annee.setdefault(d[:4], {"votes": 0, "scrutins": 0})["scrutins"] -= 1
+    for d, p, _, fin, _ in vd:
+        if fin and p in ("pour", "contre", "abstention"):
+            par_annee.setdefault(d[:4], {"votes": 0, "scrutins": 0})["votes"] += 1
+    return {a: v for a, v in sorted(par_annee.items()) if v["scrutins"] > 0} or None
+
 
 def importer_scrutins_from_zip(zip_ref: zipfile.ZipFile) -> int:
     """
@@ -1078,10 +1104,13 @@ def importer_scrutins_from_zip(zip_ref: zipfile.ZipFile) -> int:
         # son propre président ; l'Assemblée s'aligne, plutôt que de publier un chiffre
         # calculé sur 9 % de l'assiette des autres. Les compteurs bruts, eux, restent.
         # Même règle pour sa part de votes délégués, mesurée sur la même assiette tronquée.
+        participation_par_annee = _participation_par_annee(
+            scrutin_dates, exclus, vd, in_period) if taux_participation_votes_finaux is not None else None
         if acteur_ref in presidents_assemblee:
             taux_participation_votes_finaux = None
             taux_participation_votes_solennels = None
             taux_delegation = None
+            participation_par_annee = None
 
         ce = s["cohesion_eligible"]
         taux_cohesion = round(s["cohesion_accord"] / ce * 100, 2) if ce > 0 else None
@@ -1103,6 +1132,7 @@ def importer_scrutins_from_zip(zip_ref: zipfile.ZipFile) -> int:
             "scrutins_finaux_pendant_mandat": scrutins_finaux_en_mandat,
             "scrutins_solennels_pendant_mandat": scrutins_importants_en_mandat,
             "taux_participation_votes_finaux": taux_participation_votes_finaux,
+            "participation_par_annee": participation_par_annee,
             "taux_participation_votes_solennels": taux_participation_votes_solennels,
             "votes_finaux_solennels": votes_finaux_solennels_m,
             "votes_delegues": votes_delegues_m,

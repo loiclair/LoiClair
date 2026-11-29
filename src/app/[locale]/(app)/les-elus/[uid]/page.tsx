@@ -1160,6 +1160,10 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     rangsMesures: Record<MetricKey, number | null>;
   };
   let activiteScore: ActiviteScoreFull | null = null;
+  // Le même score, année par année (`activite_elus_annee_mv`), de la plus récente à la
+  // plus ancienne : le sélecteur de période de la carte Activité passe de l'un à
+  // l'autre sans recharger la page. Vide pour un élu hors du cumul.
+  let activiteParAnnee: ActiviteScoreFull[] = [];
   // Centiles (`cp_*`), rangs par mesure (`rang_*`) et rangs par fonction
   // (`rang_<fonction>`) ne sont pas déclarés ici : ils se lisent par `mesuresDeLigne`
   // et `fonctionsDeLigne` (`lib/activite-weights.ts`), seule correspondance entre les
@@ -1190,48 +1194,70 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     const chambre = (thisRow.chambre === 'AN' ? 'AN' : 'SN') as 'AN' | 'SN';
 
     // Le total de la chambre, compté sans transférer de ligne : sous-scores et rangs
-    // viennent de la vue (`2026-10-25_activite_rangs_par_fonction.sql`).
-    const [{ n: chambreTotal }] = await sql<{ n: number }[]>`
-      select count(*) as n
-      from activite_elus_mv
-      where chambre = ${chambre}
-        and score is not null`;
-
-    // Le total d'une fonction est celui de la chambre : chez un élu classé, la vue ne
-    // rend jamais de sous-score NULL (« Délibérer » a toujours les prises de parole,
-    // « Examiner les textes » toujours le rapporteur).
-    const rangsFonctions = fonctionsDeLigne(thisRow, 'rang');
-    const sousScores = Object.fromEntries(
-      (Object.keys(rangsFonctions) as FonctionKey[]).map((f) => [f, { rang: rangsFonctions[f], total: chambreTotal }]),
-    ) as Record<FonctionKey, { rang: number | null; total: number }>;
-
-    activiteScore = {
-      score: thisRow.score,
-      rank: thisRow.rang_chambre,
-      total: chambreTotal,
+    // viennent de la vue (`2026-10-25_activite_rangs_par_fonction.sql`). Même chose
+    // par année pour le classement annuel, plus les lignes annuelles de l'élu.
+    const [[{ n: chambreTotal }], lignesAnnees, totauxAnnees] = await Promise.all([
+      sql<{ n: number }[]>`
+        select count(*) as n
+        from activite_elus_mv
+        where chambre = ${chambre}
+          and score is not null`,
+      sql<(typeof thisRow & { annee: number; taux_participation_votes_finaux: number | null })[]>`
+        select * from activite_elus_annee_mv where uid = ${uid} order by annee desc`,
+      sql<{ annee: number; n: number }[]>`
+        select annee, count(score)::int as n
+        from activite_elus_annee_mv
+        where chambre = ${chambre}
+        group by annee
+        order by annee`,
+    ]);
+    const debutDecompte = debutDuDecompte(
       chambre,
-      ...mesuresDeLigne(thisRow, 'cp'),
-      nb_dossiers_inities: thisRow.nb_dossiers_inities ?? 0,
-      nb_textes_cosignes: thisRow.nb_textes_cosignes ?? 0,
-      nb_rapporteur: thisRow.nb_rapporteur ?? 0,
-      nb_rapports_controle: thisRow.nb_rapports_controle ?? 0,
-      nb_amendements_auteur: thisRow.nb_amendements_auteur ?? 0,
-      nb_amendements_cosignataire: thisRow.nb_amendements_cosignataire ?? 0,
-      nb_questions_orales: thisRow.nb_questions_orales ?? 0,
-      nb_questions_ecrites: thisRow.nb_questions_ecrites ?? 0,
-      nb_prises_parole: thisRow.nb_prises_parole ?? 0,
-      nb_commission_presences: thisRow.nb_commission_presences ?? null,
-      joursActifs: thisRow.jours_actifs ?? 0,
-      debutDecompte: debutDuDecompte(
+      thisRow.date_debut_mandat,
+      (acteur as { periodes_mandat_assemblee?: PeriodeMandat[] | null }).periodes_mandat_assemblee,
+    );
+
+    // Une ligne de vue (cumul ou année) mise à la forme de la carte. Le total d'une
+    // fonction est celui de la chambre : chez un élu classé, la vue ne rend jamais de
+    // sous-score NULL (« Délibérer » a toujours les prises de parole, « Examiner les
+    // textes » toujours le rapporteur).
+    const versCarte = (ligne: NonNullable<typeof thisRow>, total: number): ActiviteScoreFull => {
+      const rangsFonctions = fonctionsDeLigne(ligne, 'rang');
+      const sousScores = Object.fromEntries(
+        (Object.keys(rangsFonctions) as FonctionKey[]).map((f) => [f, { rang: rangsFonctions[f], total }]),
+      ) as Record<FonctionKey, { rang: number | null; total: number }>;
+      return {
+        score: ligne.score,
+        rank: ligne.rang_chambre,
+        total,
         chambre,
-        thisRow.date_debut_mandat,
-        (acteur as { periodes_mandat_assemblee?: PeriodeMandat[] | null }).periodes_mandat_assemblee,
-      ),
-      estPresidentChambre: thisRow.est_president_chambre,
-      estPresidentGroupe: thisRow.est_president_groupe ?? false,
-      sousScores,
-      rangsMesures: mesuresDeLigne(thisRow, 'rang'),
+        ...mesuresDeLigne(ligne, 'cp'),
+        nb_dossiers_inities: ligne.nb_dossiers_inities ?? 0,
+        nb_textes_cosignes: ligne.nb_textes_cosignes ?? 0,
+        nb_rapporteur: ligne.nb_rapporteur ?? 0,
+        nb_rapports_controle: ligne.nb_rapports_controle ?? 0,
+        nb_amendements_auteur: ligne.nb_amendements_auteur ?? 0,
+        nb_amendements_cosignataire: ligne.nb_amendements_cosignataire ?? 0,
+        nb_questions_orales: ligne.nb_questions_orales ?? 0,
+        nb_questions_ecrites: ligne.nb_questions_ecrites ?? 0,
+        nb_prises_parole: ligne.nb_prises_parole ?? 0,
+        nb_commission_presences: ligne.nb_commission_presences ?? null,
+        joursActifs: ligne.jours_actifs ?? 0,
+        debutDecompte,
+        estPresidentChambre: ligne.est_president_chambre,
+        estPresidentGroupe: ligne.est_president_groupe ?? false,
+        sousScores,
+        rangsMesures: mesuresDeLigne(ligne, 'rang'),
+      };
     };
+
+    activiteScore = versCarte(thisRow, chambreTotal);
+    const totalParAnnee = new Map(totauxAnnees.map((r) => [r.annee, r.n]));
+    activiteParAnnee = lignesAnnees.map((ligne) => ({
+      ...versCarte(ligne, totalParAnnee.get(ligne.annee) ?? 0),
+      annee: ligne.annee,
+      tauxParticipation: ligne.taux_participation_votes_finaux ?? null,
+    }));
   }
 
   const assemblyAverages = acteur.est_senateur_actuel ? senateAvg : assemblyAvg;
@@ -1344,6 +1370,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       wikipedia={wikipedia}
       assemblyAverages={assemblyAverages}
       activiteScore={activiteScore}
+      activiteParAnnee={activiteParAnnee}
       themesPredilection={themesPredilection}
       election={election}
       mandatsNationaux={mandatsNat}

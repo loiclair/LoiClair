@@ -8,6 +8,7 @@ import { Link, usePathname } from "@/i18n/navigation"
 import TopNav from "@/components/TopNav"
 import PageHero from "@/components/PageHero"
 import {
+  routeDeReference,
   usePagesSoeurs,
   usePageHero,
 } from "@/lib/navigation"
@@ -73,7 +74,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               }}
             >
               {subLinks.map((link) => {
-                const isActive = pathname === link.href
+                const isActive = routeDeReference(pathname) === link.href
                 return (
                   <Link
                     key={link.href}

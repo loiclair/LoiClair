@@ -38,7 +38,7 @@ export const ACTIVITE_WEIGHTS: Record<MetricKey, number> = {
 // bouge est un mensonge sur la page dont le sujet est la fiabilité. Elle ne se
 // dérive pas du journal des corrections, qui recense des erreurs de données et
 // non des changements de méthode : les deux ensembles ne coïncident pas.
-export const ACTIVITE_METHODE_MAJ = '2026-11-05';
+export const ACTIVITE_METHODE_MAJ = '2026-11-29';
 
 export type FonctionKey = 'legiferer' | 'deliberer' | 'controler' | 'commission';
 

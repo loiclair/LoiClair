@@ -275,6 +275,17 @@ const PAGES_L2: Record<string, PageL2Config> = {
 }
 
 /**
+ * La route dont `pathname` emprunte l'en-tête et la rangée de pages sœurs : une page
+ * par année du classement d'activité (`/Activite/2025`) est la même page que
+ * `/Activite` sur une autre période, avec le même titre et la même pastille active.
+ * Toute autre adresse est rendue telle quelle. Lue par `usePageHero`,
+ * `usePagesSoeurs` et `AppShell`.
+ */
+export function routeDeReference(pathname: string): string {
+  return /^\/Activite\/\d{4}$/.test(pathname) ? "/Activite" : pathname
+}
+
+/**
  * Les clés de traduction que lisent `usePageHero` et `usePagesSoeurs` par nom
  * variable, tirées des tables ci-dessus. Le navigateur ne reçoit qu'une partie du
  * catalogue (`src/i18n/messages-client.ts`) : une page ajoutée à une table y emporte
@@ -305,7 +316,7 @@ export function usePageHero(pathname: string): PageHeroProps | null {
   // rubrique : ni les articles des faits, ni les pages sœurs qui n'ont pas
   // d'élément. Complète (numéro, symbole, nom) en 64 px dès 640 px ; en `sm` en
   // dessous, où elle écraserait un titre de 22 px.
-  const el = elementDeRoute(accueil?.rubrique ?? pathname)
+  const el = elementDeRoute(accueil?.rubrique ?? routeDeReference(pathname))
   const element = el ? (
     <>
       <span className="sm:hidden">
@@ -346,7 +357,7 @@ export function usePageHero(pathname: string): PageHeroProps | null {
         ]),
   ]
 
-  const page = PAGES_L2[pathname]
+  const page = PAGES_L2[routeDeReference(pathname)]
   if (page) {
     return {
       title: t(page.titleKey),
@@ -401,7 +412,7 @@ export function usePageHero(pathname: string): PageHeroProps | null {
  */
 export function usePagesSoeurs(pathname: string): SubLink[] | undefined {
   const t = useTranslations()
-  const page = PAGES_L2[pathname]
+  const page = PAGES_L2[routeDeReference(pathname)]
   if (!page) return undefined
   const famille = (p: PageL2Config) => p.breadcrumb.slice(0, -1).map((c) => c.labelKey).join("/")
   const cle = famille(page)

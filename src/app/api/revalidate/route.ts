@@ -105,6 +105,8 @@ const ROUTES_NOCTURNES = [
 // dossier de `src/app`, groupe `(app)` compris : `[locale]` y couvre déjà /fr et /en,
 // et un segment dynamique rend obligatoire l'argument `'page'` de `revalidatePath`.
 const FICHES = [
+  // Le classement d'activité par année, figé comme `/Activite` et rafraîchi avec lui.
+  '/[locale]/(app)/Activite/[annee]',
   '/[locale]/(app)/les-elus/[uid]',
   '/[locale]/(app)/dossiers-legislatifs/[uid]/resume-ia',
   '/[locale]/(app)/dossiers-legislatifs/[uid]/debats',

@@ -367,6 +367,13 @@ export interface ActiviteScore {
   /** Rang de l'élu sur chaque mesure, null hors classement ou quand la mesure ne
    *  s'applique pas. Lu dans les colonnes `rang_*` d'`activite_elus_mv` par `page.tsx`. */
   rangsMesures?: Record<MetricKey, number | null>;
+  /** Année civile du classement (`activite_elus_annee_mv`), absente pour le cumul
+   *  depuis le début du mandat. Sur une année, `joursActifs` compte les jours de
+   *  mandat de l'année, et il n'y a pas de seuil de jours (D-376). */
+  annee?: number;
+  /** Taux de participation aux votes finaux de l'année, en %. Le cumul le lit dans
+   *  `acteurs.taux_participation_votes_finaux`, qui n'a pas de détail par année. */
+  tauxParticipation?: number | null;
 }
 
 // ── Helpers de présentation ────────────────────────────────────────────────

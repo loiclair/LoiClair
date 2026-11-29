@@ -1171,7 +1171,12 @@
     "affinitesDernierGroupe": "their last group",
     "affinitesPeuDeVotes": "based on {count, plural, one {# vote} other {# votes}}",
     "statVotesDelegation": "Votes by proxy",
-    "tooltipVotesDelegation": "Share of their votes cast by a colleague holding their proxy, on the final votes and solemn public ballots of the term, those of both participation rates. A proxy vote is still a valid vote and counts towards participation. The ordinance of 7 November 1958 allows, in the cases it lists, entrusting one's vote to a colleague, who may hold only one proxy. No-confidence motions are left out of the calculation."
+    "tooltipVotesDelegation": "Share of their votes cast by a colleague holding their proxy, on the final votes and solemn public ballots of the term, those of both participation rates. A proxy vote is still a valid vote and counts towards participation. The ordinance of 7 November 1958 allows, in the cases it lists, entrusting one's vote to a colleague, who may hold only one proxy. No-confidence motions are left out of the calculation.",
+    "periodeLabel": "Period:",
+    "periodeDepuisDebut": "Since the start",
+    "joursMandatAnneeLabel": "{count, plural, one {day in office} other {days in office}} in {annee}",
+    "joursActifsTooltipAnnee": "The member's days in office during the year, excluding time as a minister. They relate the year's activity to its duration.",
+    "rankOutOfTooltipAnnee": "Over a single year, the ranking covers every sitting member who sat for at least one day that year, excluding sitting ministers and presidents of a chamber or of a group, with no minimum time in office. The total is therefore lower than the size of the chamber."
   },
   "kpis": {
     "pageTitle": "The facts",
@@ -2997,7 +3002,26 @@
     "chartTitleContribSN": "What makes up each group's score in the Senate",
     "chartDescContrib": "Average points each function adds: the full bar is the group's average score.",
     "badgePresidentGroupe": "Unranked: leads a political group",
-    "badgePresidentGroupeTooltip": "Leader of a political group: their work as group leader is tracked by no public metric. The member is left out of the ranking and of the comparisons; their raw figures remain visible."
+    "badgePresidentGroupeTooltip": "Leader of a political group: their work as group leader is tracked by no public metric. The member is left out of the ranking and of the comparisons; their raw figures remain visible.",
+    "periodeLabel": "Period:",
+    "periodeDepuisDebut": "Since the start",
+    "anneeIntro": "Ranking for {annee} alone. Each count is divided by the member's days in office in {annee}, with no minimum: every member who sat for at least one day is ranked.",
+    "anneeIntroEnCours": "Ranking for {annee}, still under way: it covers the days since 1 January. Each count is divided by the member's days in office in {annee}, with no minimum: every member who sat for at least one day is ranked.",
+    "anneeSansAN": "The National Assembly has no data for {annee}: the 17th legislature began on 18 July 2024.",
+    "podiumVide": "No member of this chamber is ranked in {annee}.",
+    "pageMetaTitleAnnee": "Which members of parliament were the most active in {annee}? — LoiClair",
+    "pageMetaDescAnnee": "Ranking of sitting members of parliament by their activity in {annee}: 11 measures (votes, bills, reports, amendments, questions, speeches, committees), relative to their days in office that year.",
+    "tableTitleAnnee": "Ranking of sitting members of parliament, {annee}",
+    "tableCountAnnee": "{count} sitting members of parliament who sat in {annee}",
+    "tableCountRankedAnnee": "· {ranked} ranked, {unranked} without a score (presiding the chamber or a group).",
+    "tableNoteAnnee": "Score 0–100: weighted average of percentiles over 11 metrics (4 functions, 10 points in total), normalised by days in office during the year. Rank recalculated for the active chamber filter. Over a single year there is no minimum length: only the presidents of a chamber or of a group stay unranked.",
+    "colRangTooltipAnnee": "Rank among the members of the chamber ranked for the year, with no minimum time in office (excluding sitting ministers, presidents of a chamber and group presidents). Members with equal scores share the same rank.",
+    "joursActifsTooltipAnnee": "The member's days in office during the year, excluding time as a minister, used to relate each count to its duration.",
+    "concept2NoteAnnee": "Over a single year there is no minimum: every member who sat for at least one day that year is ranked, and their days in office that year are shown with their score.",
+    "methodologyAnnee": "Yearly ranking — The period selector ranks members over a single calendar year, from 1 January to 31 December, or up to today for the current year. The formula is the same as for the cumulative ranking: each count for the year is divided by the member's days in office that year, then turned into a percentile among the members of their chamber ranked for the same year. Two differences: there is no 180-day threshold, so every member who sat for at least one day is ranked; and a member who did not sit at all that year, as a minister for instance, is not listed for it. As for the cumulative ranking, only members sitting today are ranked. A co-signature on a bill tabled before the member arrived counts in their first year in office. The National Assembly has no data before 18 July 2024.",
+    "anneePopulation": "Only members sitting today are listed, if they sat in {annee}: a member who has since left is not shown, nor is one who arrived after {annee}.",
+    "anneePopulationEnCours": "Only members sitting today are listed: a member who has left since 1 January is not shown.",
+    "concept1DescAnnee": "The {an} deputies and {sn} senators currently in office (17th legislature), provided they sat for at least one day during the year. Sitting ministers are excluded from the ranking: holding government office suspends normal parliamentary activity. The presidents of the National Assembly and the Senate and the presidents of political groups remain listed but are not ranked. Over a single year there is no minimum time in office: each count is related to the member's days in office that year. Former ministers who returned to the Assembly or the Senate stay in the ranking, with their time as ministers deducted from their days in office. What they did as ministers does not count: neither their government's bills nor their speeches from the government benches."
   },
   "answerSuccesLegislatif": {
     "sectionAnswer": "The answer",

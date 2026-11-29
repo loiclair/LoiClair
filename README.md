@@ -22,7 +22,7 @@ Le site est édité par l'association LoiClair, association loi 1901 sans but lu
 - **Votes** : une page par scrutin public à liste nominative, avec sa propre adresse à partager, un hémicycle où chaque élu est un point rangé avec son groupe, la position de chaque groupe, ceux qui ont voté contre leur groupe et le vote de chaque élu, les autres votes du même texte, et une image de partage propre au vote ; la fiche d'un texte, celle d'un élu, le fil d'actualité, la newsletter et le quiz d'affinité y mènent
 - **Ce qui me concerne** : le lecteur coche ce qui décrit sa situation (locataire, retraité, chef de TPE…) et voit les articles et amendements qui pourraient le concerner, avec la raison et le passage cité ; classement fait chaque nuit par Claude Haiku 5.5 ; cases cochées, tri et recherche restent dans le navigateur, qui charge le même contenu pour tout le monde
 - **Les élus** : la fiche de chaque parlementaire et membre du Gouvernement, avec le résultat de l'élection qui lui a donné son siège (législatives 2024, sénatoriales 2023 et 2026) et la part de ses votes finaux où il a voté comme chaque groupe de sa chambre, et la recherche de ses élus par code postal pour les contacter ; depuis la fiche d'un texte, écrire aussi à son auteur ou à ses rapporteurs, ou au Premier ministre par son formulaire pour un texte du Gouvernement ; sur cette même fiche, les élus les plus actifs sur le texte, chambre par chambre, classés par un score qui fond prises de parole en séance, amendements déposés et présences en commission à l'Assemblée, avec la méthode du score d'activité
-- **Activité** : le classement de l'activité des parlementaires, avec une méthode publiée ; depuis l'annuaire des élus ou la fiche d'un élu, deux élus de la même chambre se comparent face à face, score, quatre fonctions et leurs mesures, jours de mandat, cohésion avec le groupe, taux d'adoption des amendements et sujets de prédilection
+- **Activité** : le classement de l'activité des parlementaires, avec une méthode publiée, depuis le début du mandat ou sur une seule année (`/Activite/[annee]`), la même période se choisissant sur la fiche de chaque élu ; depuis l'annuaire des élus ou la fiche d'un élu, deux élus de la même chambre se comparent face à face, score, quatre fonctions et leurs mesures, jours de mandat, cohésion avec le groupe, taux d'adoption des amendements et sujets de prédilection
 - **Faits** : des articles chiffrés sur la promulgation et l'application des lois, les délais, la représentativité, la loyauté aux groupes, le budget de l'Assemblée et du Sénat
 - **Quiz** : un quiz d'affinité politique fondé sur de vrais scrutins, et un quiz sur le processus législatif
 - **Processus législatif** — comprendre comment une loi est fabriquée, étape par étape
@@ -65,7 +65,7 @@ src/
 │       │   ├── Month/          # Fil d'actualité
 │       │   ├── ce-qui-me-concerne/ # Articles et amendements classés par situation de lecteur
 │       │   ├── les-elus/       # Annuaire et fiches des parlementaires
-│       │   ├── Activite/       # Classement d'activité parlementaire
+│       │   ├── Activite/       # Classement d'activité parlementaire, cumulé ; [annee]/ par année
 │       │   ├── Quiz/           # Quiz affinité + processus législatif
 │       │   ├── processus-legislatif/ # Page pédagogique (organes + parcours + types)
 │       │   ├── newsletter/     # Inscription, confirmation, désabonnement

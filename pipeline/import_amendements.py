@@ -1,8 +1,9 @@
 # import_amendements.py
 # Importe les comptages d'amendements (AN + Sénat) dans Postgres.
-# Enrichit les tables acteurs (nb_amendements_auteur, nb_amendements_cosignataire, et
-# le sort des amendements dont l'élu est l'auteur amendements_par_sort, lu par la
-# section « Amendements » de la fiche élu) et dossiers_legislatifs (nb_amendements_deposes,
+# Enrichit les tables acteurs (nb_amendements_auteur, nb_amendements_cosignataire, le
+# sort des amendements dont l'élu est l'auteur amendements_par_sort, lu par la section
+# « Amendements » de la fiche élu, et les deux totaux par année de dépôt
+# amendements_par_annee, lus par le classement annuel `activite_elus_annee_mv`) et dossiers_legislatifs (nb_amendements_deposes,
 # nb_amendements_adoptes, et leur répartition par groupe amendements_par_groupe), et
 # remplit la table amendements (un amendement adopté par ligne, avec son auteur et le
 # lien vers sa page officielle). Répartition et table sont lues par la section
@@ -327,17 +328,29 @@ def build_signet_to_dossier_map() -> dict:
 
 
 class EluCounts:
-    """Compteurs d'un élu. `sorts` détaille `auteur` par case de `SORTS_AMENDEMENT` ;
-    tout passe par `compter_auteur`, ce qui garde la somme égale au total."""
-    __slots__ = ("auteur", "cosign", "sorts")
+    """Compteurs d'un élu. `sorts` détaille `auteur` par case de `SORTS_AMENDEMENT`, et
+    `par_annee` détaille les deux totaux par année civile de dépôt (`{"2025": {"auteur":
+    n, "cosign": m}}`, écrit dans `acteurs.amendements_par_annee` et lu par le classement
+    annuel `activite_elus_annee_mv`). Tout passe par `compter_auteur` et
+    `compter_cosign`, ce qui garde chaque détail égal à son total."""
+    __slots__ = ("auteur", "cosign", "sorts", "par_annee")
     def __init__(self):
         self.auteur = 0
         self.cosign = 0
         self.sorts = dict.fromkeys(SORTS_AMENDEMENT, 0)
+        self.par_annee: dict[str, dict[str, int]] = {}
 
-    def compter_auteur(self, sort: str) -> None:
+    def _annee(self, annee: str) -> dict[str, int]:
+        return self.par_annee.setdefault(annee, {"auteur": 0, "cosign": 0})
+
+    def compter_auteur(self, sort: str, annee: str) -> None:
         self.auteur += 1
         self.sorts[sort] += 1
+        self._annee(annee)["auteur"] += 1
+
+    def compter_cosign(self, annee: str) -> None:
+        self.cosign += 1
+        self._annee(annee)["cosign"] += 1
 
 
 class DossierCounts:
@@ -479,6 +492,39 @@ def _sort_an(cycle: dict) -> str:
     return "autre"
 
 
+def _dates_textes_an() -> dict[str, str]:
+    """Uid → date de dépôt (« YYYY-MM-DD ») des textes de l'Assemblée en base.
+
+    Dernier repli de `_annee_depot_an`, pour les quelques amendements que la source ne
+    date pas du tout. Une lecture, environ 20 000 lignes.
+    """
+    with connexion() as conn:
+        return {
+            r["uid"]: str(r["date_depot"])
+            for r in lire(conn, "select uid, date_depot from textes"
+                                " where chambre <> 'Sénat' and date_depot is not null order by uid")
+        }
+
+
+def _annee_depot_an(cycle: dict, parts: list[str], dates_textes: dict[str, str]) -> str | None:
+    """Année civile de dépôt d'un amendement de l'Assemblée, pour `EluCounts.par_annee`.
+
+    `cycleDeVie.dateDepot`, puis `datePublication`, puis `dateSort` : une date absente
+    est un objet `xsi:nil`, jamais une chaîne vide. Au 2026-11-29, 10 amendements sur
+    152 000 n'ont pas de `dateDepot`, dont 6 sans aucune date ; ceux-là prennent l'année
+    de dépôt du texte amendé (troisième segment du chemin dans le ZIP, `json/{dossier}/
+    {texte}/{amendement}.json`), à défaut rendent None (`process_an` les range alors
+    dans l'année en cours, pour garder la somme des années égale au total).
+    """
+    for cle in ("dateDepot", "datePublication", "dateSort"):
+        valeur = cycle.get(cle)
+        if isinstance(valeur, str) and len(valeur) >= 4 and valeur[:4].isdigit():
+            return valeur[:4]
+    texte = parts[2] if len(parts) > 3 else None
+    date_texte = dates_textes.get(texte or "")
+    return date_texte[:4] if date_texte else None
+
+
 def _amendement_de_seance_an(amd: dict, dossier_uid: str, chemin: str) -> dict:
     """Ce que `RattachementVotes` et `amendements_rejetes` lisent d'un amendement de
     séance : uid, dossier, numéro cité, article visé, date du sort (AAAA-MM-JJ, None tant
@@ -532,6 +578,8 @@ def process_an(known_dossier_uids: set, elu_counts: dict, dossier_counts: dict, 
     skipped_dossier = 0
     skipped_gouv = 0
     counted = 0
+    sans_annee = 0
+    dates_textes = _dates_textes_an()
 
     for name in tqdm(json_files, desc="Amendements AN"):
         try:
@@ -588,6 +636,10 @@ def process_an(known_dossier_uids: set, elu_counts: dict, dossier_counts: dict, 
             continue
 
         counted += 1
+        annee = _annee_depot_an(cycle, parts, dates_textes)
+        if annee is None:
+            sans_annee += 1
+            annee = str(date.today().year)
 
         # Auteur principal
         acteur_ref = auteur.get("acteurRef", "")
@@ -598,7 +650,7 @@ def process_an(known_dossier_uids: set, elu_counts: dict, dossier_counts: dict, 
             if ec is None:
                 ec = EluCounts()
                 elu_counts[acteur_ref] = ec
-            ec.compter_auteur(_sort_an(cycle))
+            ec.compter_auteur(_sort_an(cycle), annee)
         # Sénateurs en exercice compris : sur un texte, un amendement déposé comme
         # député reste le sien (voir `ecrire_amendements_elus`).
         if acteur_ref:
@@ -618,12 +670,14 @@ def process_an(known_dossier_uids: set, elu_counts: dict, dossier_counts: dict, 
                     if ec is None:
                         ec = EluCounts()
                         elu_counts[ref] = ec
-                    ec.cosign += 1
+                    ec.compter_cosign(annee)
 
     print(f"\n   ✅ AN terminé : {total} amendements dans des dossiers connus")
     print(f"   ⏭️  {skipped_dossier} amendements hors dossiers connus (ignorés)")
     print(f"   🏛️  {skipped_gouv} amendements gouvernementaux (comptés pour le dossier, pas pour les élus)")
     print(f"   👤 {counted} amendements parlementaires comptabilisés pour les élus")
+    if sans_annee:
+        print(f"   ⚠️  {sans_annee} amendement(s) sans aucune date, rangés dans l'année en cours")
     print(f"   ✅ {len(adoptes)} amendements adoptés retenus pour la table amendements")
     # Gardé ouvert pour `amendements_rejetes`, qui relit les fichiers des rejetés retenus.
     return zf
@@ -1103,7 +1157,8 @@ def process_senat(signet_map: dict, elu_counts: dict, dossier_counts: dict,
     # séance n'a ni signataire ni sort (voir `_cles_groupe_senat`) : absent d'`amdsen`,
     # il n'est compté pour aucun élu, ce qui était déjà le cas du total.
     cur.execute(f"""
-        SELECT amdsen.nomuse, amdsen.prenomuse, amdsen.rng, amd.sorid, amd.irrid
+        SELECT amdsen.nomuse, amdsen.prenomuse, amdsen.rng, amd.sorid, amd.irrid,
+               substr(amd.datdep, 1, 4) AS annee
         FROM amdsen
         JOIN amd ON amdsen.amdid = amd."id"
         WHERE amd.txtid IN ({placeholders})
@@ -1136,10 +1191,10 @@ def process_senat(signet_map: dict, elu_counts: dict, dossier_counts: dict,
                 sort = SORTS_SENAT.get(sorid, "autre")
             else:
                 sort = "irrecevable" if (row["irrid"] or "").strip() else "en_attente"
-            ec.compter_auteur(sort)
+            ec.compter_auteur(sort, row["annee"])
             counted_auteur += 1
         else:
-            ec.cosign += 1
+            ec.compter_cosign(row["annee"])
             counted_cosign += 1
 
     print(f"   👤 {counted_auteur} enregistrements auteur, {counted_cosign} cosignataire ({unmatched} sans match en base)")
@@ -1188,8 +1243,10 @@ def upsert_results(elu_counts: dict, dossier_counts: dict):
         for uid, ec in elu_counts.items()
     ]
     # Un élu qui n'a que cosigné n'a pas de sort à détailler : NULL, comme un élu absent.
+    # Le détail par année, lui, existe dès qu'il y a un amendement, cosigné ou non.
     sorts_rows = [
-        {"uid": uid, "amendements_par_sort": ec.sorts if ec.auteur else None}
+        {"uid": uid, "amendements_par_sort": ec.sorts if ec.auteur else None,
+         "amendements_par_annee": dict(sorted(ec.par_annee.items())) or None}
         for uid, ec in elu_counts.items()
     ]
     dossier_rows = [
@@ -1214,17 +1271,19 @@ def upsert_results(elu_counts: dict, dossier_counts: dict):
                 remise_a_zero="t.est_depute_actuel OR t.est_senateur_actuel",
             )
             print(f"   👤 {len(acteur_rows)} acteurs comptés, {n} ligne(s) modifiée(s)")
-            n = mettre_a_jour(conn, "acteurs", "uid", {"amendements_par_sort": "jsonb"}, sorts_rows)
+            n = mettre_a_jour(conn, "acteurs", "uid",
+                              {"amendements_par_sort": "jsonb", "amendements_par_annee": "jsonb"},
+                              sorts_rows)
             with conn.cursor() as cur:
                 # Même périmètre que la remise à zéro des compteurs juste au-dessus.
                 cur.execute(
-                    "UPDATE acteurs SET amendements_par_sort = NULL "
-                    "WHERE amendements_par_sort IS NOT NULL "
+                    "UPDATE acteurs SET amendements_par_sort = NULL, amendements_par_annee = NULL "
+                    "WHERE (amendements_par_sort IS NOT NULL OR amendements_par_annee IS NOT NULL) "
                     "AND (est_depute_actuel OR est_senateur_actuel) AND NOT (uid = ANY(%s))",
                     ([r["uid"] for r in sorts_rows],),
                 )
                 n += cur.rowcount
-            print(f"   📊 Sort des amendements par élu : {n} ligne(s) modifiée(s)")
+            print(f"   📊 Sort et années des amendements par élu : {n} ligne(s) modifiée(s)")
         with conn.transaction():
             n = mettre_a_jour(
                 conn, "dossiers_legislatifs", "uid",

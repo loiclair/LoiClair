@@ -1176,7 +1176,12 @@
     "affinitesDernierGroupe": "son dernier groupe",
     "affinitesPeuDeVotes": "sur {count, plural, one {# vote} other {# votes}}",
     "statVotesDelegation": "Votes par délégation",
-    "tooltipVotesDelegation": "Part de ses votes déposés par un collègue porteur de sa délégation, sur les votes finaux et les scrutins publics solennels du mandat, ceux des deux taux de participation. Un vote par délégation reste un vote valide et compte dans la participation. L'ordonnance du 7 novembre 1958 permet, dans les cas qu'elle énumère, de confier son vote à un collègue, qui ne peut en porter qu'un seul. Les motions de censure sont exclues du calcul."
+    "tooltipVotesDelegation": "Part de ses votes déposés par un collègue porteur de sa délégation, sur les votes finaux et les scrutins publics solennels du mandat, ceux des deux taux de participation. Un vote par délégation reste un vote valide et compte dans la participation. L'ordonnance du 7 novembre 1958 permet, dans les cas qu'elle énumère, de confier son vote à un collègue, qui ne peut en porter qu'un seul. Les motions de censure sont exclues du calcul.",
+    "periodeLabel": "Période :",
+    "periodeDepuisDebut": "Depuis le début",
+    "joursMandatAnneeLabel": "{count, plural, one {jour de mandat} other {jours de mandat}} en {annee}",
+    "joursActifsTooltipAnnee": "Jours de mandat de l'élu dans l'année, hors périodes ministérielles. Ils servent à rapporter l'activité de l'année à la durée.",
+    "rankOutOfTooltipAnnee": "Sur une année, le classement porte sur tous les élus en exercice qui ont siégé au moins un jour dans l'année, hors ministres en fonction et présidents de chambre et de groupe, sans durée minimale. Le total est donc inférieur à l'effectif de la chambre."
   },
   "kpis": {
     "pageTitle": "Les faits",
@@ -3002,7 +3007,26 @@
     "chartTitleContribSN": "Ce qui fait le score de chaque groupe au Sénat",
     "chartDescContrib": "Points apportés en moyenne par chaque fonction : la barre entière est le score moyen du groupe.",
     "badgePresidentGroupe": "Non classé : préside un groupe",
-    "badgePresidentGroupeTooltip": "Président d'un groupe politique : son travail de président de groupe n'est suivi par aucune métrique publique. L'élu sort du classement et des comparaisons ; ses chiffres bruts restent visibles."
+    "badgePresidentGroupeTooltip": "Président d'un groupe politique : son travail de président de groupe n'est suivi par aucune métrique publique. L'élu sort du classement et des comparaisons ; ses chiffres bruts restent visibles.",
+    "periodeLabel": "Période :",
+    "periodeDepuisDebut": "Depuis le début",
+    "anneeIntro": "Classement sur la seule année {annee}. Chaque compte est divisé par les jours de mandat de l'élu en {annee}, sans durée minimale : tout élu qui a siégé au moins un jour est classé.",
+    "anneeIntroEnCours": "Classement sur l'année {annee}, en cours : il porte sur les jours écoulés depuis le 1ᵉʳ janvier. Chaque compte est divisé par les jours de mandat de l'élu en {annee}, sans durée minimale : tout élu qui a siégé au moins un jour est classé.",
+    "anneeSansAN": "L'Assemblée nationale n'a pas de données pour {annee} : la 17ᵉ législature a commencé le 18 juillet 2024.",
+    "podiumVide": "Aucun parlementaire de cette chambre n'est classé en {annee}.",
+    "pageMetaTitleAnnee": "Quels parlementaires ont été les plus actifs en {annee} ? — LoiClair",
+    "pageMetaDescAnnee": "Classement des parlementaires en exercice sur leur activité de {annee} : 11 mesures (votes, dossiers, rapports, amendements, questions, prises de parole, commissions), rapportées aux jours de mandat dans l'année.",
+    "tableTitleAnnee": "Classement des parlementaires en exercice, année {annee}",
+    "tableCountAnnee": "{count} parlementaires en exercice qui ont siégé en {annee}",
+    "tableCountRankedAnnee": "· {ranked} classés, {unranked} sans score (présidence de la chambre ou d'un groupe).",
+    "tableNoteAnnee": "Score 0–100 : moyenne pondérée des centiles sur 11 métriques (4 fonctions, 10 points au total), normalisée par les jours de mandat dans l'année. Rang recalculé selon le filtre chambre actif. Sur une année, aucune durée minimale : seuls les présidents de chambre et de groupe restent hors classement.",
+    "colRangTooltipAnnee": "Rang sur les parlementaires classés de la chambre pour l'année, sans durée minimale de mandat (hors ministres en fonction, présidents de chambre et présidents de groupe). À score égal, les élus partagent le même rang.",
+    "joursActifsTooltipAnnee": "Jours de mandat de l'élu dans l'année, hors périodes ministérielles, utilisés pour rapporter chaque compte à la durée.",
+    "concept2NoteAnnee": "Sur une année, aucune durée minimale : tout élu qui a siégé au moins un jour dans l'année est classé, et ses jours de mandat de l'année s'affichent avec son score.",
+    "methodologyAnnee": "Classement par année — Le sélecteur de période classe les élus sur une seule année civile, du 1ᵉʳ janvier au 31 décembre, ou jusqu'à aujourd'hui pour l'année en cours. La formule est celle du cumul : chaque compte de l'année est divisé par les jours de mandat de l'élu dans l'année, puis converti en centile parmi les élus de sa chambre classés la même année. Deux différences : il n'y a pas de seuil de 180 jours, tout élu qui a siégé au moins un jour est classé ; un élu qui n'a pas siégé de l'année, ministre par exemple, n'y figure pas. Comme pour le cumul, seuls les élus en exercice aujourd'hui sont classés. Une cosignature sur un texte déposé avant l'arrivée de l'élu compte dans sa première année de mandat. L'Assemblée nationale n'a pas de données avant le 18 juillet 2024.",
+    "anneePopulation": "Seuls les élus en exercice aujourd'hui y figurent, s'ils ont siégé en {annee} : un élu parti depuis n'apparaît pas, un élu arrivé après {annee} non plus.",
+    "anneePopulationEnCours": "Seuls les élus en exercice aujourd'hui y figurent : un élu parti depuis le 1ᵉʳ janvier n'apparaît pas.",
+    "concept1DescAnnee": "Les {an} députés et {sn} sénateurs actuellement en exercice (17ᵉ législature), s'ils ont siégé au moins un jour dans l'année. Les ministres en fonction sont exclus du classement : occuper un poste gouvernemental suspend l'activité parlementaire normale. Les présidents de l'Assemblée et du Sénat et les présidents de groupe politique restent affichés, mais ne sont pas classés. Sur une année, aucune durée minimale de mandat : chaque compte est rapporté aux jours de mandat de l'élu dans l'année. Les anciens ministres redevenus députés ou sénateurs restent dans le classement, leur période ministérielle déduite de leurs jours de mandat. Ce qu'ils ont fait comme ministres ne compte pas : ni les projets de loi de leur gouvernement, ni leurs interventions au banc du Gouvernement."
   },
   "answerSuccesLegislatif": {
     "sectionAnswer": "La réponse",

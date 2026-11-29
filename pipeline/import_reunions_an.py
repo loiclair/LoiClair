@@ -5,7 +5,8 @@
 # Source : https://data.assemblee-nationale.fr/static/openData/repository/17/vp/reunions/Agenda.json.zip
 # Tables peuplées :
 #   • commission_reunions   (1 ligne par réunion confirmée avec feuille de présence)
-#   • commission_presences  (1 ligne par participant nominatif, statut present/excuse)
+#   • commission_presences  (1 ligne par participant nominatif, statut present/excuse ;
+#     celles d'une réunion du ZIP que le ZIP ne porte plus sont retirées)
 #   • commission_reunions_dossiers (réunion ↔ dossier examiné, lu dans l'ordre du jour)
 #
 # À la fin, recalcule acteurs.nb_commission_presences (count(*) par acteur, statut='present').
@@ -28,6 +29,7 @@ from dotenv import load_dotenv
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _alertes import signaler_anomalie  # noqa: E402
 from _db import connexion, mettre_a_jour  # noqa: E402
 from _sync_cache import (
     NotModified,
@@ -126,6 +128,9 @@ def importer_reunions(zip_ref: zipfile.ZipFile) -> int:
     # Réunion retenue → dossiers de son ordre du jour (ensemble vide compris), pour
     # `_ecrire_liens_dossiers`, dont la réconciliation compare elle-même à la base.
     liens: dict[str, set[str]] = {}
+    # Toutes les réunions de commission du ZIP, retenues ou non (annulées comprises),
+    # pour `_retirer_presences_perimees`.
+    reunions_du_zip: set[str] = set()
     skipped_type = 0
     skipped_etat = 0
     skipped_no_participants = 0
@@ -143,6 +148,8 @@ def importer_reunions(zip_ref: zipfile.ZipFile) -> int:
         if r.get("@xsi:type") != "reunionCommission_type":
             skipped_type += 1
             continue
+        if r.get("uid"):
+            reunions_du_zip.add(f"AN:{r['uid']}")
         if (r.get("cycleDeVie") or {}).get("etat") != "Confirmé":
             skipped_etat += 1
             continue
@@ -215,6 +222,12 @@ def importer_reunions(zip_ref: zipfile.ZipFile) -> int:
         )
         print(f"   {ecrites} présence(s) écrite(s) (nouvelles ou changées)")
         perdues += perdues_presences
+
+    # Après l'upsert, et seulement s'il n'a rien perdu : une présence perdue en route
+    # serait sinon comptée comme « à retirer » au lieu d'être retentée la nuit suivante.
+    if not perdues:
+        print("\n🧹 Présences que le ZIP ne confirme plus")
+        _retirer_presences_perimees(reunions_du_zip, presences_payloads)
 
     print("\n🔄 Recalcul acteurs.nb_commission_presences (députés)")
     _update_compteur_acteurs(presences_counts)
@@ -297,6 +310,54 @@ def _ecrire_liens_dossiers(liens: dict[str, set[str]]) -> None:
           f"{len({d for _, d in voulus})} dossiers) : {len(a_ajouter)} ajouté(s), "
           f"{len(a_retirer)} retiré(s)"
           + (f" ; {ignores} dossier(s) de l'agenda inconnus de la base" if ignores else ""))
+
+
+# Au-delà, `_retirer_presences_perimees` ne retire rien et signale l'anomalie.
+PRESENCES_A_RETIRER_MAX = 1000
+
+
+def _retirer_presences_perimees(reunions_du_zip: set[str], presences_payloads: list[dict]) -> None:
+    """Retire de `commission_presences` les lignes d'une réunion du ZIP que le ZIP ne
+    porte plus : réunion annulée ou supprimée depuis, sans feuille de présence, ou
+    participant retiré de la feuille.
+
+    L'upsert seul n'en retire jamais aucune. Le 2026-11-29, 87 présences de 11 réunions
+    restaient ainsi en base sans être comptées dans `acteurs.nb_commission_presences`,
+    calculé sur le ZIP, dont 61 « présents » d'une réunion du 2026-06-24 annulée depuis.
+    Elles faussaient les présences par année de 130 députés dans `activite_elus_annee_mv`,
+    qui lit la table, et celles d'un dossier dans `dossier_presences_elus`.
+
+    Une réunion absente du ZIP garde ses présences, comme ses liens aux dossiers
+    (`_ecrire_liens_dossiers`). Réunions de l'Assemblée seulement : les `SEN:` sont à
+    `sync_senat.py`. Une requête de lecture, puis des suppressions par lots. Une erreur
+    lève, et le script sort en 1 sans confirmer le cache HTTP.
+    """
+    voulues = {(p["reunion_uid"], p["acteur_uid"]) for p in presences_payloads}
+    with connexion() as conn:
+        en_base = set(conn.execute(
+            "select reunion_uid, acteur_uid from commission_presences"
+            " where reunion_uid = any(%s)", (sorted(reunions_du_zip),)).fetchall())
+    a_retirer = sorted(en_base - voulues)
+    # Garde-fou : un ZIP tronqué ferait sinon vider la table. 113 lignes à retirer au
+    # 2026-11-29 (87 présents, 26 excusés), sur 94 000.
+    if len(a_retirer) > PRESENCES_A_RETIRER_MAX:
+        signaler_anomalie(
+            "import_reunions_an",
+            f"{len(a_retirer)} présences en commission à retirer, au-delà de "
+            f"{PRESENCES_A_RETIRER_MAX} : rien n'est retiré (ZIP tronqué ?)",
+        )
+        return
+    for i in range(0, len(a_retirer), TAILLE_LOT_LIENS):
+        lot = a_retirer[i : i + TAILLE_LOT_LIENS]
+        with connexion() as conn, conn.transaction():
+            conn.execute(
+                "delete from commission_presences t"
+                " using unnest(%s::text[], %s::text[]) as v(r, a)"
+                " where t.reunion_uid = v.r and t.acteur_uid = v.a",
+                ([r for r, _ in lot], [a for _, a in lot]),
+            )
+    print(f"   {len(a_retirer)} présence(s) retirée(s), sur "
+          f"{len({r for r, _ in a_retirer})} réunion(s)")
 
 
 def _update_compteur_acteurs(counts: dict[str, int]) -> None:

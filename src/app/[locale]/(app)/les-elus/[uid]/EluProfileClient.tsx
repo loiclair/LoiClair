@@ -43,6 +43,7 @@ import BlocElection from './BlocElection';
 import type { ElectionAffichee } from '@/lib/election-affichage';
 import { InfoBulle } from '@/components/ContacterMesElusBanner';
 import ComparerElusModal, { chambreDe } from '@/components/ComparerElusModal';
+import { PeriodeSelector } from '@/components/ui/PeriodeSelector';
 import type { ActeurMeta } from '@/lib/search/acteur-index';
 import {
   AccordGroupeRow, AmendementRow, COULEURS_INFO, FonctionRow, MandatRow, ParoleRow, QuestionRow, RepartitionSorts, StatTaux, TexteRow,
@@ -52,6 +53,11 @@ import {
   type LienWikipedia, type MandatAffiche, type MandatLocal, type Question, type TransparenceElement, type VoteNominatif,
   ORDRE_TRANSPARENCE, TITRE_BLOC_MANDATS,
 } from './EluRows';
+
+// Teinte des pastilles de période : le teal de `--primary` (#06B6D4) en clair, écrit en
+// hexadécimal parce que `PeriodeSelector` en dérive son fond de survol (`${color}18`).
+// C'est aussi la couleur du sélecteur de `/Activite`.
+const COULEUR_PERIODE = '#06B6D4';
 
 interface Acteur {
   uid: string;
@@ -143,6 +149,9 @@ interface Props {
   wikipedia: LienWikipedia | null;
   assemblyAverages: AssemblyAverages | null;
   activiteScore?: ActiviteScore | null;
+  /** Le même score année par année, de la plus récente à la plus ancienne (`page.tsx`,
+   *  `activite_elus_annee_mv`). Vide sans sélecteur de période. */
+  activiteParAnnee?: ActiviteScore[];
   /** Ses trois sujets de prédilection, déjà traduits et dans l'ordre (`themes_elus_mv`). Vide sans bloc. */
   themesPredilection?: string[];
   /** L'élection qui a donné le siège, prête à afficher (`preparerElection`). `null` sans bloc. */
@@ -271,6 +280,7 @@ export default function EluProfileClient({
   wikipedia,
   assemblyAverages,
   activiteScore,
+  activiteParAnnee = [],
   themesPredilection = [],
   election = null,
   mandatsNationaux = [],
@@ -400,56 +410,68 @@ export default function EluProfileClient({
     amendements: amendements.some((a) => a.dossier?.titreTraduit),
   };
 
+  // Période de la carte Activité : `'cumul'` (depuis le début du mandat) ou une année.
+  // Changer de période remplace score, rangs, mesures et jours de mandat sans recharger
+  // la page ; les autres sections gardent le cumul. Une année absente des lignes
+  // (impossible depuis le sélecteur) retombe sur le cumul.
+  const [periode, setPeriode] = useState('cumul');
+  const activite = periode === 'cumul'
+    ? activiteScore
+    : (activiteParAnnee.find((a) => String(a.annee) === periode) ?? activiteScore);
+  const surUneAnnee = activite?.annee !== undefined;
+
   const metricValues = useMemo<Record<MetricKey, number | null>>(() => ({
-    cpPart: activiteScore?.cpPart ?? null,
-    cpDoss: activiteScore?.cpDoss ?? null,
-    cpCosign: activiteScore?.cpCosign ?? null,
-    cpRapp: activiteScore?.cpRapp ?? null,
-    cpRappCtrl: activiteScore?.cpRappCtrl ?? null,
-    cpAmendAuteur: activiteScore?.cpAmendAuteur ?? null,
-    cpAmendCosign: activiteScore?.cpAmendCosign ?? null,
-    cpQuestO: activiteScore?.cpQuestO ?? null,
-    cpQuestE: activiteScore?.cpQuestE ?? null,
-    cpPrisesParole: activiteScore?.cpPrisesParole ?? null,
-    cpCommPres: activiteScore?.cpCommPres ?? null,
-  }), [activiteScore]);
+    cpPart: activite?.cpPart ?? null,
+    cpDoss: activite?.cpDoss ?? null,
+    cpCosign: activite?.cpCosign ?? null,
+    cpRapp: activite?.cpRapp ?? null,
+    cpRappCtrl: activite?.cpRappCtrl ?? null,
+    cpAmendAuteur: activite?.cpAmendAuteur ?? null,
+    cpAmendCosign: activite?.cpAmendCosign ?? null,
+    cpQuestO: activite?.cpQuestO ?? null,
+    cpQuestE: activite?.cpQuestE ?? null,
+    cpPrisesParole: activite?.cpPrisesParole ?? null,
+    cpCommPres: activite?.cpCommPres ?? null,
+  }), [activite]);
 
   // Le compte de chaque mesure, qui accorde son libellé dans la carte (« 1 dossier
   // déposé ») ; null pour la participation, qui est un taux.
   const metricCount = useMemo<Record<MetricKey, number | null>>(() => ({
     cpPart: null,
-    cpDoss: activiteScore?.nb_dossiers_inities ?? null,
-    cpCosign: activiteScore?.nb_textes_cosignes ?? null,
-    cpRapp: activiteScore?.nb_rapporteur ?? null,
-    cpRappCtrl: activiteScore?.nb_rapports_controle ?? null,
-    cpAmendAuteur: activiteScore?.nb_amendements_auteur ?? null,
-    cpAmendCosign: activiteScore?.nb_amendements_cosignataire ?? null,
-    cpQuestO: activiteScore?.nb_questions_orales ?? null,
-    cpQuestE: activiteScore?.nb_questions_ecrites ?? null,
-    cpPrisesParole: activiteScore?.nb_prises_parole ?? null,
-    cpCommPres: activiteScore?.nb_commission_presences ?? null,
-  }), [activiteScore]);
+    cpDoss: activite?.nb_dossiers_inities ?? null,
+    cpCosign: activite?.nb_textes_cosignes ?? null,
+    cpRapp: activite?.nb_rapporteur ?? null,
+    cpRappCtrl: activite?.nb_rapports_controle ?? null,
+    cpAmendAuteur: activite?.nb_amendements_auteur ?? null,
+    cpAmendCosign: activite?.nb_amendements_cosignataire ?? null,
+    cpQuestO: activite?.nb_questions_orales ?? null,
+    cpQuestE: activite?.nb_questions_ecrites ?? null,
+    cpPrisesParole: activite?.nb_prises_parole ?? null,
+    cpCommPres: activite?.nb_commission_presences ?? null,
+  }), [activite]);
 
   const metricRaw = useMemo<Record<MetricKey, string | null>>(() => {
     const nf = new Intl.NumberFormat(locale);
     const comptes = Object.fromEntries(
       Object.entries(metricCount).map(([m, n]) => [m, n === null ? null : nf.format(n)]),
     ) as Record<MetricKey, string | null>;
+    // Le taux de l'année vient de la vue annuelle ; celui du cumul, d'`acteurs`.
+    const taux = surUneAnnee ? (activite?.tauxParticipation ?? null) : acteur.taux_participation_votes_finaux;
     return {
       ...comptes,
       // Le brut ne dépend pas du centile : un président de groupe, hors classement,
       // n'a pas de centile mais bien un taux, que la fiche promet de montrer. Seuls
       // les présidents de chambre n'ont pas de taux (D-124), d'où « — » chez eux.
-      cpPart: activiteScore && acteur.taux_participation_votes_finaux != null
+      cpPart: activite && taux != null
         // Style `percent` : l'espace avant le signe est français, pas anglais. Les
         // fractions fixées font l'arrondi, au même nombre de décimales que « Ses votes ».
         ? new Intl.NumberFormat(locale, {
             style: 'percent',
             minimumFractionDigits: decimalesParticipation,
             maximumFractionDigits: decimalesParticipation,
-          }).format(acteur.taux_participation_votes_finaux / 100) : null,
+          }).format(taux / 100) : null,
     };
-  }, [activiteScore, metricCount, acteur.taux_participation_votes_finaux, decimalesParticipation, locale]);
+  }, [activite, surUneAnnee, metricCount, acteur.taux_participation_votes_finaux, decimalesParticipation, locale]);
 
   // Les jours de mandat comptés, second chiffre de l'en-tête de la carte Activité,
   // et le seul qui reste hors classement : c'est le dénominateur de toutes les
@@ -457,9 +479,32 @@ export default function EluProfileClient({
   const blocJours = (a: ActiviteScore) => (
     <div className="elu-activite-bloc">
       <span className="elu-chiffres-n">{new Intl.NumberFormat(locale).format(a.joursActifs)}</span>
-      <span className="elu-activite-legende" title={t('joursActifsTooltip')} style={{ cursor: 'help' }}>
-        {t('joursMandatLabel', { count: a.joursActifs, date: dateLongue(a.debutDecompte) })}
+      <span
+        className="elu-activite-legende"
+        title={a.annee !== undefined ? t('joursActifsTooltipAnnee') : t('joursActifsTooltip')}
+        style={{ cursor: 'help' }}
+      >
+        {a.annee !== undefined
+          ? t('joursMandatAnneeLabel', { count: a.joursActifs, annee: String(a.annee) })
+          : t('joursMandatLabel', { count: a.joursActifs, date: dateLongue(a.debutDecompte) })}
       </span>
+    </div>
+  );
+
+  // Le sélecteur de période, en tête de la carte : « Depuis le début », puis chaque
+  // année où l'élu a siégé. Absent quand il n'y a rien à choisir.
+  const selecteurPeriode = activiteParAnnee.length > 0 && (
+    <div style={{ marginBottom: '1rem' }}>
+      <PeriodeSelector
+        options={[
+          { key: 'cumul', label: t('periodeDepuisDebut') },
+          ...activiteParAnnee.map((a) => ({ key: String(a.annee), label: String(a.annee) })),
+        ]}
+        value={surUneAnnee ? String(activite?.annee) : 'cumul'}
+        color={COULEUR_PERIODE}
+        label={t('periodeLabel')}
+        onSelect={setPeriode}
+      />
     </div>
   );
 
@@ -1463,27 +1508,28 @@ export default function EluProfileClient({
           ? t.rich('activiteSectionDesc', { chambre: activiteScore.chambre, sup: (chunks) => <sup>{chunks}</sup> })
           : undefined}
       >
-        {/* `!activiteScore` et non `vide.activite`, sa valeur exacte : seul le test
+        {activite && selecteurPeriode}
+        {/* `!activite` et non `vide.activite`, sa valeur exacte : seul le test
             direct réduit le type pour les branches qui suivent. */}
-        {!activiteScore ? (
+        {!activite ? (
           <p className="elu-absent">{t('emptyActivite')}</p>
-        ) : activiteScore.estPresidentChambre || activiteScore.estPresidentGroupe ? (
+        ) : activite.estPresidentChambre || activite.estPresidentGroupe ? (
           /* Hors classement, mais pas sans activité : le score et le rang tombent,
              les onze mesures restent, sans rien qui situe l'élu dans sa chambre.
              Même rendu pour un président de groupe, avec son propre motif : sa
              participation aux votes n'est pas neutralisée, c'est le travail de
              conduite du groupe qu'aucun compteur ne voit. */
           <>
-            <div className="elu-activite-tete">{blocJours(activiteScore)}</div>
+            <div className="elu-activite-tete">{blocJours(activite)}</div>
             <p className="elu-empty" style={{ padding: '0.875rem 0 0.25rem' }}>
-              {activiteScore.estPresidentChambre ? t('scoreUnavailablePresident') : t('scoreUnavailablePresidentGroupe')}
+              {activite.estPresidentChambre ? t('scoreUnavailablePresident') : t('scoreUnavailablePresidentGroupe')}
             </p>
             <div className="elu-fonctions">
               {FONCTION_ORDER.map((fk) => (
                 <FonctionRow
                   key={fk}
                   fonctionKey={fk}
-                  activiteScore={activiteScore}
+                  activiteScore={activite}
                   metricValues={metricValues}
                   metricRaw={metricRaw}
                   metricCount={metricCount}
@@ -1491,7 +1537,7 @@ export default function EluProfileClient({
                 />
               ))}
             </div>
-            {blocThemes}
+            {!surUneAnnee && blocThemes}
             <div className="elu-liens-activite">
               {lienComparer}
               <Link href="/Activite#methodologie" className="elu-voir hover:underline">
@@ -1499,9 +1545,9 @@ export default function EluProfileClient({
               </Link>
             </div>
           </>
-        ) : activiteScore.score === null ? (
+        ) : activite.score === null ? (
           <>
-            <p className="elu-empty">{t('scoreUnavailable', { joursActifs: activiteScore.joursActifs })}</p>
+            <p className="elu-empty">{t('scoreUnavailable', { joursActifs: activite.joursActifs })}</p>
             {lienComparer}
           </>
         ) : (
@@ -1509,17 +1555,17 @@ export default function EluProfileClient({
             <div className="elu-activite-tete">
               <div className="elu-activite-bloc">
                 <span className="elu-activite-grand">
-                  {activiteScore.rank}<sup>{t('rangSuffixe', { rang: activiteScore.rank ?? 0 })}</sup>
+                  {activite.rank}<sup>{t('rangSuffixe', { rang: activite.rank ?? 0 })}</sup>
                 </span>
                 <span className="elu-activite-legende">
                   {/* Le total n'est pas l'effectif de la chambre mais le nombre d'élus
                       classés : sans l'infobulle, « sur 554 députés » à côté d'un Palais
                       Bourbon qui en compte 577 se lit comme une erreur. */}
-                  <span title={t('rankOutOfTooltip')} style={{ cursor: 'help' }}>
-                    {t('rankOutOf', { total: activiteScore.total, chambre: activiteScore.chambre })}
+                  <span title={surUneAnnee ? t('rankOutOfTooltipAnnee') : t('rankOutOfTooltip')} style={{ cursor: 'help' }}>
+                    {t('rankOutOf', { total: activite.total, chambre: activite.chambre })}
                   </span>
                   <span className="elu-activite-sep" aria-hidden>·</span>
-                  {t('scoreSur100', { score: activiteScore.score })}
+                  {t('scoreSur100', { score: activite.score })}
                   {/* La réserve se lit là où se lit le score : la méthodologie la
                       donnait, mais seul le lecteur qui y descend la voyait. */}
                   <span className="elu-mesure-info">
@@ -1527,21 +1573,21 @@ export default function EluProfileClient({
                   </span>
                 </span>
               </div>
-              {blocJours(activiteScore)}
+              {blocJours(activite)}
             </div>
             <div className="elu-fonctions">
               {FONCTION_ORDER.map((fk) => (
                 <FonctionRow
                   key={fk}
                   fonctionKey={fk}
-                  activiteScore={activiteScore}
+                  activiteScore={activite}
                   metricValues={metricValues}
                   metricRaw={metricRaw}
                   metricCount={metricCount}
                 />
               ))}
             </div>
-            {blocThemes}
+            {!surUneAnnee && blocThemes}
             <div className="elu-liens-activite">
               {lienComparer}
               <Link href="/Activite#methodologie" className="elu-voir hover:underline">
