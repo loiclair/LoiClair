@@ -36,6 +36,7 @@ import { fonctionElu, type DrapeauxMandat, type FonctionElu } from '@/lib/ancien
 import { completerGroupesAnciens } from '@/lib/groupe-ancien-elu';
 import DossierHero, { RAPPORTEURS_AFFICHES } from './DossierHero';
 import DossierBodySkeleton from './DossierBodySkeleton';
+import RepriseAilleurs from './RepriseAilleurs';
 import ContacterMesElusBanner, { type PersonneContact } from '@/components/ContacterMesElusBanner';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -164,6 +165,8 @@ type DossierRow = {
   date_depot?: string | null;
   date_promulgation?: string | null;
   statut_final?: string | null;
+  /** Uid du dossier qui a repris celui-ci, lu dans `fusion_dossier` ; voir `DossierHero`. */
+  reprise_dans?: string | null;
   procedure_libelle?: string | null;
   titre?: string | null;
   titre_en?: string | null;
@@ -255,7 +258,13 @@ export default async function ResumeIAPage({ params }: { params: Promise<{ local
         d.lien_senat, d.url_legifrance, d.nb_amendements_deposes, d.nb_amendements_adoptes, d.amendements_par_groupe,
         d.initiateur_groupe_libelle, d.textes_associes_refs,
         (select to_jsonb(c) from (select ${COLONNES_CONTACT} from acteurs a where a.uid = d.initiateur_acteur_ref) c)
-          as initiateur_acteur_ref
+          as initiateur_acteur_ref,
+        -- Le lien ne sort que si le dossier repreneur est en base, sinon il mènerait
+        -- à une page introuvable. « Examen commun » n'est pas une reprise : écarté.
+        (select r.uid from dossiers_legislatifs r
+          where d.fusion_dossier::jsonb ->> 'cause' = 'Dossier absorbé'
+            and r.uid = d.fusion_dossier::jsonb ->> 'dossierAbsorbantRef'
+            and r.uid <> d.uid) as reprise_dans
       from dossiers_legislatifs d
       where d.uid = ${uid}
       limit 1`,
@@ -417,6 +426,7 @@ export default async function ResumeIAPage({ params }: { params: Promise<{ local
         // Le titre officiel, sous le titre traduit ; absent quand rien n'est traduit.
         titreOfficiel={titreTraduit(dossier, locale) ? dossier.titre ?? null : null}
         statutFinal={dossier.statut_final ?? null}
+        repriseDans={(dossier as DossierRow).reprise_dans ?? null}
         procedureLibelle={dossier.procedure_libelle ?? null}
         hasProcedureAcceleree={hasProcedureAcceleree}
         dateDepot={dossier.date_depot ?? null}
@@ -1232,6 +1242,9 @@ async function DossierBody({
       controle={isDossierControle}
       elusActifs={elusActifsParChambre}
       pourVous={pourVous}
+      encartAvantResume={dossier.reprise_dans
+        ? <RepriseAilleurs locale={locale} repriseDans={dossier.reprise_dans} />
+        : null}
     />
   );
 }

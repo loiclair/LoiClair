@@ -54,6 +54,10 @@ interface DossierHeroProps {
    *  le badge IA et ce titre s'affichent sous le titre (D-002). */
   titreOfficiel?: string | null;
   statutFinal: string | null;
+  /** Dossier qui a repris celui-ci (`fusion_dossier.dossierAbsorbantRef` de l'Assemblée,
+   *  cause « Dossier absorbé »), par exemple un texte retiré puis redéposé : son examen
+   *  se poursuit sous un autre uid. Null sinon, ou si ce dossier n'est pas en base. */
+  repriseDans?: string | null;
   procedureLibelle: string | null;
   hasProcedureAcceleree: boolean;
   dateDepot: string | null;
@@ -84,6 +88,7 @@ export default async function DossierHero({
   titre,
   titreOfficiel,
   statutFinal,
+  repriseDans,
   procedureLibelle,
   hasProcedureAcceleree,
   dateDepot,
@@ -117,6 +122,14 @@ export default async function DossierHero({
       // dans les tiroirs.
       pills: [],
       trailing: <BadgeStatut statut={statutFinal} statutLabel={translateStatut(statutFinal, tDossiers)} />,
+      // À côté du statut, seule ligne visible sur mobile : un « Retiré » sans suite
+      // laissait croire le texte abandonné, alors que son examen continuait dans un
+      // autre dossier (LOI-94).
+      pillsApres: repriseDans ? [{
+        children: t('repriseAilleurs'),
+        href: `/dossiers-legislatifs/${repriseDans}/resume-ia`,
+        internal: true,
+      }] : undefined,
     });
   }
 

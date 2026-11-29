@@ -41,6 +41,9 @@ export interface PageHeroMetaRow {
   label: string
   pills: PageHeroPill[]
   trailing?: ReactNode
+  /** Pastilles posées après `trailing`, sur la même ligne : la suite d'un dossier
+   *  repris ailleurs, à côté de son statut (seule ligne visible sur mobile). */
+  pillsApres?: PageHeroPill[]
 }
 
 export interface PageHeroBreadcrumb {
@@ -196,7 +199,7 @@ function HeroPill({ children, href, tooltip, internal }: PageHeroPill) {
   return content
 }
 
-function HeroMetaRow({ icon, label, pills, trailing }: PageHeroMetaRow) {
+function HeroMetaRow({ icon, label, pills, trailing, pillsApres }: PageHeroMetaRow) {
   return (
     <div className="flex flex-wrap items-center gap-1" style={{ color: TEXTE_DOUX }}>
       <span
@@ -210,6 +213,9 @@ function HeroMetaRow({ icon, label, pills, trailing }: PageHeroMetaRow) {
         <HeroPill key={idx} {...pill} />
       ))}
       {trailing}
+      {pillsApres?.map((pill, idx) => (
+        <HeroPill key={`apres-${idx}`} {...pill} />
+      ))}
     </div>
   )
 }

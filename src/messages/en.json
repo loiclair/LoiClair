@@ -1985,7 +1985,11 @@
       "solennel": "Formal public vote",
       "motionCensure": "No-confidence motion"
     },
-    "generationDisabledHere": "AI summaries are not generated on the test version of the site. Find them on loiclair.fr."
+    "generationDisabledHere": "AI summaries are not generated on the test version of the site. Find them on loiclair.fr.",
+    "repriseAilleurs": "Examination continues in another bill file",
+    "repriseCarteTitre": "This bill was taken over by another file",
+    "repriseCarteTexte": "According to the National Assembly, its examination continues in a new file, with its votes and next steps.",
+    "repriseCarteLien": "See the current file"
   },
   "errors": {
     "notFoundBadge": "404 · Element not found",

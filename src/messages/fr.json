@@ -1990,7 +1990,11 @@
       "solennel": "Scrutin public solennel",
       "motionCensure": "Motion de censure"
     },
-    "generationDisabledHere": "Les résumés IA ne sont pas générés sur la version d'essai du site. Retrouvez-les sur loiclair.fr."
+    "generationDisabledHere": "Les résumés IA ne sont pas générés sur la version d'essai du site. Retrouvez-les sur loiclair.fr.",
+    "repriseAilleurs": "Examen poursuivi dans un autre dossier",
+    "repriseCarteTitre": "Ce texte a été repris dans un autre dossier",
+    "repriseCarteTexte": "Selon l'Assemblée nationale, son examen se poursuit dans un nouveau dossier, avec ses votes et ses prochaines étapes.",
+    "repriseCarteLien": "Voir le dossier en cours"
   },
   "errors": {
     "notFoundBadge": "404 · Élément introuvable",

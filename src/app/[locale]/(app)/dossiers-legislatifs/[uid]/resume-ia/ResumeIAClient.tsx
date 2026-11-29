@@ -164,6 +164,9 @@ interface ResumeIAClientProps {
    *  de rendu de la page (`v=` du tiroir) ; null pour un texte non classé, dont la
    *  section ne dit alors qu'une phrase d'absence, comme celle du débat. */
   pourVous: { dossier: DossierConcerne; version: string } | null;
+  /** Carte rendue par le serveur entre la barre d'ancres et « Le résumé » : la reprise
+   *  du dossier ailleurs (`RepriseAilleurs`). Null le plus souvent. */
+  encartAvantResume?: React.ReactNode;
 }
 
 // Étapes affichées pendant la génération du résumé IA — rotation toutes les 5s.
@@ -237,7 +240,7 @@ function AICard({ children, footer }: { children: React.ReactNode; footer?: Reac
   );
 }
 
-export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, timelineSteps, textesParEtape, decisionsByMilestone, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, defaultTexteUid, cachedResumes, articlesPresse, hasInterventions, nbInterventions, nbSeancesAN, nbSeancesSEN, derniereSeance, ccDecisionInfo, sources, modifications, controle, elusActifs, pourVous }: ResumeIAClientProps) {
+export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, timelineSteps, textesParEtape, decisionsByMilestone, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, defaultTexteUid, cachedResumes, articlesPresse, hasInterventions, nbInterventions, nbSeancesAN, nbSeancesSEN, derniereSeance, ccDecisionInfo, sources, modifications, controle, elusActifs, pourVous, encartAvantResume }: ResumeIAClientProps) {
   const t = useTranslations('resumeIA');
   const tDossiers = useTranslations('dossiers');
   const locale = useLocale();
@@ -599,6 +602,8 @@ export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePr
     <div className="container mx-auto pb-8 md:pb-10 max-w-[90rem]">
 
       <BarreAncres ancres={ancres} ariaLabel={t('anchorsNavLabel')} />
+
+      {encartAvantResume}
 
       {/* ──────────────────────────────────────────────── */}
       {/* Stack uniforme — toutes les sections             */}
