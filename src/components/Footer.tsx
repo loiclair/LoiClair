@@ -4,15 +4,17 @@ import LocaleToggle from "@/components/LocaleToggle"
 import ThemeToggleSwitch from "@/components/ThemeToggleSwitch"
 import FooterOuvreTiroir from "@/components/FooterOuvreTiroir"
 import FooterShare from "@/components/FooterShare"
+import SuivreX from "@/components/SuivreX"
 import FeedbackVote from "@/components/FeedbackVote"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import LogoLc from "@/components/LogoLc"
 
 /**
- * Pied de page du site : bandeau de mission, partage, plan du site en trois
- * colonnes, puis mentions et réglages. Rendu par les layouts de l'app et de
- * l'accueil, et par `MonthFeedClient`.
+ * Pied de page du site : bandeau de mission, partage et lien pour suivre le
+ * compte X (`SuivreX`), plan du site en trois colonnes, puis mentions et
+ * réglages. Rendu par les layouts de l'app et de l'accueil (`MonthFeedClient`
+ * a son propre pied de page, local au fichier).
  *
  * Les colonnes suivent les groupes du menu du haut (`lib/navigation.tsx`) :
  * Explorer réunit Fil d'actu, la newsletter, Textes, Élus et les pages de
@@ -186,6 +188,7 @@ export default async function Footer({ locale }: { locale: string }) {
                 </p>
               </div>
               <FooterShare />
+              <SuivreX />
             </div>
 
             {/* Link columns */}

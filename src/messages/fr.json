@@ -113,7 +113,8 @@
     "choixModeleIA": "Choix du modèle IA",
     "etatDesLieux": "État des lieux",
     "becomeMember": "Devenir membre",
-    "signalements": "Signalements"
+    "signalements": "Signalements",
+    "followXAria": "Suivre @{compte} sur X"
   },
   "signaler": {
     "chooseTitle": "Comment pouvons-nous vous aider ?",

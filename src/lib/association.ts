@@ -1,7 +1,7 @@
 // Identité de l'association qui édite le site, lue par la page `/about` (bloc des
 // fondateurs), `/mentions-legales` (éditeur, directeur de la publication,
 // documents), `/nous-aider` (lien vers les statuts), la fiche schema.org de la
-// page d'accueil et le pied de la newsletter (adresse du siège). Un changement au
+// page d'accueil et le pied de la newsletter (adresse du siège, compte X). Un changement au
 // bureau se reporte ici seul.
 // Source : déclaration en préfecture du 5 octobre 2026, publiée au Journal
 // officiel du 13 octobre 2026 (annonce n° 2090).
@@ -13,6 +13,11 @@ export const ASSOCIATION = {
   dateDeclaration: "2026-10-05",
   siege: { rue: "104, rue de Richelieu", codePostal: "75002", ville: "Paris" },
   email: "contact@loiclair.fr",
+  /**
+   * Compte X de l'association. `suivreUrl` ouvre directement la fenêtre
+   * « Suivre » de X (appli ou web) ; lu par `SuivreX` et le pied de la newsletter.
+   */
+  x: { compte: "Loiclair_fr", suivreUrl: "https://x.com/intent/follow?screen_name=Loiclair_fr" },
   /**
    * Documents publiés dans `public/`. Les statuts sont la version signée, dont
    * l'adresse personnelle de l'article 3 et les signatures ont été retirées du

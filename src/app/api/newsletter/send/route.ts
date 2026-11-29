@@ -639,6 +639,22 @@ function buildEmailHtml(params: {
   <div style="background:#ffffff;border-top:1px solid #e7e5e4;padding:48px 36px;">
     <span style="color:#1c1917;font-size:17px;font-weight:700;letter-spacing:-0.01em;">LoiClair.fr</span>
     <p style="color:#78716c;font-size:14px;margin:28px 0 32px;line-height:1.5;">Comprendre le Parlement en 5 minutes — gratuitement, sans jargon, sans parti pris. Vous connaissez quelqu'un qui devrait lire ça&#8239;?</p>
+    <!-- Suivre le compte X de l'association : le lien ouvre la fenêtre « Suivre » de X. -->
+    <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;">
+      <tr>
+        <td style="vertical-align:middle;padding-right:16px;">
+          <span style="color:#78716c;font-size:14px;font-weight:600;">Suivez-nous</span>
+        </td>
+        <td style="vertical-align:middle;">
+          <a href="${ASSOCIATION.x.suivreUrl}" style="text-decoration:none;display:inline-block;">
+            <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr>
+              <td style="vertical-align:middle;padding-right:8px;">${svgX}</td>
+              <td style="vertical-align:middle;"><span style="color:#1c1917;font-size:14px;font-weight:600;">@${ASSOCIATION.x.compte}</span></td>
+            </tr></table>
+          </a>
+        </td>
+      </tr>
+    </table>
     <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:32px;">
       <tr>
         <td style="vertical-align:middle;padding-right:16px;">

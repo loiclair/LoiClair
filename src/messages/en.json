@@ -113,7 +113,8 @@
     "choixModeleIA": "AI model choice",
     "etatDesLieux": "Dashboard",
     "becomeMember": "Become a member",
-    "signalements": "Reports"
+    "signalements": "Reports",
+    "followXAria": "Follow @{compte} on X"
   },
   "signaler": {
     "chooseTitle": "How can we help?",

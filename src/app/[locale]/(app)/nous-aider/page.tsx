@@ -15,6 +15,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server"
 import { buildAlternates, buildOpenGraph } from "@/lib/og-metadata"
 import SignalerLigne from "./SignalerLigne"
 import FooterShare from "@/components/FooterShare"
+import SuivreX from "@/components/SuivreX"
 import AdhesionBouton from "@/components/AdhesionBouton"
 import { ASSOCIATION } from "@/lib/association"
 
@@ -96,6 +97,9 @@ export default async function NousAiderPage({ params }: { params: Promise<{ loca
                 <p>{t('autresPartager')}</p>
                 <div className="mt-2">
                   <FooterShare />
+                </div>
+                <div className="mt-3">
+                  <SuivreX />
                 </div>
               </li>
               <li>
