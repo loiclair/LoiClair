@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "LoiClair – We make laws clear. You be the judge.",
+    "title": "LoiClair – French laws made clear. You be the judge.",
     "description": "Easily understand French legislative activity"
   },
   "share": {
@@ -386,7 +386,7 @@
     }
   },
   "landing": {
-    "heroPunchline": "LoiClair tracks bills from introduction to enforcement, writes clear, concise summaries from public sources with the help of AI, and analyses the activity of the MPs and senators who vote on them. <b>We make laws clear. You be the judge.</b>",
+    "heroPunchline": "LoiClair tracks bills in the French Parliament from introduction to enforcement, writes clear, concise summaries from public sources with the help of AI, and analyses the activity of the MPs and senators who vote on them. <b>We make laws clear. You be the judge.</b>",
     "s5SourcesLabel": "Our sources",
     "s5LogoAnLabel": "National Assembly",
     "s5LogoSenatLabel": "Senate",
@@ -434,7 +434,7 @@
       "jugementTexte": "Our indicators describe public activity, not the worth of a representative."
     },
     "s5SourcesDetail": "Details of each source",
-    "heroTitle": "The laws that shape your daily life, made clear.",
+    "heroTitle": "The laws that shape daily life in France, made clear.",
     "loiEnClair": {
       "lien": "Browse the bills",
       "aria": "Preview of the sections of a law page",
