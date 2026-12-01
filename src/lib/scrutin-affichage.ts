@@ -21,6 +21,7 @@
 // Ce fichier n'importe rien : il est utilisable des deux côtés du rendu.
 
 import { LEGAL_AN, LEGAL_SN } from '@/lib/parliament-constants';
+import { estAdoptionModifiee } from '@/lib/prochaine-etape';
 
 /** Couleurs des positions de vote, communes à la barre, à la légende, aux pastilles
  *  nominatives, à l'hémicycle et à l'image de partage d'un vote. Une position garde la
@@ -230,10 +231,12 @@ export function deriveChambreKey(code: string): 'AN' | 'SEN' | 'CMP' | 'CC' | nu
 /** Statut d'un vote (« Adopté », « Rejeté » ou le libellé de l'acte) : la même règle que
  *  la carte de décision de la fiche du texte (`resume-ia/page.tsx`). Une motion de
  *  procédure a pour sort celui de la motion : quand un acte de décision cite le vote, le
- *  statut se lit alors dans l'acte. Lu par la page d'un vote et son image de partage. */
+ *  statut se lit alors dans l'acte. Un acte qui ne dit que « modifié » vaut « Adopté »
+ *  (`estAdoptionModifiee`). Lu par la page d'un vote et son image de partage. */
 export function statutDuVote(titre: string | null, sortLibelle: string | null, statutActe: string | null, aUnActe: boolean): string | null {
   return (estMotionProcedure(titre) && aUnActe ? null : parseSortLibelle(sortLibelle))
     ?? parseSortLibelle(statutActe)
+    ?? (estAdoptionModifiee(statutActe) ? 'Adopté' : null)
     ?? statutActe
     ?? null;
 }

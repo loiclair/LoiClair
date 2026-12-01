@@ -1994,7 +1994,11 @@
     "repriseAilleurs": "Examination continues in another bill file",
     "repriseCarteTitre": "This bill was taken over by another file",
     "repriseCarteTexte": "According to the National Assembly, its examination continues in a new file, with its votes and next steps.",
-    "repriseCarteLien": "See the current file"
+    "repriseCarteLien": "See the current file",
+    "adoptedWithChanges": "Adopted with amendments",
+    "prochaineEtapeCmp": "The two chambers passed different versions: a joint committee of 7 deputies and 7 senators can now be convened to propose a common text.",
+    "prochaineEtapeRetourAN": "The amended text goes back to the National Assembly for a second reading.",
+    "prochaineEtapeRetourSN": "The amended text goes back to the Senate for a second reading."
   },
   "errors": {
     "notFoundBadge": "404 · Element not found",

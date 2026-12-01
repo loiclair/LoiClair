@@ -46,10 +46,10 @@ export async function GET(request: NextRequest) {
   ]);
 
   // La chambre, le statut et l'étape : les règles de la page du vote (`vote-page.ts`).
-  const { chambreKey, statut, milestone } = contexteDuVote(uid, s, decision);
+  const { chambreKey, statut, milestone, modifie } = contexteDuVote(uid, s, decision);
   const etape = nomEtape(milestone, chambreKey, (k) => tSteps(k as Parameters<typeof tSteps>[0]), (k) => tResume(k as Parameters<typeof tResume>[0]))
     ?? (chambreKey === 'SEN' ? tResume('decisionLabelVoteSenat') : tResume('decisionLabelVoteAN'));
-  const statutLabel = statut === 'Adopté' ? tResume('adopted') : statut === 'Rejeté' ? tResume('rejected') : statut;
+  const statutLabel = statut === 'Adopté' ? tResume(modifie ? 'adoptedWithChanges' : 'adopted') : statut === 'Rejeté' ? tResume('rejected') : statut;
 
   return imageVote({
     locale,

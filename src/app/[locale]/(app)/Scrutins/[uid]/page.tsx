@@ -163,9 +163,9 @@ export default async function ScrutinPage({ params }: { params: Promise<{ locale
   if (!s || !votes) notFound();
 
   // Chambre, statut et étape : les règles partagées avec l'image de partage (`vote-page.ts`).
-  const { chambreKey, statut, milestone } = contexteDuVote(uid, s, decision);
+  const { chambreKey, statut, milestone, modifie } = contexteDuVote(uid, s, decision);
   const libelleStatut = (v: string | null) => (v === 'Adopté' ? tResume('adopted') : v === 'Rejeté' ? tResume('rejected') : v);
-  const statutLabel = libelleStatut(statut);
+  const statutLabel = modifie ? tResume('adoptedWithChanges') : libelleStatut(statut);
 
   const scrutin: ScrutinData = {
     uid,

@@ -1999,7 +1999,11 @@
     "repriseAilleurs": "Examen poursuivi dans un autre dossier",
     "repriseCarteTitre": "Ce texte a été repris dans un autre dossier",
     "repriseCarteTexte": "Selon l'Assemblée nationale, son examen se poursuit dans un nouveau dossier, avec ses votes et ses prochaines étapes.",
-    "repriseCarteLien": "Voir le dossier en cours"
+    "repriseCarteLien": "Voir le dossier en cours",
+    "adoptedWithChanges": "Adopté avec modifications",
+    "prochaineEtapeCmp": "Les deux chambres ont voté des versions différentes : une commission mixte paritaire, de 7 députés et 7 sénateurs, peut maintenant être réunie pour proposer un texte commun.",
+    "prochaineEtapeRetourAN": "Le texte modifié retourne à l'Assemblée nationale, qui l'examine en deuxième lecture.",
+    "prochaineEtapeRetourSN": "Le texte modifié retourne au Sénat, qui l'examine en deuxième lecture."
   },
   "errors": {
     "notFoundBadge": "404 · Élément introuvable",

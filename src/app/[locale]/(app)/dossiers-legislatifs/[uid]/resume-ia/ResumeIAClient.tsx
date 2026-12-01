@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/carousel';
 import { useTranslations, useLocale } from 'next-intl';
 import Timeline, { type TimelineStep } from './Timeline';
+import type { ProchaineEtape } from '@/lib/prochaine-etape';
 import ArgumentsPourContre from './ArgumentsPourContre';
 import CCDecisionSection from './CCDecisionSection';
 import SourcesSection, { type SourcesDossier } from './SourcesSection';
@@ -99,6 +100,8 @@ export interface DecisionData {
   /** Vrai quand `scrutinTitre` est la traduction de l'IA : la carte et son volet portent le badge. */
   scrutinTitreTraduit: boolean;
   statutConclusion: string | null;
+  /** Adoption que l'acte dit « modifiée » : la carte affiche « Adopté avec modifications ». */
+  modifie?: boolean;
   scrutin: ScrutinData | null;
   texteVote: TexteVote | null;
   urlConclusion?: string | null;
@@ -135,6 +138,8 @@ interface ResumeIAClientProps {
   timelineSteps: TimelineStep[];
   textesParEtape: Record<string, TexteEtape[]>;
   decisionsByMilestone: Record<string, DecisionData[]>;
+  /** Phrase « et après » sous le dernier vote d'un dossier en navette (`lib/prochaine-etape.ts`). */
+  prochaineEtape: { etape: string; cle: ProchaineEtape } | null;
   nbMesuresAttendues: number | null;
   nbMesuresAppliquees: number | null;
   ccSaisineCounts: Record<'PM' | 'AN' | 'SN' | 'DROIT', number>;
@@ -240,7 +245,7 @@ function AICard({ children, footer }: { children: React.ReactNode; footer?: Reac
   );
 }
 
-export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, timelineSteps, textesParEtape, decisionsByMilestone, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, defaultTexteUid, cachedResumes, articlesPresse, hasInterventions, nbInterventions, nbSeancesAN, nbSeancesSEN, derniereSeance, ccDecisionInfo, sources, modifications, controle, elusActifs, pourVous, encartAvantResume }: ResumeIAClientProps) {
+export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, timelineSteps, textesParEtape, decisionsByMilestone, prochaineEtape, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, defaultTexteUid, cachedResumes, articlesPresse, hasInterventions, nbInterventions, nbSeancesAN, nbSeancesSEN, derniereSeance, ccDecisionInfo, sources, modifications, controle, elusActifs, pourVous, encartAvantResume }: ResumeIAClientProps) {
   const t = useTranslations('resumeIA');
   const tDossiers = useTranslations('dossiers');
   const locale = useLocale();
@@ -871,6 +876,7 @@ export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePr
               dureeApplication={dureeApplication}
               isAppDirecte={isAppDirecte}
               decisionsByMilestone={decisionsByMilestone}
+              prochaineEtape={prochaineEtape}
               nbMesuresAttendues={nbMesuresAttendues}
               nbMesuresAppliquees={nbMesuresAppliquees}
               ccSaisineCounts={ccSaisineCounts}

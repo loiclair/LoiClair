@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { DecisionData } from './ResumeIAClient';
 import DecisionCard, { CompositeDecisionCard, LienTexteSortant } from './DecisionCard';
 import { aujourdhuiAParisIso, formateurDate } from '@/lib/jour-paris';
+import type { ProchaineEtape } from '@/lib/prochaine-etape';
 
 /** Étape du parcours, calculée dans page.tsx et passée telle quelle par ResumeIAClient. */
 export interface TimelineStep {
@@ -30,6 +31,8 @@ interface TimelineProps {
   dureeApplication: number | null;
   isAppDirecte: boolean;
   decisionsByMilestone?: Record<string, DecisionData[]>;
+  /** Ce qui suit le dernier vote quand il a modifié le texte, rendu sous sa carte. */
+  prochaineEtape?: { etape: string; cle: ProchaineEtape } | null;
   nbMesuresAttendues?: number | null;
   nbMesuresAppliquees?: number | null;
   ccSaisineCounts?: Record<'PM' | 'AN' | 'SN' | 'DROIT', number>;
@@ -40,7 +43,14 @@ interface TimelineProps {
 
 const toDateStr = (s: string) => s.slice(0, 10);
 
-export default function Timeline({ steps, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, decisionsByMilestone, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, lienTextePromulgue }: TimelineProps) {
+/** Phrase « et après » du namespace `resumeIA`, par étape à venir. */
+const PROCHAINE_ETAPE_KEY: Record<ProchaineEtape, string> = {
+  cmp: 'prochaineEtapeCmp',
+  retourAN: 'prochaineEtapeRetourAN',
+  retourSN: 'prochaineEtapeRetourSN',
+};
+
+export default function Timeline({ steps, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, decisionsByMilestone, prochaineEtape, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, lienTextePromulgue }: TimelineProps) {
   const t = useTranslations('resumeIA');
   const locale = useLocale();
   const today = aujourdhuiAParisIso();
@@ -242,6 +252,11 @@ export default function Timeline({ steps, statutFinal, datePromulgation, dureeTo
                 <div className="mt-2 mb-4">
                   <CompositeDecisionCard decisions={decisions} etapeLabel={step.label} />
                 </div>
+              )}
+              {prochaineEtape?.etape === step.code && (
+                <p className="text-muted-foreground m-0 max-w-2xl" style={{ fontSize: '12px', lineHeight: 1.5, marginTop: decisions.length > 0 ? '-8px' : '4px' }}>
+                  {t(PROCHAINE_ETAPE_KEY[prochaineEtape.cle])}
+                </p>
               )}
             </div>
           </div>

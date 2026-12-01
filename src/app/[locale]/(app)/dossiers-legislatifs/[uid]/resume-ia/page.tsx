@@ -21,6 +21,7 @@ import { MODEL_RESUME_LOI, MODEL_RESUME_DEBATS, MODEL_CC_DECISION, getPromptVers
 import promptConcerne from '@/lib/prompts/ce-qui-me-concerne.json';
 import promptTitres from '@/lib/prompts/titres-en.json';
 import { STEP_CONFIG, MILESTONE_CODES, PARCOURS_ACTE_CODES, LECTURE_KEY_BY_MILESTONE, milestoneOf, parcoursDuDossier } from '@/lib/legislative-steps';
+import { estAdoptionModifiee, prochaineEtapeNavette } from '@/lib/prochaine-etape';
 import ResumeIAClient from './ResumeIAClient';
 import type { TimelineStep } from './Timeline';
 import type { BadgeElu } from './SourcesSection';
@@ -1073,6 +1074,7 @@ async function DossierBody({
     scrutinTitre: string | null;
     scrutinTitreTraduit: boolean;
     statutConclusion: string | null;
+    modifie?: boolean;
     urlConclusion?: string | null;
     sansDetail?: SansDetail;
     texteVote: { uid: string; lien: string; label: string } | null;
@@ -1112,9 +1114,14 @@ async function DossierBody({
     // l'Assemblée et 4 du Sénat au 2026-11-03, dont L17-VD232402DEC et la fin de vie). Le
     // statut se lit alors dans l'acte seul.
     const motion = estMotionProcedure(s?.titre);
+    // Un acte qui dit seulement « modifié » (vote sans scrutin public) est une adoption,
+    // comme le lit `lire_decision` du pipeline ; `parseSortLibelle` n'y trouve ni
+    // « adopt » ni « rejet », et la carte affichait le libellé brut.
+    const adoptionModifiee = estAdoptionModifiee(acte.statut_conclusion);
     const statutConclusion =
       (motion ? null : parseSortLibelle(s?.sort_libelle ?? null))
       ?? parseSortLibelle(acte.statut_conclusion ?? null)
+      ?? (adoptionModifiee ? 'Adopté' : null)
       ?? acte.statut_conclusion
       ?? null;
 
@@ -1127,6 +1134,11 @@ async function DossierBody({
       // Faux pour le repli `libelle_acte`, qui reste en français.
       scrutinTitreTraduit: !!s && titreTraduit(s, locale),
       statutConclusion,
+      // Une adoption que l'acte dit « modifié » : la carte l'écrit « Adopté avec
+      // modifications ». Le sort du scrutin, lu en premier, ne dit qu'« adopté »
+      // (LOI-105 : 149 décisions au 2026-11-30, 115 du Sénat, 34 de l'Assemblée). Sur
+      // une motion de procédure, le statut vient déjà de l'acte : il vaut aussi ici.
+      modifie: statutConclusion === 'Adopté' && adoptionModifiee,
       urlConclusion: acte.url_conclusion ?? null,
       texteVote: texteVoteFor(acte),
       sansDetail: hasScrutinDetails ? undefined : sansDetailDe(chambreKey, acte.statut_conclusion ?? null),
@@ -1151,6 +1163,26 @@ async function DossierBody({
   for (const m of Object.keys(decisionsByMilestone)) {
     decisionsByMilestone[m].sort((a, b) => a.date.localeCompare(b.date));
   }
+
+  // Phrase « et après » sous le dernier vote d'un dossier en navette qui a modifié le
+  // texte (`lib/prochaine-etape.ts`). Le dernier vote est celui d'une chambre, CMP et
+  // Conseil constitutionnel exclus ; à date égale, l'étape la plus avancée du parcours.
+  const derniereDecision = Object.entries(decisionsByMilestone)
+    .flatMap(([etape, ds]) => ds.filter(d => d.chambreKey === 'AN' || d.chambreKey === 'SEN')
+      .map(d => ({ etape, date: d.date, modifie: !!d.modifie })))
+    .sort((a, b) => a.date.localeCompare(b.date)
+      || (STEP_CONFIG[a.etape]?.priority ?? 0) - (STEP_CONFIG[b.etape]?.priority ?? 0))
+    .at(-1) ?? null;
+  // Une CMP saisie sans conclusion encore datée compte comme réunie : sans cela, la
+  // phrase annoncerait qu'elle « peut être réunie » alors qu'elle l'est déjà.
+  const etapesAvecDecision = new Set(Object.keys(decisionsByMilestone));
+  if (actes.some(a => a.code_acte === 'CMP-SAISIE')) etapesAvecDecision.add('CMP');
+  const prochaineEtape = prochaineEtapeNavette(
+    dossier?.statut_final ?? null,
+    derniereDecision,
+    etapesAvecDecision,
+    actes.some(a => a.code_acte === 'AN1-PROCACC' || a.code_acte === 'SN1-PROCACC'),
+  );
 
   // Stats débats — un dossier sans intervention n'a pas de ligne dans la vue
   const nbInterventions = debatsStats?.nb_interventions ?? 0;
@@ -1220,6 +1252,7 @@ async function DossierBody({
       timelineSteps={timelineSteps}
       textesParEtape={textesParEtape}
       decisionsByMilestone={decisionsByMilestone}
+      prochaineEtape={prochaineEtape && derniereDecision ? { etape: derniereDecision.etape, cle: prochaineEtape } : null}
       nbMesuresAttendues={application?.nb_mesures_attendues ?? null}
       nbMesuresAppliquees={application?.nb_mesures_appliquees ?? null}
       ccSaisineCounts={ccSaisineCounts}

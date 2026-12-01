@@ -99,7 +99,9 @@ export async function imageVote({
           <span style={{ fontSize: 26, color: DOUX, fontWeight: 600 }}>{surtitre}</span>
           {date && <span style={{ fontSize: 24, color: DOUX, marginTop: 4 }}>{date}</span>}
           {statut && (
-            <span style={{ fontSize: 76, fontWeight: 800, color: couleurStatut, marginTop: 18, lineHeight: 1 }}>{statut}</span>
+            // « Adopté avec modifications » (LOI-105) tient sur deux lignes : à 76 px, la
+            // colonne débordait et remontait l'étape sous le logo.
+            <span style={{ fontSize: statut.length > 14 ? 46 : 76, fontWeight: 800, color: couleurStatut, marginTop: 18, lineHeight: 1.05 }}>{statut}</span>
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', marginTop: 34, width: 460 }}>
             {nombres.map((n) => (

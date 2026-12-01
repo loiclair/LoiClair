@@ -45,7 +45,7 @@ function DecisionRow({ decision, rowLabel, etapeLabel }: { decision: DecisionDat
 
   const statut = decision.statutConclusion;
   const badgeLabel = statut
-    ? (statut === 'Adopté' ? t('adopted') : statut === 'Rejeté' ? t('rejected') : statut)
+    ? (statut === 'Adopté' ? t(decision.modifie ? 'adoptedWithChanges' : 'adopted') : statut === 'Rejeté' ? t('rejected') : statut)
     : null;
 
   const s = decision.scrutin;

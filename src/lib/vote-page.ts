@@ -11,6 +11,7 @@ import { cache } from 'react';
 import { auPlusUneLigne, sql } from '@/lib/db';
 import { PARCOURS_ACTE_CODES, STEP_CONFIG, milestoneOf, parcoursDuDossier, type EtapeDuParcours } from '@/lib/legislative-steps';
 import { deriveChambreKey, statutDuVote } from '@/lib/scrutin-affichage';
+import { estAdoptionModifiee } from '@/lib/prochaine-etape';
 import { formateurDate } from '@/lib/jour-paris';
 import { seanceVersSlug } from '@/app/[locale]/(app)/dossiers-legislatifs/[uid]/debats/seance-slug';
 
@@ -94,7 +95,7 @@ export async function cheminDebats(dossierUid: string, uid: string, dateScrutin:
     : `/dossiers-legislatifs/${dossierUid}/debats`;
 }
 
-/** La chambre du vote, son statut et son étape. La chambre est celle de l'acte de décision
+/** La chambre du vote, son statut, son étape, et si l'adoption a modifié le texte. La chambre est celle de l'acte de décision
  *  quand il y en a un (un vote sur les conclusions d'une CMP appartient à la chambre qui
  *  vote), sinon celle que dit l'uid. Une motion de censure sans acte reçoit quand même
  *  l'étape `MOTION`, comme sur la frise. */
@@ -102,7 +103,10 @@ export function contexteDuVote(uid: string, s: ScrutinLigne, decision: ActeLigne
   const chambreKey = (decision && deriveChambreKey(decision.code_acte)) || (uid.startsWith('VTSN') ? 'SEN' : 'AN');
   const statut = statutDuVote(s.titre, s.sort_libelle, decision?.statut_conclusion ?? null, !!decision);
   const milestone = decision ? milestoneOf(decision.code_acte) : s.type_vote_code === 'MOC' ? 'MOTION' : null;
-  return { chambreKey, statut, milestone };
+  // Adoption que l'acte dit « modifiée » : « Adopté avec modifications », comme la carte
+  // de la fiche du texte (LOI-105).
+  const modifie = statut === 'Adopté' && estAdoptionModifiee(decision?.statut_conclusion);
+  return { chambreKey, statut, milestone, modifie };
 }
 
 /** Le parcours du dossier d'un vote, calculé comme sur la fiche du texte : mêmes actes, même
