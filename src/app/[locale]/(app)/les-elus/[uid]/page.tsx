@@ -80,6 +80,38 @@ function fonctionBureau(acteur: {
 }
 
 /**
+ * La présidence d'un groupe politique en cours, pour la pastille de l'en-tête.
+ * Même règle que la vue `activite_elus_mv` (`est_president_groupe`) : un mandat
+ * `GP` (Assemblée) ou `GROUPESENAT` (Sénat), de qualité « Président », sans
+ * `dateFin`. On exige en plus que le mandat porte sur le groupe actuel de l'élu,
+ * dont on reprend le nom : sans lui, la pastille n'aurait rien à nommer.
+ *
+ * Calculé côté serveur pour la même raison que `fonctionBureau` : le jsonb
+ * `mandats` ne part pas au navigateur. `court` va dans la pastille (sigle du
+ * groupe), `long` dans son infobulle (nom complet). Appelé par la page plus bas.
+ */
+function presidenceGroupe(acteur: {
+  mandats?: unknown;
+  groupe?: Record<string, unknown> | null;
+}): { court: string; long: string } | null {
+  const groupe = acteur.groupe;
+  if (!groupe || !Array.isArray(acteur.mandats)) return null;
+  const preside = (acteur.mandats as Record<string, unknown>[]).some((m) => {
+    if (m?.typeOrgane !== 'GP' && m?.typeOrgane !== 'GROUPESENAT') return false;
+    if (m.dateFin) return false;
+    const infos = m.infosQualite as { codeQualite?: string } | undefined;
+    // L'organe est rangé sous `organes.organeRef`, jamais à plat sur le mandat.
+    const organes = m.organes as { organeRef?: string } | undefined;
+    return infos?.codeQualite === 'Président' && organes?.organeRef === groupe.uid;
+  });
+  if (!preside) return null;
+  const long = typeof groupe.libelle === 'string' ? groupe.libelle.trim() : '';
+  const abrege = typeof groupe.libelle_abrege === 'string' ? groupe.libelle_abrege.trim() : '';
+  if (!long && !abrege) return null;
+  return { court: abrege || long, long: long || abrege };
+}
+
+/**
  * Les mandats nationaux en cours, tirés du jsonb `mandats` et rangés du plus
  * structurant au plus accessoire.
  *
@@ -1360,6 +1392,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     <EluProfileClient
       acteur={acteurSansMandats as unknown as React.ComponentProps<typeof EluProfileClient>['acteur']}
       fonctionBureau={fonctionBureau(acteur as Parameters<typeof fonctionBureau>[0])}
+      presidenceGroupe={presidenceGroupe(acteur)}
       dateMandat={dateMandat}
       mandatTermine={termine}
       dernierGroupe={dernierGroupeFiche?.libelle ? { libelle: dernierGroupeFiche.libelle, couleur: dernierGroupeFiche.couleur_associee } : null}

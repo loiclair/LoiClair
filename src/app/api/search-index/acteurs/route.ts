@@ -25,18 +25,30 @@ type ActeurRow = {
   url_profil_officiel: string | null;
   groupe_uid: string | null;
   groupe: { libelle: string | null } | null;
+  est_president_groupe: boolean;
 };
 
 export async function GET() {
   let rows: ActeurRow[];
   try {
     // `groupe_uid` relit la colonne `groupe` sous un autre nom, `groupe` désignant
-    // l'objet du groupe (`null` pour un élu sans groupe).
+    // l'objet du groupe (`null` pour un élu sans groupe). `est_president_groupe`
+    // reprend la règle de la vue `activite_elus_mv` (présidence d'un groupe `GP` ou
+    // `GROUPESENAT` encore ouverte), pour la pastille des cartes de `/les-elus`, en
+    // exigeant comme `presidenceGroupe` de la fiche que le mandat porte sur le groupe
+    // actuel de l'élu : la carte et l'en-tête de la fiche disent alors la même chose.
     rows = await sql<ActeurRow[]>`
       select a.uid, a.prenom, a.nom, a.civ, a.en_exercice, a.est_depute_actuel, a.est_senateur_actuel,
         a.est_ministre_actuel, a.qualite_actuelle, a.departement_election, a.libelle_profession,
         a.ministere, a.url_profil_officiel, a.groupe as groupe_uid,
-        (select jsonb_build_object('libelle', o.libelle) from organes o where o.uid = a.groupe) as groupe
+        (select jsonb_build_object('libelle', o.libelle) from organes o where o.uid = a.groupe) as groupe,
+        exists (
+          select 1 from jsonb_array_elements(coalesce(a.mandats, '[]'::jsonb)) m
+          where m->>'typeOrgane' in ('GP', 'GROUPESENAT')
+            and m->'infosQualite'->>'codeQualite' = 'Président'
+            and m->>'dateFin' is null
+            and m->'organes'->>'organeRef' = a.groupe
+        ) as est_president_groupe
       from acteurs a
       where a.en_exercice = true
       order by a.uid`;
@@ -83,6 +95,9 @@ export async function GET() {
       est_senateur_actuel: !!a.est_senateur_actuel,
       est_ministre_actuel: !!a.est_ministre_actuel,
       qualite_actuelle: a.qualite_actuelle ?? null,
+      // Porté seulement quand il est vrai (champ optionnel d'`ActeurMeta`) : un
+      // `false` sur chacun des ~900 élus gonflerait l'index pour une vingtaine de oui.
+      ...(a.est_president_groupe ? { est_president_groupe: true } : {}),
       // Sert à dériver l'URL du portrait officiel (`photoElu`), et n'est donc
       // porté que par les sénateurs : côté Assemblée l'`uid` suffit, et
       // embarquer 577 URL de fiches gonflerait l'index pour rien.

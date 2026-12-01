@@ -23,6 +23,9 @@ export type ActeurMeta = {
   est_senateur_actuel: boolean;
   est_ministre_actuel: boolean;
   qualite_actuelle: string | null;
+  /** Préside son groupe politique actuel (LOI-109). Absent quand il est faux, et
+   *  d'un index mis en cache avant l'ajout du champ : pas de pastille dans les deux cas. */
+  est_president_groupe?: boolean;
   /** Fiche officielle, renseignée pour les seuls sénateurs : `photoElu` en
    *  dérive l'URL de leur portrait, là où l'`uid` suffit côté Assemblée. */
   url_profil_officiel: string | null;

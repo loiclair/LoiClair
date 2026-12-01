@@ -500,9 +500,16 @@ export default function ElusResultsClient({ filterLabels }: Props) {
                           </span>
                         )}
                       </div>
-                      {/* Ligne 2 : groupe · département */}
+                      {/* Ligne 2 : [présidence du groupe] groupe · département. La
+                          pastille va ici et non en ligne 1, déjà pleine à 390 px
+                          (nom, logo, rôle) ; LOI-109. */}
                       {(subtitle || a.departement_election) && (
                         <div className="flex items-center gap-1.5 min-w-0" style={{ marginTop: '0.125rem' }}>
+                          {a.est_president_groupe && !a.est_ministre_actuel && (
+                            <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground shrink-0">
+                              {t('presidenceGroupeListe', { genre: a.civ === 'Mme' ? 'F' : 'M' })}
+                            </span>
+                          )}
                           {subtitle && (
                             <span className="text-xs text-muted-foreground min-w-0 truncate">{subtitle}</span>
                           )}

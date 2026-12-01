@@ -1181,7 +1181,9 @@
     "periodeDepuisDebut": "Depuis le début",
     "joursMandatAnneeLabel": "{count, plural, one {jour de mandat} other {jours de mandat}} en {annee}",
     "joursActifsTooltipAnnee": "Jours de mandat de l'élu dans l'année, hors périodes ministérielles. Ils servent à rapporter l'activité de l'année à la durée.",
-    "rankOutOfTooltipAnnee": "Sur une année, le classement porte sur tous les élus en exercice qui ont siégé au moins un jour dans l'année, hors ministres en fonction et présidents de chambre et de groupe, sans durée minimale. Le total est donc inférieur à l'effectif de la chambre."
+    "rankOutOfTooltipAnnee": "Sur une année, le classement porte sur tous les élus en exercice qui ont siégé au moins un jour dans l'année, hors ministres en fonction et présidents de chambre et de groupe, sans durée minimale. Le total est donc inférieur à l'effectif de la chambre.",
+    "presidenceGroupe": "{genre, select, F {Présidente} other {Président}} du groupe {groupe}",
+    "presidenceGroupeListe": "{genre, select, F {Présidente} other {Président}} du groupe"
   },
   "kpis": {
     "pageTitle": "Les faits",

@@ -131,6 +131,10 @@ interface Props {
   /** Fonction au Bureau de la chambre, extraite côté serveur (voir `page.tsx`).
    *  `court` va dans la pastille, `long` dans son infobulle. */
   fonctionBureau?: { court: string; long: string } | null;
+  /** Présidence du groupe politique en cours, extraite côté serveur
+   *  (`presidenceGroupe` dans `page.tsx`). `court` est le sigle du groupe, nommé
+   *  dans la pastille ; `long` son nom complet, en infobulle. */
+  presidenceGroupe?: { court: string; long: string } | null;
   /** Date d'ouverture du mandat en cours et son sens (`dateDuMandat` dans `page.tsx`).
    *  `null` hors mandat parlementaire. */
   dateMandat?: DateMandat | null;
@@ -270,6 +274,7 @@ function BoutonTiroir({ libelle, onOuvrir }: { libelle: string; onOuvrir: () => 
 export default function EluProfileClient({
   acteur,
   fonctionBureau = null,
+  presidenceGroupe = null,
   dateMandat = null,
   mandatTermine = null,
   dernierGroupe = null,
@@ -296,6 +301,9 @@ export default function EluProfileClient({
   affinites = AFFINITES_VIDES,
 }: Props) {
   const t = useTranslations('elus');
+  // Le badge « Non classé : préside un groupe » de `/Activite`, repris tel quel sur
+  // la carte Activité pour garder une seule formulation (LOI-109).
+  const tActivite = useTranslations('answerActivite');
   const locale = useLocale();
   const shareUrl = buildShareUrl(locale, `/les-elus/${acteur.uid}`);
   const groupColor = acteur.groupe?.couleur_associee ?? '#6b7280';
@@ -323,16 +331,29 @@ export default function EluProfileClient({
       return pills;
     }
     const role = acteur.est_depute_actuel
-      ? t('roleDepute')
+      ? t(acteur.civ?.trim() === 'Mme' ? 'roleDeputee' : 'roleDepute')
       : acteur.est_senateur_actuel
-        ? t('roleSenateur')
+        ? t(acteur.civ?.trim() === 'Mme' ? 'roleSenatrice' : 'roleSenateur')
         : null;
     if (!role) return [];
     // 2e pill : la fonction au Bureau, pour les 40 élus qui en ont une. Le
     // libellé court suffit à côté du rôle, le long reste en infobulle.
-    return fonctionBureau
-      ? [{ children: role }, { children: fonctionBureau.court, tooltip: fonctionBureau.long }]
-      : [{ children: role }];
+    const pills: PageHeroPill[] = [{ children: role }];
+    if (fonctionBureau) pills.push({ children: fonctionBureau.court, tooltip: fonctionBureau.long });
+    // 3e pill : la présidence du groupe (LOI-109), sigle dans la pastille et nom
+    // complet en infobulle, accordée comme `ancienMandat`.
+    if (presidenceGroupe) {
+      pills.push({
+        children: t('presidenceGroupe', {
+          groupe: presidenceGroupe.court,
+          genre: acteur.civ?.trim() === 'Mme' ? 'F' : 'M',
+        }),
+        // Sans sigle, la pastille nomme déjà le groupe en entier : pas d'infobulle
+        // qui la répète.
+        tooltip: presidenceGroupe.long !== presidenceGroupe.court ? presidenceGroupe.long : undefined,
+      });
+    }
+    return pills;
   })();
   // Le crédit du portrait vit dans la bande meta, donc ici et non dans
   // `PhotoEluHero` : quand l'image ne charge pas, la vignette retombe sur les
@@ -1521,6 +1542,15 @@ export default function EluProfileClient({
              conduite du groupe qu'aucun compteur ne voit. */
           <>
             <div className="elu-activite-tete">{blocJours(activite)}</div>
+            {activite.estPresidentGroupe && !activite.estPresidentChambre && (
+              /* Même pastille que le tableau de `/Activite` (`ActiviteTable`). */
+              <span
+                className="inline-block mt-3.5 px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide bg-muted text-foreground"
+               
+              >
+                {tActivite('badgePresidentGroupe')}
+              </span>
+            )}
             <p className="elu-empty" style={{ padding: '0.875rem 0 0.25rem' }}>
               {activite.estPresidentChambre ? t('scoreUnavailablePresident') : t('scoreUnavailablePresidentGroupe')}
             </p>

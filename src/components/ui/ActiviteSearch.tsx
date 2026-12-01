@@ -141,8 +141,8 @@ export function ActiviteSearch({
                         {noScore && (
                           <span
                             title={badgeTooltip}
-                            className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide"
-                            style={{ backgroundColor: '#e5e7eb', color: '#374151' }}
+                            className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide bg-muted text-foreground"
+                           
                           >
                             {badge}
                           </span>

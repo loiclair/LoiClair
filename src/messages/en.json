@@ -1176,7 +1176,9 @@
     "periodeDepuisDebut": "Since the start",
     "joursMandatAnneeLabel": "{count, plural, one {day in office} other {days in office}} in {annee}",
     "joursActifsTooltipAnnee": "The member's days in office during the year, excluding time as a minister. They relate the year's activity to its duration.",
-    "rankOutOfTooltipAnnee": "Over a single year, the ranking covers every sitting member who sat for at least one day that year, excluding sitting ministers and presidents of a chamber or of a group, with no minimum time in office. The total is therefore lower than the size of the chamber."
+    "rankOutOfTooltipAnnee": "Over a single year, the ranking covers every sitting member who sat for at least one day that year, excluding sitting ministers and presidents of a chamber or of a group, with no minimum time in office. The total is therefore lower than the size of the chamber.",
+    "presidenceGroupe": "Leader of the {groupe} group",
+    "presidenceGroupeListe": "Group leader"
   },
   "kpis": {
     "pageTitle": "The facts",
