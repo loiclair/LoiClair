@@ -6,6 +6,7 @@
 // composants client du tableau et de la recherche. `annees` alimente le sélecteur de
 // période (`getActiviteAnnees`).
 
+import { anneeFigee } from '@/lib/bilan-annuel';
 import { Link } from '@/i18n/navigation';
 import { getTranslations, getMessages } from 'next-intl/server';
 import { sql } from '@/lib/db';
@@ -123,6 +124,11 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     ? ['AN', 'SN']
     : (annees.find((a) => a.annee === annee)?.chambres ?? ['AN', 'SN']);
   const anneeEnCours = annee !== null && annee === Math.max(...annees.map((a) => a.annee));
+
+  // Lien « Son année » de chaque ligne (LOI-96), si l'année a été figée.
+  const lienBilan = annee !== null && await anneeFigee(annee)
+    ? { annee, libelle: (await getTranslations({ locale, namespace: 'bilan' }))('lienSonAnnee') }
+    : null;
 
   // ── Données : vue matérialisée (rafraîchie en fin de cron nightly) ─────
   // Le tri se termine par `uid` pour être stable, deux élus pouvant partager un score.
@@ -633,6 +639,7 @@ export async function ActiviteContenu({ locale, annee, annees }: {
             rows={enriched}
             color={COLOR}
             chambres={chambres}
+            lienBilan={lienBilan}
             labels={{
               tableTitle: annee === null ? t('tableTitle') : t('tableTitleAnnee', { annee: String(annee) }),
               tableDesc: t('tableDesc'),

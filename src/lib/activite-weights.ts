@@ -72,9 +72,10 @@ export const ACTIVITE_FUNCTIONS: Record<FonctionKey, { total: number; percent: n
  * Le suffixe de colonne de chaque mesure dans `activite_elus_mv` : `cp_<suffixe>` pour
  * le centile, `rang_<suffixe>` pour le rang. C'est la seule correspondance entre les noms
  * de la vue et `MetricKey` : la fiche élu, `/Activite` et le MCP passent tous par
- * `mesuresDeLigne`, pour qu'une mesure ajoutée ne puisse pas manquer à l'un d'eux.
+ * `mesuresDeLigne`, pour qu'une mesure ajoutée ne puisse pas manquer à l'un d'eux. Le
+ * bilan annuel (`bilan-annuel.ts`) range aussi ses mesures figées sous ces suffixes.
  */
-const SUFFIXE_COLONNE: Record<MetricKey, string> = {
+export const SUFFIXE_COLONNE: Record<MetricKey, string> = {
   cpPart: 'part',
   cpDoss: 'doss',
   cpCosign: 'cosign',

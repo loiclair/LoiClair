@@ -16,6 +16,8 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@/i18n/navigation';
+import EncartBilanAnnuel from './EncartBilanAnnuel';
+import type { EncartBilan } from '@/components/bilan/contexte';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Info, BadgeCheck, Users, User, CalendarDays, Camera, BookOpen, History,
@@ -158,6 +160,9 @@ interface Props {
   activiteParAnnee?: ActiviteScore[];
   /** Ses trois sujets de prédilection, déjà traduits et dans l'ordre (`themes_elus_mv`). Vide sans bloc. */
   themesPredilection?: string[];
+  /** L'encart de son bilan annuel (LOI-96), déjà traduit ; `null` sans bilan visible ou
+   *  pour un ancien élu (`page.tsx`). */
+  bilanAnnuel?: EncartBilan | null;
   /** L'élection qui a donné le siège, prête à afficher (`preparerElection`). `null` sans bloc. */
   election?: ElectionAffichee | null;
   mandatsNationaux?: MandatAffiche[];
@@ -299,6 +304,7 @@ export default function EluProfileClient({
   parolesDepuis = null,
   votesNominatifs = [],
   affinites = AFFINITES_VIDES,
+  bilanAnnuel = null,
 }: Props) {
   const t = useTranslations('elus');
   // Le badge « Non classé : préside un groupe » de `/Activite`, repris tel quel sur
@@ -1479,7 +1485,8 @@ export default function EluProfileClient({
             // contact, comme le bandeau de la fiche dossier qui ne propose pas de
             // lui écrire : la base garde souvent son adresse parlementaire, que la
             // chambre ferme en fin de mandat.
-            footer={mandatTermine ? (
+            footer={(() => {
+              const pied = mandatTermine ? (
               <p style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', margin: 0, fontSize: '0.875rem', lineHeight: 1.5, color: 'var(--bandeau-texte)' }}>
                 <History size={16} strokeWidth={1.5} aria-hidden style={{ flex: 'none', marginTop: '2px', color: 'var(--bandeau-texte-doux)' }} />
                 <span>
@@ -1511,7 +1518,16 @@ export default function EluProfileClient({
                     : null,
                 }}
               />
-            ) : undefined}
+            ) : null;
+              // L'encart du bilan annuel (LOI-96) au-dessus de la bande de contact. Un
+              // ancien élu ne le reçoit pas (`page.tsx`) : son pied reste inchangé.
+              return bilanAnnuel || pied ? (
+                <>
+                  {bilanAnnuel && <EncartBilanAnnuel uid={acteur.uid} encart={bilanAnnuel} />}
+                  {pied}
+                </>
+              ) : undefined;
+            })()}
           />
         );
       })()}

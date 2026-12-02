@@ -47,6 +47,23 @@ export function ogImageAmendementUrl(locale: string, uid: string): string {
   return `${BASE_URL}/api/og/amendement?uid=${encodeURIComponent(uid)}&locale=${locale === 'en' ? 'en' : 'fr'}`;
 }
 
+/** Adresse d'une image du bilan annuel d'un élu (`api/og/bilan`), par défaut l'aperçu de
+ *  lien (1200 × 630) qui sert d'image Open Graph à sa page : une exception de plus à
+ *  l'image commune (D-302, D-378). `fige` (jour du gel) entre dans l'adresse pour qu'un
+ *  bilan refigé ne serve pas l'image d'avant depuis un cache. */
+export function ogImageBilanUrl(
+  locale: string,
+  uid: string,
+  annee: number,
+  fige: string,
+  options: { carte?: string; format?: 'story' | 'feed' | 'lien'; base?: string } = {},
+): string {
+  const { carte, format = 'lien', base = BASE_URL } = options;
+  const q = new URLSearchParams({ uid, annee: String(annee), format, locale: locale === 'en' ? 'en' : 'fr', v: fige });
+  if (carte) q.set('carte', carte);
+  return `${base}/api/og/bilan?${q.toString()}`;
+}
+
 export function buildOpenGraph(locale: string, pathname: string, title: string, description?: string, image?: string) {
   return {
     title,

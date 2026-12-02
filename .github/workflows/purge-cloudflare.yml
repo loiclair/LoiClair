@@ -12,6 +12,10 @@
 # avec le reste : Cloudflare les redemande au site, qui les reconstruit à la première
 # visite si `/api/revalidate` les a marquées ou si l'image est neuve, et sinon les sert
 # depuis son propre cache (ce workflow part aussi quand cet appel a échoué).
+#
+# Lancé à la main, il peut viser l'essai : `gh workflow run purge-cloudflare.yml
+# -f hote=essai.loiclair.fr`. Constaté le 2026-12-01 : Cloudflare gardait une page de
+# l'essai depuis 11 h (`cf-cache-status: HIT`) après un nouveau déploiement.
 name: Purge du cache Cloudflare
 
 on:
@@ -24,6 +28,12 @@ on:
       RESEND_API_KEY:
         required: true
   workflow_dispatch:
+    inputs:
+      hote:
+        description: "Nom d'hôte à vider (loiclair.fr ou essai.loiclair.fr)"
+        type: choice
+        options: [loiclair.fr, essai.loiclair.fr]
+        default: loiclair.fr
 
 permissions: {}
 
@@ -36,16 +46,18 @@ jobs:
       # dans le log. Le jeton n'a que le droit de purger cette zone.
       # `--retry-all-errors` : `--retry` seul ne rejoue pas une connexion coupée, et
       # une purge se rejoue sans risque.
-      - name: Vider le cache de loiclair.fr
+      # Appelé par un autre workflow, `inputs.hote` est vide : c'est loiclair.fr.
+      - name: Vider le cache de ${{ inputs.hote || 'loiclair.fr' }}
         env:
           ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           JETON: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+          HOTE: ${{ inputs.hote || 'loiclair.fr' }}
         run: |
           curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
             -X POST "https://api.cloudflare.com/client/v4/zones/${ZONE}/purge_cache" \
             -H "Authorization: Bearer ${JETON}" \
             -H "Content-Type: application/json" \
-            --data '{"hosts":["loiclair.fr"]}'
+            --data "{\"hosts\":[\"${HOTE}\"]}"
 
   alerte:
     needs: purger

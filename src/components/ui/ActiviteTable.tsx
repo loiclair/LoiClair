@@ -66,6 +66,9 @@ interface ActiviteTableProps {
    *  sélectionnée d'office. Le Sénat seul en 2023 : un filtre Assemblée y ouvrirait
    *  un tableau vide. Par défaut, les deux. */
   chambres?: ChambreFilter[];
+  /** Lien « Son année » vers le bilan annuel de chaque élu (LOI-96), posé par
+   *  `ActiviteContenu` quand l'année a été figée. */
+  lienBilan?: { annee: number; libelle: string } | null;
   labels: {
     tableTitle: string;
     tableDesc: string;
@@ -151,7 +154,7 @@ const WIDTH_CLASS_FOR: Record<'rang' | 'nom' | 'score', string> = {
 
 /** Un élu sans score garde sa ligne, en fin de classement, avec un badge qui
  *  nomme le motif ; le tri et le compte des classés en tiennent compte. */
-export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'] }: ActiviteTableProps) {
+export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], lienBilan = null }: ActiviteTableProps) {
   const locale = useLocale();
   const fonctionLabels: Record<FonctionKey, string> = {
     legiferer: labels.fonctionLabelLegiferer,
@@ -431,6 +434,16 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'] }: 
                         >
                           {row.prenom} {row.nom}
                         </Link>
+                        {lienBilan && (
+                          <Link
+                            href={`/les-elus/${row.uid}/${lienBilan.annee}`}
+                            prefetch={false}
+                            className="hover:underline"
+                            style={{ fontSize: '0.75rem', fontWeight: 600, color, whiteSpace: 'nowrap' }}
+                          >
+                            {lienBilan.libelle}
+                          </Link>
+                        )}
                         {viewMode === 'score' && row.score === null && (
                           <Tooltip>
                             <TooltipTrigger asChild>

@@ -32,6 +32,7 @@ import type { Metadata } from 'next';
 import { buildAlternates, buildOpenGraph } from '@/lib/og-metadata';
 import { echeanceSituation, enVigueur, motifSituation, type SituationCumul } from '@/lib/mandats-locaux';
 import { choisirElection, preparerElection, type ElectionEluBrute } from '@/lib/election-affichage';
+import { chargerEncartBilan } from '@/components/bilan/contexte';
 
 /**
  * Fonction au Bureau de la chambre (« Président », « Questeur »…), ou `null`
@@ -642,7 +643,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     taux_delegation_moyen?: number | null;
   };
 
-  const [acteur, dossiersInitiesRows, textesCoauteurRows, assemblyAvg, senateAvg, activiteLigne, questionsRows, datesInterventionsRows, votesNominatifRows, actesMappingRows, mandatsLocaux, transparenceRows, hatvp, mandatsSenatRows, verificationCumul, situationCumul, amendementsRows, themesRows, electionRows] = await Promise.all([
+  const [acteur, dossiersInitiesRows, textesCoauteurRows, assemblyAvg, senateAvg, activiteLigne, questionsRows, datesInterventionsRows, votesNominatifRows, actesMappingRows, mandatsLocaux, transparenceRows, hatvp, mandatsSenatRows, verificationCumul, situationCumul, amendementsRows, themesRows, electionRows, encartBilan] = await Promise.all([
     // `auPlusUneLigne` et non `uneLigne` : un élu absent rend `null`, et une panne
     // lève, pour qu'on distingue un vrai 404 d'une panne. `groupe` garde la forme et
     // la place que la page attend : un objet (ou `null` pour un élu sans groupe), rangé
@@ -833,6 +834,9 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       from election_elus e
       where e.uid = ${uid}
       order by e.election`,
+    // L'encart « Mon année N au Parlement » (LOI-96) ; un ancien élu ne le reçoit pas,
+    // voir plus bas.
+    chargerEncartBilan(uid, locale),
   ]);
 
   // Une ligne de `positions_scrutins_elu` : un scrutin où l'élu figure, et le seau
@@ -1417,6 +1421,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       parolesDepuis={debutParoles}
       votesNominatifs={votesChambre as unknown as React.ComponentProps<typeof EluProfileClient>['votesNominatifs']}
       affinites={affinites}
+      bilanAnnuel={termine ? null : encartBilan}
     />
   );
 }
