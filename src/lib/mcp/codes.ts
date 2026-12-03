@@ -121,19 +121,18 @@ export const SEAU_VERS_POSITION: Record<string, CodePosition> = {
 /**
  * Raison pour laquelle un élu n'a ni score d'activité ni rang.
  *
- * Un `score` vide se lit « il ne fait rien » si rien ne dit pourquoi. Trois
+ * Un `score` vide se lit « il ne fait rien » si rien ne dit pourquoi. Les
  * exclusions sont documentées et assumées : les présidents des deux chambres
  * (D-123), les présidents de groupe (migration du 2026-09-15), et les mandats
  * de moins de 180 jours (D-031), qu'un score normalisé par la durée rendrait
- * incomparables.
- *
- * Vérifié en base le 2026-09-20, et ces trois cas sont exhaustifs : sur les
- * 925 lignes de la vue, les 47 sans score sont exactement 2 présidents de
- * chambre, 18 présidents de groupe et 27 mandats trop récents.
+ * incomparables. Ce dernier cas se dit à part quand des jours de présidence de
+ * groupe passée ont été retirés du décompte, ce que font les vues d'activité
+ * (migration `2026-12-02_activite_anciens_presidents_groupe.sql`).
  */
 export type CodeExclusion =
   | 'president_chambre'
   | 'president_groupe'
+  | 'ancienne_presidence_groupe'
   | 'mandat_moins_180_jours';
 
 /** Nombre de jours de mandat en deçà duquel un élu sort du classement (D-031). */

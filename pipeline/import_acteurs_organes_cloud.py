@@ -483,6 +483,60 @@ def historique_des_groupes(mandats: list) -> list | None:
     return historique or None
 
 
+def presidences_de_groupe(mandats: list, organes_clos: set[str]) -> list | None:
+    """Présidences de groupe politique d'un acteur, pour `acteurs.periodes_president_groupe`.
+
+    `mandats` : la liste complète de `normalize_mandats`, closes comprises : `mandats` en
+    base les perd (25 inactifs au plus, `GP` n'étant pas un type porteur), et la vue
+    `activite_jours_comptes` doit retirer les jours d'un ancien président. Rend une liste
+    triée de {debut, fin, groupe}, dates au jour, `fin` incluse et None si en cours,
+    `groupe` passé par `GROUPE_ALIAS` comme dans `historique_des_groupes`, ou None. Une
+    présidence restée ouverte sur un organe clos (`organes_clos`) ne compte pas, comme
+    dans `mandats` : sans date de fin, elle retirerait tous les jours depuis son début.
+    """
+    presidences = []
+    for m in mandats:
+        if m.get("typeOrgane") not in ("GP", "GROUPESENAT"):
+            continue
+        if (m.get("infosQualite") or {}).get("codeQualite") != "Président":
+            continue
+        groupe = _organe_ref(m)
+        debut = (m.get("dateDebut") or "")[:10]
+        if not groupe or not debut:
+            continue
+        if m.get("dateFin") is None and groupe in organes_clos:
+            continue
+        presidences.append({
+            "debut": debut,
+            "fin": (m.get("dateFin") or "")[:10] or None,
+            "groupe": GROUPE_ALIAS.get(groupe, groupe),
+        })
+    presidences.sort(key=lambda p: (p["debut"], p["fin"] or "9999", p["groupe"]))
+    return presidences or None
+
+
+def periodes_au_gouvernement(mandats: list, organes_clos: set[str]) -> list | None:
+    """Mandats `GOUVERNEMENT` d'un acteur, pour `acteurs.periodes_gouvernement`.
+
+    `mandats` : la liste complète de `normalize_mandats`. La vue `activite_jours_comptes`
+    en retire les jours d'un parlementaire nommé qui garde encore son siège. Rend une liste
+    triée de {debut, fin} (dates au jour, `fin` incluse, None si en cours) des seuls
+    mandats qui touchent les fenêtres d'activité, ouvertes au plus tôt le 2023-10-02, ou
+    None. Un mandat resté ouvert sur un gouvernement clos (`organes_clos`) ne compte pas.
+    """
+    periodes = set()
+    for m in mandats:
+        if m.get("typeOrgane") != "GOUVERNEMENT":
+            continue
+        debut = (m.get("dateDebut") or "")[:10]
+        fin = (m.get("dateFin") or "")[:10] or None
+        if not debut or (fin is None and _organe_ref(m) in organes_clos):
+            continue
+        if fin is None or fin >= "2023-10-02":
+            periodes.add((debut, fin))
+    return [{"debut": d, "fin": f} for d, f in sorted(periodes, key=lambda p: (p[0], p[1] or "9999"))] or None
+
+
 def extract_mandate_info(all_mandats: list, file_name: str, gouvernements_ouverts: set[str]) -> dict:
     """Extrait rôles, statut actuel, groupe, organes_refs, département, et nouvelles colonnes.
 
@@ -966,6 +1020,9 @@ def importer_acteur(acteur_data, file_name, gouvernements_ouverts: set[str], dat
                 and (m.get("infosQualite") or {}).get("codeQualite") == "Président"
                 and (m.get("organes") or {}).get("organeRef") == "PO78718")
         ] or None
+        # Présidences de groupe, de la liste complète pour la même raison.
+        mandates["periodes_president_groupe"] = presidences_de_groupe(all_mandats_full, organes_clos)
+        mandates["periodes_gouvernement"] = periodes_au_gouvernement(all_mandats_full, organes_clos)
 
         # Assembler le payload (`upsert_si_change` l'envoie en JSON : dicts et listes deviennent du jsonb selon la colonne)
         # mandats en DB = actifs seulement (réduit la taille du payload, les champs clés sont extraits)

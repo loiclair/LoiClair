@@ -15,6 +15,7 @@ from pathlib import Path
 import psycopg
 from dotenv import load_dotenv
 import requests
+import hashlib
 import io
 import zipfile
 from tqdm import tqdm
@@ -23,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _alertes import signaler_anomalie
 from _positions_groupe import GROUPE_ALIAS, groupe_au_depot, position_de_groupe
 from _db import connexion, lire
+from _jours_comptes import jour_compte, lire_jours_retires
 from _votes_amendements import est_vote_sur_amendement, relier_votes
 from _sync_cache import (
     NotModified,
@@ -570,6 +572,8 @@ def importer_scrutins_from_zip(zip_ref: zipfile.ZipFile) -> int:
         )
         if r["uid"]
     }
+    # Jours retirés à certains élus, que `participation_jours_comptes` écarte.
+    jours_retires = lire_jours_retires(conn)
     conn.close()
     print(f"  → {len(votes_finaux_uids)} scrutins identifiés comme votes finaux.\n")
 
@@ -1106,11 +1110,20 @@ def importer_scrutins_from_zip(zip_ref: zipfile.ZipFile) -> int:
         # Même règle pour sa part de votes délégués, mesurée sur la même assiette tronquée.
         participation_par_annee = _participation_par_annee(
             scrutin_dates, exclus, vd, in_period) if taux_participation_votes_finaux is not None else None
+        # Le même détail sur les seuls jours comptés, pour un élu à qui des jours sont
+        # retirés : NULL pour les autres, `{}` s'il n'a aucun scrutin compté.
+        participation_jours_comptes = None
+        if acteur_ref in jours_retires:
+            retires = jours_retires[acteur_ref]
+            compte = lambda d: in_period(d) and jour_compte(retires, d)
+            participation_jours_comptes = _participation_par_annee(
+                scrutin_dates, exclus, [v for v in vd if compte(v[0])], compte) or {}
         if acteur_ref in presidents_assemblee:
             taux_participation_votes_finaux = None
             taux_participation_votes_solennels = None
             taux_delegation = None
             participation_par_annee = None
+            participation_jours_comptes = None
 
         ce = s["cohesion_eligible"]
         taux_cohesion = round(s["cohesion_accord"] / ce * 100, 2) if ce > 0 else None
@@ -1133,6 +1146,7 @@ def importer_scrutins_from_zip(zip_ref: zipfile.ZipFile) -> int:
             "scrutins_solennels_pendant_mandat": scrutins_importants_en_mandat,
             "taux_participation_votes_finaux": taux_participation_votes_finaux,
             "participation_par_annee": participation_par_annee,
+            "participation_jours_comptes": participation_jours_comptes,
             "taux_participation_votes_solennels": taux_participation_votes_solennels,
             "votes_finaux_solennels": votes_finaux_solennels_m,
             "votes_delegues": votes_delegues_m,
@@ -1232,12 +1246,26 @@ def importer_scrutins_from_zip(zip_ref: zipfile.ZipFile) -> int:
 # Exécution
 # ===================================================================
 
+def label_cache_jours_retires() -> str:
+    """Label du cache HTTP des scrutins, qui change avec les jours retirés
+    (`activite_jours_comptes`) : `participation_jours_comptes` en dépend, et doit se
+    recalculer même quand le ZIP n'a pas bougé. Vide sans jour retiré. Appelé par
+    `__main__`.
+    """
+    with connexion() as conn:
+        retires = lire_jours_retires(conn)
+    if not retires:
+        return ""
+    empreinte = hashlib.sha256(json.dumps(retires, sort_keys=True).encode()).hexdigest()
+    return f"jours-retires-{empreinte[:12]}"
+
 if __name__ == "__main__":
     URL_SCRUTINS = "https://data.assemblee-nationale.fr/static/openData/repository/17/loi/scrutins/Scrutins.json.zip"
+    label = label_cache_jours_retires()
     try:
-        zip_ref = download_zip_if_modified(URL_SCRUTINS)
+        zip_ref = download_zip_if_modified(URL_SCRUTINS, label=label)
     except NotModified:
-        # ZIP inchangé → les stats dérivées sont identiques, on ne fait rien.
+        # ZIP et jours retirés inchangés → les stats dérivées sont identiques.
         print("ZIP scrutins inchangé depuis le dernier import — sortie.")
         sys.exit(0)
     echecs_parsing, echecs_ecriture = importer_scrutins_from_zip(zip_ref)
@@ -1255,4 +1283,4 @@ if __name__ == "__main__":
             f"{echecs_parsing} scrutin(s) illisibles dans le dump AN — à corriger dans le parseur",
         )
 
-    confirmer_import(URL_SCRUTINS)
+    confirmer_import(URL_SCRUTINS, label=label)

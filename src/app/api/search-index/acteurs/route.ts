@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { empreinte } from '@/lib/search/dossier-resumes';
+import { chambreEnExercice, presidencePassee, type PeriodePresidence } from '@/lib/presidence-groupe';
 
 export const revalidate = 86400;
 
@@ -24,8 +25,9 @@ type ActeurRow = {
   ministere: string | null;
   url_profil_officiel: string | null;
   groupe_uid: string | null;
-  groupe: { libelle: string | null } | null;
+  groupe: { libelle: string | null; libelle_abrege: string | null } | null;
   est_president_groupe: boolean;
+  periodes_president_groupe: PeriodePresidence[] | null;
 };
 
 export async function GET() {
@@ -40,8 +42,8 @@ export async function GET() {
     rows = await sql<ActeurRow[]>`
       select a.uid, a.prenom, a.nom, a.civ, a.en_exercice, a.est_depute_actuel, a.est_senateur_actuel,
         a.est_ministre_actuel, a.qualite_actuelle, a.departement_election, a.libelle_profession,
-        a.ministere, a.url_profil_officiel, a.groupe as groupe_uid,
-        (select jsonb_build_object('libelle', o.libelle) from organes o where o.uid = a.groupe) as groupe,
+        a.ministere, a.url_profil_officiel, a.groupe as groupe_uid, a.periodes_president_groupe,
+        (select jsonb_build_object('libelle', o.libelle, 'libelle_abrege', o.libelle_abrege) from organes o where o.uid = a.groupe) as groupe,
         exists (
           select 1 from jsonb_array_elements(coalesce(a.mandats, '[]'::jsonb)) m
           where m->>'typeOrgane' in ('GP', 'GROUPESENAT')
@@ -78,6 +80,8 @@ export async function GET() {
 
   const acteurs = rows.map((a) => {
     const groupe = a.groupe;
+    const chambre = chambreEnExercice(a);
+    const ancienPresident = chambre !== null && presidencePassee(a.periodes_president_groupe, chambre) !== null;
     return {
       uid: a.uid,
       prenom: a.prenom ?? null,
@@ -98,6 +102,11 @@ export async function GET() {
       // Porté seulement quand il est vrai (champ optionnel d'`ActeurMeta`) : un
       // `false` sur chacun des ~900 élus gonflerait l'index pour une vingtaine de oui.
       ...(a.est_president_groupe ? { est_president_groupe: true } : {}),
+      ...(ancienPresident ? { ancien_president_groupe: true } : {}),
+      // Le sigle remplace le nom du groupe sur la ligne qui porte une pastille.
+      ...((a.est_president_groupe || ancienPresident) && groupe?.libelle_abrege
+        ? { groupe_abrege: groupe.libelle_abrege }
+        : {}),
       // Sert à dériver l'URL du portrait officiel (`photoElu`), et n'est donc
       // porté que par les sénateurs : côté Assemblée l'`uid` suffit, et
       // embarquer 577 URL de fiches gonflerait l'index pour rien.

@@ -44,6 +44,7 @@ from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _db import connexion, lire, mettre_a_jour, mettre_a_jour_par_colonnes  # noqa: E402
+from _jours_comptes import jour_compte, lire_jours_retires  # noqa: E402
 from _signets import charger_signets, dossier_du_signet  # noqa: E402
 from _colonnes_senat import COLONNES_COORDONNEES_SENAT  # noqa: E402
 from _alertes import signaler_anomalie  # noqa: E402
@@ -1520,6 +1521,9 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
     votes_finaux_set = _fetch_votes_finaux_senat(pg)
     print(f"   Scrutins finaux Sénat chargés : {len(votes_finaux_set)}")
 
+    # Jours retirés à certains élus, que `participation_jours_comptes` écarte.
+    jours_retires = lire_jours_retires(pg)
+
     # 2. Calculer les stats par sénateur depuis votsen
     cur = conn.cursor()
 
@@ -1806,6 +1810,9 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
         # Les deux termes du taux de participation par année civile du scrutin, lus par
         # `activite_elus_annee_mv` : la somme des années redonne le taux du mandat.
         par_annee: dict[str, dict[str, int]] = {}
+        # Les mêmes sur les seuls jours comptés, pour un élu à qui des jours sont retirés.
+        retires = jours_retires.get(uid)
+        sur_jours_comptes: dict[str, dict[str, int]] = {}
         cohesion_accord = 0
         cohesion_total = 0
 
@@ -1829,10 +1836,15 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                 continue
 
             is_final = (sesann, scrnum) in votes_finaux_set
-            annee = par_annee.setdefault(scrdat[:4], {"votes": 0, "scrutins": 0}) if is_final else None
+            # Les détails où ce scrutin compte : aucun s'il n'est pas final.
+            details = [par_annee]
+            if retires is not None and jour_compte(retires, scrdat):
+                details.append(sur_jours_comptes)
+            annees = [d.setdefault(scrdat[:4], {"votes": 0, "scrutins": 0})
+                      for d in details] if is_final else []
 
             if posvotcod in ("1", "2", "3"):
-                if annee is not None:
+                for annee in annees:
                     annee["votes"] += 1
                     annee["scrutins"] += 1
                 # A voté — présent
@@ -1873,7 +1885,8 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                     absent += 1
                     if is_final:
                         absent_final += 1
-                        annee["scrutins"] += 1
+                        for annee in annees:
+                            annee["scrutins"] += 1
 
         # votes_total : tous scrutins pertinents (hors gouvernement ET hors président/déport)
         votes_total = pour + contre + abstentions + absent
@@ -1890,6 +1903,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                 "scrutins_finaux_pendant_mandat": 0,
                 "taux_participation_votes_finaux": None,
                 "participation_par_annee": None,
+                "participation_jours_comptes": None if retires is None else {},
                 "taux_cohesion_groupe": None,
             })
             continue
@@ -1928,6 +1942,8 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
             "participation_par_annee": (
                 {a: v for a, v in sorted(par_annee.items()) if v["scrutins"] > 0} or None
             ) if taux_participation_votes_finaux is not None else None,
+            "participation_jours_comptes": None if retires is None else {
+                a: v for a, v in sorted(sur_jours_comptes.items()) if v["scrutins"] > 0},
             "taux_cohesion_groupe": taux_cohesion,
         })
 
@@ -1957,6 +1973,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
             "scrutins_finaux_pendant_mandat": 0,
             "taux_participation_votes_finaux": None,
             "participation_par_annee": None,
+            "participation_jours_comptes": {} if info["uid"] in jours_retires else None,
             "taux_cohesion_groupe": None,
         })
 
@@ -1991,6 +2008,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
          "scrutins_finaux_pendant_mandat": "int",
          "taux_participation_votes_finaux": "numeric",
          "participation_par_annee": "jsonb",
+         "participation_jours_comptes": "jsonb",
          "taux_cohesion_groupe": "numeric",
          "taux_participation_votes_solennels": "numeric",
          "scrutins_solennels_pendant_mandat": "int",

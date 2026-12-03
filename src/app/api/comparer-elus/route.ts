@@ -46,16 +46,6 @@ const COLONNE_BRUTE: Record<MetricKey, string> = {
   cpCommPres: 'nb_commission_presences',
 };
 
-// Colonnes nommées : une ligne fait moins de 1 Ko, et `select('*')` rapatrierait aussi
-// les onze centiles et les onze rangs par mesure, que la modale n'affiche pas.
-// Une liste fermée de noms du code, que `sql(COLONNES)` cite comme identifiants.
-const COLONNES = [
-  'uid', 'chambre', 'score', 'rang_chambre', 'jours_actifs',
-  'est_president_chambre', 'est_president_groupe',
-  'rang_legiferer', 'rang_deliberer', 'rang_controler', 'rang_commission',
-  ...Object.values(COLONNE_BRUTE),
-];
-
 type ActiviteRow = {
   uid: string;
   chambre: 'AN' | 'SN';
@@ -64,11 +54,14 @@ type ActiviteRow = {
   jours_actifs: number | null;
   est_president_chambre: boolean;
   est_president_groupe: boolean;
+  /** Absente tant que la migration des vues n'est pas appliquée. */
+  ancien_president_groupe?: boolean;
 };
 
-/** Pourquoi un élu n'a pas de score : les trois cas de `activite_elus_mv` (D-123), dans
- *  l'ordre où la fiche les teste. `null` pour un élu classé. */
-export type MotifSansScore = 'presidentChambre' | 'presidentGroupe' | 'recent' | null;
+/** Pourquoi un élu n'a pas de score : les cas de `activite_elus_mv` (D-123), dans
+ *  l'ordre où la fiche les teste. `ancienPresidentGroupe` : trop peu de jours une fois
+ *  retirés ceux d'une présidence de groupe passée. `null` pour un élu classé. */
+export type MotifSansScore = 'presidentChambre' | 'presidentGroupe' | 'ancienPresidentGroupe' | 'recent' | null;
 
 export type EluCompare = {
   uid: string;
@@ -122,7 +115,7 @@ function versElu(row: ActiviteRow, acteur: ActeurRow | undefined, themes: string
     joursActifs: row.jours_actifs ?? 0,
     motif: row.est_president_chambre ? 'presidentChambre'
       : row.est_president_groupe ? 'presidentGroupe'
-      : row.score === null ? 'recent'
+      : row.score === null ? (row.ancien_president_groupe ? 'ancienPresidentGroupe' : 'recent')
       : null,
     fonctions: fonctionsDeLigne(row, 'rang'),
     mesures: Object.fromEntries(
@@ -153,7 +146,9 @@ export async function GET(req: NextRequest) {
   let themes: { uid: string; theme: string; rang: number }[];
   try {
     [rows, acteurs, themes] = await Promise.all([
-      sql<ActiviteRow[]>`select ${sql(COLONNES)} from activite_elus_mv where uid = any(${uids})`,
+      // `select *` : nommer `ancien_president_groupe` avant la migration qui l'ajoute
+      // ferait échouer toute la comparaison. Deux lignes, le surplus de colonnes pèse peu.
+      sql<ActiviteRow[]>`select * from activite_elus_mv where uid = any(${uids})`,
       sql<ActeurRow[]>`
         select uid, taux_cohesion_groupe, nb_amendements_auteur, amendements_par_sort
         from acteurs where uid = any(${uids})`,

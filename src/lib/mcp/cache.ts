@@ -37,7 +37,7 @@ export const TTL_LONG = 12 * 60 * 60;
  * de synchronisation) l'appellent donc sans arguments plutôt que d'écrire leur
  * clé à la main, sans quoi elles survivraient à l'incrément.
  */
-const VERSION = 'v8';
+const VERSION = 'v9';
 
 /**
  * Clé de cache d'un appel d'outil.

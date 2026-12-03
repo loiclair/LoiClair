@@ -54,6 +54,26 @@ export type Correction = {
   en: CorrectionTexte
 }
 
-// Vide tant que le lancement officiel n'a pas eu lieu (décision d'Alex, 2026-10-29) :
-// `/documentation/corrections` rend alors son état vide (clé `corrections.empty`).
-export const CORRECTIONS: Correction[] = []
+export const CORRECTIONS: Correction[] = [
+  {
+    id: 'score-jours-presidence-gouvernement',
+    date: '2026-12-03',
+    status: 'corrige',
+    scope: 'score',
+    href: '/Activite',
+    fr: {
+      title: 'Score d’activité : des jours comptés à tort',
+      before:
+        'Un député ou un sénateur qui quittait la présidence d’un groupe revenait au classement noté sur tout son mandat, présidence comprise. Un parlementaire nommé au Gouvernement restait noté pendant le mois où il gardait son siège.',
+      after:
+        'Ces jours ne sont plus comptés. Les scores et les rangs des autres élus bougent en conséquence.',
+    },
+    en: {
+      title: 'Activity score: days wrongly counted',
+      before:
+        'A deputy or senator who stepped down as a group president returned to the ranking scored over their whole term, presidency included. A member of Parliament appointed to the Government was still scored during the month they kept their seat.',
+      after:
+        'Those days are no longer counted. Other members’ scores and ranks shift accordingly.',
+    },
+  },
+]

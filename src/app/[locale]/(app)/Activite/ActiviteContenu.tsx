@@ -18,6 +18,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GroupeBarChart } from '@/components/ui/GroupeBarChart';
 import { Target, Calculator, Filter, AlertCircle, CalendarRange, FileCode2, Database, CalendarDays } from 'lucide-react';
 import { resolveGroupeColor } from '@/lib/groupe-colors';
+import { presidencePassee, type PeriodePresidence } from '@/lib/presidence-groupe';
+import { formatJourNu } from '@/lib/jour-paris';
 import { ActiviteTable, type ActiviteRow } from '@/components/ui/ActiviteTable';
 import { ActiviteSearch, type ActiviteSearchEntry } from '@/components/ui/ActiviteSearch';
 import { ActiviteFonctionsEncart } from '@/components/ui/ActiviteFonctionsEncart';
@@ -86,6 +88,8 @@ type ViewRow = {
   jours_actifs: number;
   est_president_chambre: boolean;
   est_president_groupe: boolean;
+  /** Absente tant que la migration des vues n'est pas appliquée (`select *`). */
+  ancien_president_groupe?: boolean;
 };
 
 /** Les options du sélecteur de période de `/Activite` : « Depuis le début », puis
@@ -132,7 +136,7 @@ export async function ActiviteContenu({ locale, annee, annees }: {
 
   // ── Données : vue matérialisée (rafraîchie en fin de cron nightly) ─────
   // Le tri se termine par `uid` pour être stable, deux élus pouvant partager un score.
-  const [rows, counts] = await Promise.all([
+  const [rows, counts, presidents] = await Promise.all([
     annee === null
       ? sql<ViewRow[]>`
           select *
@@ -144,12 +148,28 @@ export async function ActiviteContenu({ locale, annee, annees }: {
           where annee = ${annee}
           order by score desc, uid`,
     getParliamentCounts(),
+    // Les présidences de groupe, closes comprises, pour la pastille « ex-président » :
+    // moins d'une centaine de lignes sur tous les acteurs.
+    sql<{ uid: string; civ: string | null; periodes_president_groupe: PeriodePresidence[] }[]>`
+      select uid, civ, periodes_president_groupe from acteurs
+      where periodes_president_groupe is not null
+      order by uid`,
   ]);
   const { an: anEnExercice, sn: snEnExercice } = counts;
 
   // ── Organes ─────────────────────────────────────────────────────────────
   const groupeUids = new Set<string>();
   rows.forEach((r) => { if (r.groupe) groupeUids.add(r.groupe); });
+
+  // La présidence quittée de chaque élu classé ici, sur la période affichée.
+  const presidentParUid = new Map(presidents.map((p) => [p.uid, p]));
+  const exPresidences = new Map(rows.flatMap((r) => {
+    const a = presidentParUid.get(r.uid);
+    const p = a && presidencePassee(a.periodes_president_groupe, r.chambre === 'AN' ? 'AN' : 'SN', annee ?? undefined);
+    if (!a || !p) return [];
+    groupeUids.add(p.groupe);
+    return [[r.uid, { ...p, genre: a.civ?.trim() === 'Mme' ? 'F' : 'M' }] as const];
+  }));
 
   type OrganeInfo = { libelle: string; couleur: string | null };
   const organesMap = new Map<string, OrganeInfo>();
@@ -166,6 +186,20 @@ export async function ActiviteContenu({ locale, annee, annees }: {
       });
     });
   }
+
+  // La pastille et son infobulle, traduites ici. La note sur les jours non comptés ne
+  // vient que si la vue les a retirés.
+  const exPresidence = (r: ViewRow) => {
+    const p = exPresidences.get(r.uid);
+    const groupe = p && organesMap.get(p.groupe)?.libelle;
+    if (!p || !groupe) return null;
+    const date = formatJourNu(p.fin, locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    const infobulle = t('exPresidentTooltip', { genre: p.genre, groupe, date });
+    return {
+      pastille: t('exPresident', { genre: p.genre }),
+      infobulle: r.ancien_president_groupe ? `${infobulle} ${t('exPresidentNote')}` : infobulle,
+    };
+  };
 
   // ── Mapping ViewRow → ActiviteRow ───────────────────────────────────────
   const enriched: ActiviteRow[] = rows.map((r) => ({
@@ -194,6 +228,8 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     joursActifs: r.jours_actifs ?? 0,
     estPresidentChambre: r.est_president_chambre,
     estPresidentGroupe: r.est_president_groupe,
+    estAncienPresidentGroupe: r.ancien_president_groupe ?? false,
+    exPresidence: exPresidence(r),
   }));
 
   // Score NULL → exclu du classement, des moyennes par groupe et du top 3. Trois motifs
@@ -238,6 +274,8 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     joursActifs: r.joursActifs,
     estPresidentChambre: r.estPresidentChambre,
     estPresidentGroupe: r.estPresidentGroupe,
+    estAncienPresidentGroupe: r.estAncienPresidentGroupe,
+    exPresidence: r.exPresidence,
   }));
 
   // ── Groupe bar chart : score moyen par groupe (AN + SN) ────────────────
@@ -509,6 +547,8 @@ export async function ActiviteContenu({ locale, annee, annees }: {
                 badgePresidentChambreTooltip: t('badgePresidentChambreTooltip'),
                 badgePresidentGroupe: t('badgePresidentGroupe'),
                 badgePresidentGroupeTooltip: t('badgePresidentGroupeTooltip'),
+                badgeAncienPresident: t('badgeAncienPresident'),
+                badgeAncienPresidentTooltip: t('badgeAncienPresidentTooltip'),
                 joursActifs: t('joursActifs'),
                 joursActifsTooltip,
               }}
@@ -660,6 +700,8 @@ export async function ActiviteContenu({ locale, annee, annees }: {
               badgePresidentChambreTooltip: t('badgePresidentChambreTooltip'),
               badgePresidentGroupe: t('badgePresidentGroupe'),
               badgePresidentGroupeTooltip: t('badgePresidentGroupeTooltip'),
+              badgeAncienPresident: t('badgeAncienPresident'),
+              badgeAncienPresidentTooltip: t('badgeAncienPresidentTooltip'),
               colRang: t('colRang'),
               colNom: t('colNom'),
               colScore: t('colScore'),

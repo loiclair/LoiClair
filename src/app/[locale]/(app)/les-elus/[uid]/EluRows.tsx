@@ -15,6 +15,7 @@
  * tiroir (rendu dans un portail Radix) en hérite aussi.
  */
 
+import type { AnciennePresidence } from '@/lib/presidence-groupe';
 import { Link } from '@/i18n/navigation';
 import { allerASection } from '@/components/BarreAncres';
 import type { RoleQuitte } from '@/lib/ancien-elu';
@@ -363,6 +364,13 @@ export interface ActiviteScore {
   // d'un groupe politique.
   estPresidentChambre: boolean;
   estPresidentGroupe: boolean;
+  /** Jours d'une présidence de groupe passée retirés de `joursActifs`. */
+  estAncienPresidentGroupe: boolean;
+  /** La période a des jours retirés de `joursActifs` (présidence de groupe passée, ou
+   *  Gouvernement entre la nomination et la perte du siège) : colonne `jours_ecartes`. */
+  joursEcartes: boolean;
+  /** La présidence de groupe close qui touche la période, nommée sur la carte. */
+  anciennePresidence?: AnciennePresidence | null;
   sousScores?: Record<FonctionKey, { rang: number | null; total: number }>;
   /** Rang de l'élu sur chaque mesure, null hors classement ou quand la mesure ne
    *  s'applique pas. Lu dans les colonnes `rang_*` d'`activite_elus_mv` par `page.tsx`. */
@@ -371,8 +379,9 @@ export interface ActiviteScore {
    *  depuis le début du mandat. Sur une année, `joursActifs` compte les jours de
    *  mandat de l'année, et il n'y a pas de seuil de jours (D-376). */
   annee?: number;
-  /** Taux de participation aux votes finaux de l'année, en %. Le cumul le lit dans
-   *  `acteurs.taux_participation_votes_finaux`, qui n'a pas de détail par année. */
+  /** Taux de participation aux votes finaux de la période dans la vue, en %. La fiche
+   *  le lit sur une année et quand des jours sont retirés ; sinon le cumul vient
+   *  d'`acteurs.taux_participation_votes_finaux`. */
   tauxParticipation?: number | null;
 }
 

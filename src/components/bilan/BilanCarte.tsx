@@ -296,7 +296,7 @@ function Couverture({ x }: { x: ContexteCarte }) {
             <span style={{ fontSize: p(3.2), fontWeight: 600, marginTop: p(1), lineHeight: 1.4 }}>
               {partiel.type === 'depuis'
                 ? x.t('mandatDepuis', { date: formatDateGel(partiel.date, x.locale) })
-                : x.t('mandatJours', { n: partiel.n, annee: x.bilan.annee })}
+                : x.t(partiel.type === 'horsPresidence' ? 'mandatHorsPresidence' : 'mandatJours', { n: partiel.n, annee: x.bilan.annee })}
             </span>
           )}
           {/* Le logo du groupe dans une pastille blanche, où il garde ses couleurs (retour
@@ -430,8 +430,10 @@ function Milieu({ x, children }: { x: ContexteCarte; children: ReactNode }) {
  *  bon palier paraissaient incohérents. Rien pour une année complète. */
 function NoteProrata({ x }: { x: ContexteCarte }) {
   const jours = x.bilan.donnees.activite?.jours_actifs;
-  if (!mandatPartiel(x.bilan) || jours == null) return null;
-  return <NoteBas x={x} discret>{x.t('noteProrata', { n: jours, annee: x.bilan.annee })}</NoteBas>;
+  const partiel = mandatPartiel(x.bilan);
+  if (!partiel || jours == null) return null;
+  const cle = partiel.type === 'horsPresidence' ? 'noteProrataHorsPresidence' : 'noteProrata';
+  return <NoteBas x={x} discret>{x.t(cle, { n: jours, annee: x.bilan.annee })}</NoteBas>;
 }
 
 function NoteBas({ x, children, discret = false }: { x: ContexteCarte; children: ReactNode; discret?: boolean }) {

@@ -34,6 +34,7 @@ import { GroupLogoImage } from '@/components/ui/GroupLogoImage';
 import { compterQuota, enVigueur, estFonctionExecutive, statutMandat, type EcheanceCumul } from '@/lib/mandats-locaux';
 import { buildShareUrl } from '@/lib/share-url';
 import { formatJourNu } from '@/lib/jour-paris';
+import type { AnciennePresidence } from '@/lib/presidence-groupe';
 import { type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 import SectionRepliable from '@/components/SectionRepliable';
 import { AIBadgeTitre } from '@/app/[locale]/(app)/dossiers-legislatifs/[uid]/resume-ia/AICardElements';
@@ -105,6 +106,11 @@ interface Acteur {
   nb_amendements_auteur: number | null;
   nb_amendements_cosignataire: number | null;
   amendements_par_sort: AmendementsParSort | null;
+  /** Comptes sur tout le mandat, lus par les sections chez un ancien président de
+   *  groupe : le score, lui, en retire les jours de présidence. */
+  nb_questions_orales: number | null;
+  nb_questions_ecrites: number | null;
+  nb_prises_parole: number | null;
   qualite_actuelle: string | null;
   date_debut_mandat: string | null;
   roles_text: string | null;
@@ -137,6 +143,9 @@ interface Props {
    *  (`presidenceGroupe` dans `page.tsx`). `court` est le sigle du groupe, nommé
    *  dans la pastille ; `long` son nom complet, en infobulle. */
   presidenceGroupe?: { court: string; long: string } | null;
+  /** Dernière présidence de groupe close dans la fenêtre de la chambre, nulle chez un
+   *  président en fonction (`presidencePassee`). */
+  anciennePresidence?: AnciennePresidence | null;
   /** Date d'ouverture du mandat en cours et son sens (`dateDuMandat` dans `page.tsx`).
    *  `null` hors mandat parlementaire. */
   dateMandat?: DateMandat | null;
@@ -280,6 +289,7 @@ export default function EluProfileClient({
   acteur,
   fonctionBureau = null,
   presidenceGroupe = null,
+  anciennePresidence = null,
   dateMandat = null,
   mandatTermine = null,
   dernierGroupe = null,
@@ -319,6 +329,13 @@ export default function EluProfileClient({
   const dateLongue = (iso: string) =>
     formatJourNu(iso, locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const debutMandat = dateMandat ? dateLongue(dateMandat.date) : null;
+  // « Présidente du groupe RN jusqu'au 27 oct. 2026 », pour l'en-tête et la carte Activité.
+  const libelleAnciennePresidence = (p: AnciennePresidence) =>
+    t('anciennePresidenceGroupe', {
+      groupe: p.court,
+      genre: acteur.civ?.trim() === 'Mme' ? 'F' : 'M',
+      date: formatJourNu(p.fin, locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }),
+    });
   // Une décimale sur la participation d'un sénateur : neuf sur dix sont au-dessus
   // de 98 % (mesuré au 2026-09-15), et l'entier affichait « 100 % » pour deux
   // taux qu'un vote sépare, à des centiles très éloignés.
@@ -357,6 +374,13 @@ export default function EluProfileClient({
         // Sans sigle, la pastille nomme déjà le groupe en entier : pas d'infobulle
         // qui la répète.
         tooltip: presidenceGroupe.long !== presidenceGroupe.court ? presidenceGroupe.long : undefined,
+      });
+    }
+    // Ou la présidence quittée (LOI-108), les deux ne se cumulant pas.
+    if (anciennePresidence) {
+      pills.push({
+        children: libelleAnciennePresidence(anciennePresidence),
+        tooltip: anciennePresidence.long !== anciennePresidence.court ? anciennePresidence.long : undefined,
       });
     }
     return pills;
@@ -482,8 +506,11 @@ export default function EluProfileClient({
     const comptes = Object.fromEntries(
       Object.entries(metricCount).map(([m, n]) => [m, n === null ? null : nf.format(n)]),
     ) as Record<MetricKey, string | null>;
-    // Le taux de l'année vient de la vue annuelle ; celui du cumul, d'`acteurs`.
-    const taux = surUneAnnee ? (activite?.tauxParticipation ?? null) : acteur.taux_participation_votes_finaux;
+    // Le taux de l'année vient de la vue annuelle ; celui du cumul, d'`acteurs`, sauf
+    // quand des jours sont retirés : la vue le recalcule alors sans eux.
+    const taux = surUneAnnee || activite?.joursEcartes
+      ? (activite?.tauxParticipation ?? null)
+      : acteur.taux_participation_votes_finaux;
     return {
       ...comptes,
       // Le brut ne dépend pas du centile : un président de groupe, hors classement,
@@ -756,8 +783,18 @@ export default function EluProfileClient({
     || acteur.taux_cohesion_groupe != null
     || acteur.taux_delegation != null;
 
-  const questionsTotal = activiteScore
-    ? activiteScore.nb_questions_orales + activiteScore.nb_questions_ecrites
+  // Les comptes « sur le mandat » des sections questions et prises de parole, qui
+  // listent tout. Ils viennent du score, sauf chez un élu à qui des jours sont retirés,
+  // dont le score ne compte pas tout : ils se lisent alors sur `acteurs`.
+  const comptesMandat = activiteScore?.joursEcartes
+    ? {
+        nb_questions_orales: acteur.nb_questions_orales ?? 0,
+        nb_questions_ecrites: acteur.nb_questions_ecrites ?? 0,
+        nb_prises_parole: acteur.nb_prises_parole ?? 0,
+      }
+    : activiteScore;
+  const questionsTotal = comptesMandat
+    ? comptesMandat.nb_questions_orales + comptesMandat.nb_questions_ecrites
     : questions.length;
   const textesTotal = dossiersInities.length + dossiersCoauteur.length;
   // Les lignes « en tant que ministre » restent listées mais ne comptent pas, comme
@@ -1546,6 +1583,16 @@ export default function EluProfileClient({
           : undefined}
       >
         {activite && selecteurPeriode}
+        {/* La présidence quittée explique des chiffres bas ; la seconde phrase ne vient
+            qu'avec un score dont la vue a bien retiré ces jours. */}
+        {activite?.anciennePresidence && (
+          <p className="elu-empty" style={{ padding: '0 0 0.875rem' }}>
+            {libelleAnciennePresidence(activite.anciennePresidence)}.
+            {activite.estAncienPresidentGroupe && activite.score !== null && (
+              <> {t('scoreHorsPresidence', { jours: activite.joursActifs })}</>
+            )}
+          </p>
+        )}
         {/* `!activite` et non `vide.activite`, sa valeur exacte : seul le test
             direct réduit le type pour les branches qui suivent. */}
         {!activite ? (
@@ -1593,7 +1640,12 @@ export default function EluProfileClient({
           </>
         ) : activite.score === null ? (
           <>
-            <p className="elu-empty">{t('scoreUnavailable', { joursActifs: activite.joursActifs })}</p>
+            {/* Sous la note de présidence, le motif s'aligne sur elle. */}
+            <p className="elu-empty" style={activite.anciennePresidence ? { padding: '0 0 0.875rem' } : undefined}>
+              {activite.estAncienPresidentGroupe
+                ? t('scoreUnavailableAncienPresident', { joursActifs: activite.joursActifs })
+                : t('scoreUnavailable', { joursActifs: activite.joursActifs })}
+            </p>
             {lienComparer}
           </>
         ) : (
@@ -1797,11 +1849,11 @@ export default function EluProfileClient({
       >
         {!vide.paroles ? (
           <>
-            {/* Le total vient du score, compté sur tout le mandat : `interventions`
+            {/* Le total est compté sur tout le mandat (`comptesMandat`) : `interventions`
                 ne couvre que les cinq dossiers listés. */}
-            {activiteScore && (
+            {comptesMandat && (
               <div className="elu-chiffres">
-                <p className="elu-chiffres-bloc">{t.rich('chiffreParoles', { count: activiteScore.nb_prises_parole, b: chiffre })}</p>
+                <p className="elu-chiffres-bloc">{t.rich('chiffreParoles', { count: comptesMandat.nb_prises_parole, b: chiffre })}</p>
               </div>
             )}
             {dossierGroups.slice(0, RESUME).map((g) => (
@@ -1892,11 +1944,11 @@ export default function EluProfileClient({
       >
         {!vide.questions ? (
           <>
-            {/* Comptes du score, sur le mandat : la liste s'arrête à 100 questions. */}
-            {activiteScore && (
+            {/* Comptes sur tout le mandat (`comptesMandat`) : la liste s'arrête à 100 questions. */}
+            {comptesMandat && (
               <div className="elu-chiffres">
-                <p className="elu-chiffres-bloc">{t.rich('chiffreQuestionsEcrites', { count: activiteScore.nb_questions_ecrites, b: chiffre })}</p>
-                <p className="elu-chiffres-bloc">{t.rich('chiffreQuestionsOrales', { count: activiteScore.nb_questions_orales, b: chiffre })}</p>
+                <p className="elu-chiffres-bloc">{t.rich('chiffreQuestionsEcrites', { count: comptesMandat.nb_questions_ecrites, b: chiffre })}</p>
+                <p className="elu-chiffres-bloc">{t.rich('chiffreQuestionsOrales', { count: comptesMandat.nb_questions_orales, b: chiffre })}</p>
               </div>
             )}
             {questions.slice(0, RESUME).map((q) => <QuestionRow key={q.uid} question={q} />)}

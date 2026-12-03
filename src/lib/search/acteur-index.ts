@@ -26,6 +26,12 @@ export type ActeurMeta = {
   /** Préside son groupe politique actuel (LOI-109). Absent quand il est faux, et
    *  d'un index mis en cache avant l'ajout du champ : pas de pastille dans les deux cas. */
   est_president_groupe?: boolean;
+  /** A quitté la présidence d'un groupe dans la fenêtre de sa chambre (LOI-108).
+   *  Absent quand il est faux, comme le précédent. */
+  ancien_president_groupe?: boolean;
+  /** Sigle du groupe actuel, porté par les seuls élus à pastille de présidence : leur
+   *  ligne n'a pas la place du nom entier. */
+  groupe_abrege?: string;
   /** Fiche officielle, renseignée pour les seuls sénateurs : `photoElu` en
    *  dérive l'URL de leur portrait, là où l'`uid` suffit côté Assemblée. */
   url_profil_officiel: string | null;

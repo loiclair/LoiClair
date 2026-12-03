@@ -80,6 +80,9 @@ type ActiviteRow = {
   jours_actifs: number | null;
   est_president_chambre: boolean | null;
   est_president_groupe: boolean | null;
+  /** Des jours de présidence de groupe passée sont retirés du décompte. Absente
+   *  tant que la migration des vues n'est pas appliquée (`select *`). */
+  ancien_president_groupe?: boolean | null;
   chambre: string | null;
   taux_participation_votes_finaux: number | null;
   nb_dossiers_inities: number | null;
@@ -209,7 +212,9 @@ function exclusionClassement(r: ActiviteRow): CodeExclusion | null {
   if (r.score !== null && r.rang_chambre !== null) return null;
   if (r.est_president_chambre) return 'president_chambre';
   if (r.est_president_groupe) return 'president_groupe';
-  if ((r.jours_actifs ?? 0) < SEUIL_JOURS_CLASSEMENT) return 'mandat_moins_180_jours';
+  if ((r.jours_actifs ?? 0) < SEUIL_JOURS_CLASSEMENT) {
+    return r.ancien_president_groupe ? 'ancienne_presidence_groupe' : 'mandat_moins_180_jours';
+  }
   return null;
 }
 

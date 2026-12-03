@@ -448,7 +448,11 @@ export default function ElusResultsClient({ filterLabels }: Props) {
           <ul className="liste-cascade">
             {visibleResults.map((a) => {
               const civPrefix = a.civ === 'Mme' ? 'Mme ' : a.civ === 'M.' ? 'M. ' : '';
-              const subtitle = a.est_ministre_actuel ? a.ministere_libelle : a.groupe_libelle;
+              // À côté d'une pastille de présidence, le groupe se dit par son sigle : le
+              // nom entier y finissait coupé à 390 px.
+              const aUnePastille = !a.est_ministre_actuel && (a.est_president_groupe || a.ancien_president_groupe);
+              const subtitle = a.est_ministre_actuel ? a.ministere_libelle
+                : (aUnePastille && a.groupe_abrege) || a.groupe_libelle;
               const coche = choisis.some((c) => c.uid === a.uid);
               // Grisé : ministre (hors score), ou élu de l'autre chambre que le premier
               // coché (le score est un classement interne à une chambre). Une paire
@@ -508,6 +512,11 @@ export default function ElusResultsClient({ filterLabels }: Props) {
                           {a.est_president_groupe && !a.est_ministre_actuel && (
                             <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground shrink-0">
                               {t('presidenceGroupeListe', { genre: a.civ === 'Mme' ? 'F' : 'M' })}
+                            </span>
+                          )}
+                          {a.ancien_president_groupe && (
+                            <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground shrink-0">
+                              {t('anciennePresidenceListe', { genre: a.civ === 'Mme' ? 'F' : 'M' })}
                             </span>
                           )}
                           {subtitle && (

@@ -34,6 +34,12 @@ export type ActiviteSearchEntry = {
   // Voir ActiviteRow : le badge « non classé » doit nommer son motif (D-123).
   estPresidentChambre: boolean;
   estPresidentGroupe: boolean;
+  /** Jours d'une présidence de groupe passée retirés du décompte : un score absent
+   *  vient alors de là, et non d'un mandat récent. */
+  estAncienPresidentGroupe: boolean;
+  /** Pastille « ex-président de groupe » déjà traduite, avec son infobulle (groupe et
+   *  date de fin) ; null sans présidence quittée sur la période. */
+  exPresidence: { pastille: string; infobulle: string } | null;
 };
 
 interface Labels {
@@ -61,6 +67,8 @@ interface Labels {
   badgePresidentChambreTooltip: string;
   badgePresidentGroupe: string;
   badgePresidentGroupeTooltip: string;
+  badgeAncienPresident: string;
+  badgeAncienPresidentTooltip: string;
   joursActifs: string;
   joursActifsTooltip: string;
 }
@@ -121,10 +129,12 @@ export function ActiviteSearch({
               const noScore = entry.score === null;
               const badge = entry.estPresidentChambre
                 ? labels.badgePresidentChambre
-                : entry.estPresidentGroupe ? labels.badgePresidentGroupe : labels.badgeMandatRecent;
+                : entry.estPresidentGroupe ? labels.badgePresidentGroupe
+                : entry.estAncienPresidentGroupe ? labels.badgeAncienPresident : labels.badgeMandatRecent;
               const badgeTooltip = entry.estPresidentChambre
                 ? labels.badgePresidentChambreTooltip
-                : entry.estPresidentGroupe ? labels.badgePresidentGroupeTooltip : labels.badgeMandatRecentTooltip;
+                : entry.estPresidentGroupe ? labels.badgePresidentGroupeTooltip
+                : entry.estAncienPresidentGroupe ? labels.badgeAncienPresidentTooltip : labels.badgeMandatRecentTooltip;
               return (
                 <div key={entry.uid} className="px-4 py-3">
                   {/* Header : nom + chambre badge */}
@@ -138,6 +148,14 @@ export function ActiviteSearch({
                         >
                           {entry.prenom} {entry.nom}
                         </Link>
+                        {entry.exPresidence && (
+                          <span
+                            title={entry.exPresidence.infobulle}
+                            className="inline-block px-1.5 py-px rounded-full text-[11px] font-medium bg-muted text-muted-foreground"
+                          >
+                            {entry.exPresidence.pastille}
+                          </span>
+                        )}
                         {noScore && (
                           <span
                             title={badgeTooltip}

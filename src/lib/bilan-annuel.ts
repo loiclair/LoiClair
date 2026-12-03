@@ -40,8 +40,10 @@ export type BilanDonnees = {
     url_profil_officiel: string | null
     groupe: { uid: string; libelle: string | null; libelle_abrege: string | null } | null
   }
-  /** La ligne d'`activite_elus_annee_mv` au jour du gel ; seuls ces deux champs sont lus. */
-  activite: { date_debut_mandat?: string | null; jours_actifs?: number | null }
+  /** La ligne d'`activite_elus_annee_mv` au jour du gel ; seuls ces trois champs sont lus.
+   *  `ancien_president_groupe` : l'année a perdu des jours à une présidence de groupe
+   *  quittée depuis ; absent d'un gel antérieur à la migration du 2026-12-02. */
+  activite: { date_debut_mandat?: string | null; jours_actifs?: number | null; ancien_president_groupe?: boolean }
   /** Indexé par suffixe de colonne (`SUFFIXE_COLONNE`), pas par `MetricKey`. */
   mesures: Record<string, RangFige & { valeur: number | null }>
   fonctions: Record<FonctionKey, RangFige & { score: number | null }>
@@ -317,12 +319,19 @@ export function accrocheDuBilan(d: BilanDonnees): AccrocheBilan {
 /**
  * Une année de mandat incomplète, à dire sur la couverture (Alex, 2026-12-02) : les
  * chiffres bruts d'un élu arrivé en cours d'année paraissent faibles, alors que son
- * classement les rapporte déjà à ses jours de mandat. `depuis` pour un mandat commencé dans
- * l'année, `jours` pour une année trouée (un passage au Gouvernement), `null` sinon. Une
- * année trouée de moins d'un mois n'est pas signalée.
+ * classement les rapporte déjà à ses jours de mandat. `horsPresidence` pour un ancien
+ * président de groupe, dont les chiffres de l'année écartent les jours de présidence, quel
+ * qu'en soit le nombre ; `depuis` pour un mandat commencé dans l'année ; `jours` pour une
+ * année trouée (un passage au Gouvernement) ; `null` sinon. Une année trouée de moins d'un
+ * mois n'est pas signalée.
  */
-export function mandatPartiel(bilan: Bilan): { type: 'depuis'; date: string } | { type: 'jours'; n: number } | null {
-  const { date_debut_mandat: debut, jours_actifs: jours } = bilan.donnees.activite ?? {}
+export function mandatPartiel(bilan: Bilan):
+  | { type: 'depuis'; date: string }
+  | { type: 'jours'; n: number }
+  | { type: 'horsPresidence'; n: number }
+  | null {
+  const { date_debut_mandat: debut, jours_actifs: jours, ancien_president_groupe: ancien } = bilan.donnees.activite ?? {}
+  if (ancien && jours != null) return { type: 'horsPresidence', n: jours }
   if (debut && debut >= `${bilan.annee}-01-01`) return { type: 'depuis', date: debut }
   if (jours == null) return null
   const fin = bilan.figeLe < `${bilan.annee}-12-31` ? bilan.figeLe : `${bilan.annee}-12-31`

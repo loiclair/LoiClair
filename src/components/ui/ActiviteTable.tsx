@@ -53,6 +53,12 @@ export type ActiviteRow = {
   // moins de 180 jours, présidence de la chambre (D-123), présidence d'un groupe.
   estPresidentChambre: boolean;
   estPresidentGroupe: boolean;
+  /** Jours d'une présidence de groupe passée retirés du décompte : un score absent
+   *  vient alors de là, et non d'un mandat récent. */
+  estAncienPresidentGroupe: boolean;
+  /** Pastille « ex-président de groupe » déjà traduite, avec son infobulle (groupe et
+   *  date de fin) ; null sans présidence quittée sur la période. */
+  exPresidence: { pastille: string; infobulle: string } | null;
 };
 
 type SortKey = 'rang' | 'score' | 'nom' | 'groupe';
@@ -89,6 +95,8 @@ interface ActiviteTableProps {
     badgePresidentChambreTooltip: string;
     badgePresidentGroupe: string;
     badgePresidentGroupeTooltip: string;
+    badgeAncienPresident: string;
+    badgeAncienPresidentTooltip: string;
     colRang: string;
     colNom: string;
     colScore: string;
@@ -444,6 +452,18 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                             {lienBilan.libelle}
                           </Link>
                         )}
+                        {row.exPresidence && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-block px-1.5 py-px rounded-full text-[11px] font-medium cursor-help bg-muted text-muted-foreground">
+                                {row.exPresidence.pastille}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">
+                              <p>{row.exPresidence.infobulle}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
                         {viewMode === 'score' && row.score === null && (
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -453,14 +473,16 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                               >
                                 {row.estPresidentChambre
                                   ? labels.badgePresidentChambre
-                                  : row.estPresidentGroupe ? labels.badgePresidentGroupe : labels.badgeNonClasse}
+                                  : row.estPresidentGroupe ? labels.badgePresidentGroupe
+                                  : row.estAncienPresidentGroupe ? labels.badgeAncienPresident : labels.badgeNonClasse}
                               </span>
                             </TooltipTrigger>
                             <TooltipContent side="top">
                               <p>
                                 {row.estPresidentChambre
                                   ? labels.badgePresidentChambreTooltip
-                                  : row.estPresidentGroupe ? labels.badgePresidentGroupeTooltip : labels.badgeNonClasseTooltip}
+                                  : row.estPresidentGroupe ? labels.badgePresidentGroupeTooltip
+                                  : row.estAncienPresidentGroupe ? labels.badgeAncienPresidentTooltip : labels.badgeNonClasseTooltip}
                               </p>
                             </TooltipContent>
                           </Tooltip>

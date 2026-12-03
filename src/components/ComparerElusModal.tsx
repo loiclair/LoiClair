@@ -506,6 +506,7 @@ function BlocScore({ elu, total, chambre }: { elu: EluCompare; total: number; ch
       <p className="cmp-motif">
         {elu.motif === 'presidentChambre' ? t('scoreUnavailablePresident')
           : elu.motif === 'presidentGroupe' ? t('scoreUnavailablePresidentGroupe')
+          : elu.motif === 'ancienPresidentGroupe' ? t('scoreUnavailableAncienPresident', { joursActifs: elu.joursActifs })
           : t('scoreUnavailable', { joursActifs: elu.joursActifs })}
       </p>
     );

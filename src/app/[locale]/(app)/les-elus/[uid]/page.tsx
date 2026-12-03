@@ -28,6 +28,7 @@ import { titreDossier, titreTraduit } from '@/lib/titre-dossier';
 import { libelleTheme } from '@/lib/themes-dossiers';
 import { fonctionsDeLigne, mesuresDeLigne, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 import { LEGISLATURE_17_START } from '@/lib/facts-shared';
+import { chambreEnExercice, presidencePassee, type AnciennePresidence, type PeriodePresidence } from '@/lib/presidence-groupe';
 import type { Metadata } from 'next';
 import { buildAlternates, buildOpenGraph } from '@/lib/og-metadata';
 import { echeanceSituation, enVigueur, motifSituation, type SituationCumul } from '@/lib/mandats-locaux';
@@ -659,6 +660,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
         a.votes_finaux_solennels, a.votes_delegues, a.taux_delegation,
         a.place_hemicycle,
         a.nb_amendements_auteur, a.nb_amendements_cosignataire, a.amendements_par_sort,
+        a.nb_questions_orales, a.nb_questions_ecrites, a.nb_prises_parole, a.periodes_president_groupe,
         a.email, a.telephone, a.profil_url, a.twitter_url, a.instagram_url, a.facebook_url, a.linkedin_url,
         a.url_profil_officiel, a.wikipedia_titre, a.adresse_circonscription,
         a.est_depute_actuel, a.est_senateur_actuel, a.est_ministre_actuel,
@@ -1171,6 +1173,25 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
   dossiersInities.sort(parDateAffichee);
   dossiersCoauteur.sort(parDateAffichee);
 
+  // ── Présidence de groupe passée (LOI-108) ───────────────────────────────
+  // Lue dans `acteurs.periodes_president_groupe`, qui garde les présidences closes.
+  // Les noms de groupe ne sont lus que pour les quelques élus concernés.
+  const periodesPresidence = acteur.periodes_president_groupe as PeriodePresidence[] | null;
+  const chambreSiege = chambreEnExercice(acteur);
+  const aPreside = chambreSiege !== null && presidencePassee(periodesPresidence, chambreSiege) !== null;
+  const groupesPresides = aPreside
+    ? await sql<{ uid: string; libelle: string | null; libelle_abrege: string | null }[]>`
+        select uid, libelle, libelle_abrege from organes
+        where uid = any(${(periodesPresidence ?? []).map((p) => p.groupe)})`
+    : [];
+  /** La présidence close à nommer sur le mandat, ou sur une année qu'elle touche. */
+  const anciennePresidence = (annee?: number): AnciennePresidence | null => {
+    const p = chambreSiege ? presidencePassee(periodesPresidence, chambreSiege, annee) : null;
+    const g = p && groupesPresides.find((o) => o.uid === p.groupe);
+    const long = g?.libelle?.trim() || g?.libelle_abrege?.trim();
+    return p && long ? { court: g?.libelle_abrege?.trim() || long, long, fin: p.fin } : null;
+  };
+
   // ── Score d'activité (vue matérialisée activite_elus_mv) ────────────────
   type ActiviteScore = {
     score: number | null; rank: number | null; total: number; chambre: 'AN' | 'SN';
@@ -1188,6 +1209,12 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     // Distingue les motifs de score absent, pour que la fiche dise lequel (D-123).
     estPresidentChambre: boolean;
     estPresidentGroupe: boolean;
+    estAncienPresidentGroupe: boolean;
+    joursEcartes: boolean;
+    /** La présidence de groupe passée qui touche la période, pour la nommer sur la carte. */
+    anciennePresidence: AnciennePresidence | null;
+    /** Taux de participation aux votes finaux de la période, tel que la vue le porte. */
+    tauxParticipation: number | null;
   };
 
   // ActiviteScore enrichi avec rangs par fonction et par mesure
@@ -1218,12 +1245,15 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     nb_questions_ecrites: number | null;
     nb_prises_parole: number | null;
     nb_commission_presences: number | null;
+    taux_participation_votes_finaux: number | null;
     date_debut_mandat: string | null;
     jours_actifs: number | null;
     est_president_chambre: boolean;
     // Peut manquer si le site est déployé avant la migration qui ajoute la
     // colonne : voir le `select *` plus haut.
     est_president_groupe?: boolean;
+    ancien_president_groupe?: boolean;
+    jours_ecartes?: boolean;
   } | null;
 
   if (thisRow) {
@@ -1238,7 +1268,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
         from activite_elus_mv
         where chambre = ${chambre}
           and score is not null`,
-      sql<(typeof thisRow & { annee: number; taux_participation_votes_finaux: number | null })[]>`
+      sql<(NonNullable<typeof thisRow> & { annee: number })[]>`
         select * from activite_elus_annee_mv where uid = ${uid} order by annee desc`,
       sql<{ annee: number; n: number }[]>`
         select annee, count(score)::int as n
@@ -1257,7 +1287,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     // fonction est celui de la chambre : chez un élu classé, la vue ne rend jamais de
     // sous-score NULL (« Délibérer » a toujours les prises de parole, « Examiner les
     // textes » toujours le rapporteur).
-    const versCarte = (ligne: NonNullable<typeof thisRow>, total: number): ActiviteScoreFull => {
+    const versCarte = (ligne: NonNullable<typeof thisRow>, total: number, annee?: number): ActiviteScoreFull => {
       const rangsFonctions = fonctionsDeLigne(ligne, 'rang');
       const sousScores = Object.fromEntries(
         (Object.keys(rangsFonctions) as FonctionKey[]).map((f) => [f, { rang: rangsFonctions[f], total }]),
@@ -1282,6 +1312,12 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
         debutDecompte,
         estPresidentChambre: ligne.est_president_chambre,
         estPresidentGroupe: ligne.est_president_groupe ?? false,
+        estAncienPresidentGroupe: ligne.ancien_president_groupe ?? false,
+        joursEcartes: ligne.jours_ecartes ?? false,
+        anciennePresidence: anciennePresidence(annee),
+        // Le taux de la période. Sur le cumul, la fiche ne le lit que chez un élu à qui
+        // des jours sont retirés, dont la vue recalcule la participation sans eux.
+        tauxParticipation: ligne.taux_participation_votes_finaux ?? null,
         sousScores,
         rangsMesures: mesuresDeLigne(ligne, 'rang'),
       };
@@ -1290,9 +1326,8 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     activiteScore = versCarte(thisRow, chambreTotal);
     const totalParAnnee = new Map(totauxAnnees.map((r) => [r.annee, r.n]));
     activiteParAnnee = lignesAnnees.map((ligne) => ({
-      ...versCarte(ligne, totalParAnnee.get(ligne.annee) ?? 0),
+      ...versCarte(ligne, totalParAnnee.get(ligne.annee) ?? 0, ligne.annee),
       annee: ligne.annee,
-      tauxParticipation: ligne.taux_participation_votes_finaux ?? null,
     }));
   }
 
@@ -1359,10 +1394,11 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
   // `mandats`, `periodes_mandat_assemblee` et `historique_groupes` restent au serveur :
   // seuls la fonction, le début du décompte, le mandat quitté et le dernier groupe
   // qu'on en extrait descendent.
-  const { mandats: _mandats, periodes_mandat_assemblee: _periodes, historique_groupes: _historique, ...acteurSansMandats } = acteur as Record<string, unknown>;
+  const { mandats: _mandats, periodes_mandat_assemblee: _periodes, historique_groupes: _historique, periodes_president_groupe: _presidences, ...acteurSansMandats } = acteur as Record<string, unknown>;
   void _mandats;
   void _periodes;
   void _historique;
+  void _presidences;
 
   // Un ancien élu n'a plus de groupe dans `groupe` : sa fiche nomme le dernier qu'il a
   // eu, lu dans son historique, sous le libellé « Dernier groupe ».
@@ -1397,6 +1433,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       acteur={acteurSansMandats as unknown as React.ComponentProps<typeof EluProfileClient>['acteur']}
       fonctionBureau={fonctionBureau(acteur as Parameters<typeof fonctionBureau>[0])}
       presidenceGroupe={presidenceGroupe(acteur)}
+      anciennePresidence={anciennePresidence()}
       dateMandat={dateMandat}
       mandatTermine={termine}
       dernierGroupe={dernierGroupeFiche?.libelle ? { libelle: dernierGroupeFiche.libelle, couleur: dernierGroupeFiche.couleur_associee } : null}
