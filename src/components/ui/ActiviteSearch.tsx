@@ -37,9 +37,13 @@ export type ActiviteSearchEntry = {
   /** Jours d'une présidence de groupe passée retirés du décompte : un score absent
    *  vient alors de là, et non d'un mandat récent. */
   estAncienPresidentGroupe: boolean;
-  /** Pastille « ex-président de groupe » déjà traduite, avec son infobulle (groupe et
-   *  date de fin) ; null sans présidence quittée sur la période. */
-  exPresidence: { pastille: string; infobulle: string } | null;
+  /** Des jours au Gouvernement sont retirés du mandat : un score absent se dit alors en jours
+   *  comptés, présidence passée comprise, comme sur la fiche. */
+  estAncienMembreGouvernement: boolean;
+  /** Pastille de la dernière fonction quittée (présidence de groupe ou Gouvernement),
+   *  déjà traduite, avec son infobulle (date de fin, dates comptées) ; null sans aucune
+   *  sur la période. */
+  pastilleQuittee: { pastille: string; infobulle: string } | null;
 };
 
 interface Labels {
@@ -69,6 +73,8 @@ interface Labels {
   badgePresidentGroupeTooltip: string;
   badgeAncienPresident: string;
   badgeAncienPresidentTooltip: string;
+  badgeJoursEcartes: string;
+  badgeJoursEcartesTooltip: string;
   joursActifs: string;
   joursActifsTooltip: string;
 }
@@ -130,10 +136,12 @@ export function ActiviteSearch({
               const badge = entry.estPresidentChambre
                 ? labels.badgePresidentChambre
                 : entry.estPresidentGroupe ? labels.badgePresidentGroupe
+                : entry.estAncienMembreGouvernement ? labels.badgeJoursEcartes
                 : entry.estAncienPresidentGroupe ? labels.badgeAncienPresident : labels.badgeMandatRecent;
               const badgeTooltip = entry.estPresidentChambre
                 ? labels.badgePresidentChambreTooltip
                 : entry.estPresidentGroupe ? labels.badgePresidentGroupeTooltip
+                : entry.estAncienMembreGouvernement ? labels.badgeJoursEcartesTooltip
                 : entry.estAncienPresidentGroupe ? labels.badgeAncienPresidentTooltip : labels.badgeMandatRecentTooltip;
               return (
                 <div key={entry.uid} className="px-4 py-3">
@@ -148,12 +156,12 @@ export function ActiviteSearch({
                         >
                           {entry.prenom} {entry.nom}
                         </Link>
-                        {entry.exPresidence && (
+                        {entry.pastilleQuittee && (
                           <span
-                            title={entry.exPresidence.infobulle}
+                            title={entry.pastilleQuittee.infobulle}
                             className="inline-block px-1.5 py-px rounded-full text-[11px] font-medium bg-muted text-muted-foreground"
                           >
-                            {entry.exPresidence.pastille}
+                            {entry.pastilleQuittee.pastille}
                           </span>
                         )}
                         {noScore && (

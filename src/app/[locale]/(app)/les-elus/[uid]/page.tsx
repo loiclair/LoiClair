@@ -28,7 +28,8 @@ import { titreDossier, titreTraduit } from '@/lib/titre-dossier';
 import { libelleTheme } from '@/lib/themes-dossiers';
 import { fonctionsDeLigne, mesuresDeLigne, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 import { LEGISLATURE_17_START } from '@/lib/facts-shared';
-import { chambreEnExercice, presidencePassee, type AnciennePresidence, type PeriodePresidence } from '@/lib/presidence-groupe';
+import { formateurPeriodes, type PeriodeComptee } from '@/lib/periodes-comptees';
+import { chambreEnExercice, gouvernementPasse, presidencePassee, type AnciennePresidence, type PeriodeGouvernement, type PeriodePresidence } from '@/lib/presidence-groupe';
 import type { Metadata } from 'next';
 import { buildAlternates, buildOpenGraph } from '@/lib/og-metadata';
 import { echeanceSituation, enVigueur, motifSituation, type SituationCumul } from '@/lib/mandats-locaux';
@@ -660,7 +661,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
         a.votes_finaux_solennels, a.votes_delegues, a.taux_delegation,
         a.place_hemicycle,
         a.nb_amendements_auteur, a.nb_amendements_cosignataire, a.amendements_par_sort,
-        a.nb_questions_orales, a.nb_questions_ecrites, a.nb_prises_parole, a.periodes_president_groupe,
+        a.nb_questions_orales, a.nb_questions_ecrites, a.nb_prises_parole, a.periodes_president_groupe, a.periodes_gouvernement,
         a.email, a.telephone, a.profil_url, a.twitter_url, a.instagram_url, a.facebook_url, a.linkedin_url,
         a.url_profil_officiel, a.wikipedia_titre, a.adresse_circonscription,
         a.est_depute_actuel, a.est_senateur_actuel, a.est_ministre_actuel,
@@ -1213,6 +1214,12 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     joursEcartes: boolean;
     /** La présidence de groupe passée qui touche la période, pour la nommer sur la carte. */
     anciennePresidence: AnciennePresidence | null;
+    /** Sortie du Gouvernement à nommer quand des jours de la période en sont écartés ;
+     *  `null` chez un président de groupe ou de chambre, hors classement à ce titre. */
+    ancienGouvernement: { fin: string } | null;
+    /** Périodes sur lesquelles portent les chiffres, en toutes lettres, quand la période
+     *  affichée a des jours écartés ; `null` sinon. */
+    periodesComptees: string | null;
     /** Taux de participation aux votes finaux de la période, tel que la vue le porte. */
     tauxParticipation: number | null;
   };
@@ -1254,6 +1261,8 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     est_president_groupe?: boolean;
     ancien_president_groupe?: boolean;
     jours_ecartes?: boolean;
+    ancien_membre_gouvernement?: boolean;
+    periodes_comptees?: PeriodeComptee[] | null;
   } | null;
 
   if (thisRow) {
@@ -1282,6 +1291,8 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       thisRow.date_debut_mandat,
       (acteur as { periodes_mandat_assemblee?: PeriodeMandat[] | null }).periodes_mandat_assemblee,
     );
+
+    const direPeriodes = await formateurPeriodes(locale);
 
     // Une ligne de vue (cumul ou année) mise à la forme de la carte. Le total d'une
     // fonction est celui de la chambre : chez un élu classé, la vue ne rend jamais de
@@ -1315,6 +1326,10 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
         estAncienPresidentGroupe: ligne.ancien_president_groupe ?? false,
         joursEcartes: ligne.jours_ecartes ?? false,
         anciennePresidence: anciennePresidence(annee),
+        ancienGouvernement: ligne.ancien_membre_gouvernement && !ligne.est_president_groupe && !ligne.est_president_chambre
+          ? gouvernementPasse(acteur.periodes_gouvernement as PeriodeGouvernement[] | null, chambre, annee)
+          : null,
+        periodesComptees: direPeriodes(ligne.periodes_comptees),
         // Le taux de la période. Sur le cumul, la fiche ne le lit que chez un élu à qui
         // des jours sont retirés, dont la vue recalcule la participation sans eux.
         tauxParticipation: ligne.taux_participation_votes_finaux ?? null,
@@ -1391,14 +1406,15 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     feminin: acteur.civ?.trim() === 'Mme',
   });
 
-  // `mandats`, `periodes_mandat_assemblee` et `historique_groupes` restent au serveur :
+  // `mandats`, les périodes et `historique_groupes` restent au serveur :
   // seuls la fonction, le début du décompte, le mandat quitté et le dernier groupe
   // qu'on en extrait descendent.
-  const { mandats: _mandats, periodes_mandat_assemblee: _periodes, historique_groupes: _historique, periodes_president_groupe: _presidences, ...acteurSansMandats } = acteur as Record<string, unknown>;
+  const { mandats: _mandats, periodes_mandat_assemblee: _periodes, historique_groupes: _historique, periodes_president_groupe: _presidences, periodes_gouvernement: _gouvernement, ...acteurSansMandats } = acteur as Record<string, unknown>;
   void _mandats;
   void _periodes;
   void _historique;
   void _presidences;
+  void _gouvernement;
 
   // Un ancien élu n'a plus de groupe dans `groupe` : sa fiche nomme le dernier qu'il a
   // eu, lu dans son historique, sous le libellé « Dernier groupe ».

@@ -1,5 +1,6 @@
 // Ce que la page du bilan et sa route d'images lisent avant de dessiner une carte : le
-// bilan figé, la suite de cartes, les deux traducteurs et le contour du département.
+// bilan figé, la suite de cartes, les deux traducteurs, les dates comptées et le contour
+// du département.
 // Serveur uniquement. Appelé par `les-elus/[uid]/[annee]/page.tsx` et `api/og/bilan`.
 
 import { getTranslations } from 'next-intl/server';
@@ -13,6 +14,7 @@ import {
   type CarteBilan,
 } from '@/lib/bilan-annuel';
 import { contourDepartement, type ContourDepartement } from '@/lib/contour-departement';
+import { formateurPeriodes } from '@/lib/periodes-comptees';
 import { estUidElu } from '@/lib/uid-fiches';
 import { LOGOS } from '@/lib/logos-groupes';
 import type { TraducteurBilan } from './BilanCarte';
@@ -23,6 +25,8 @@ export type ContexteBilan = {
   t: TraducteurBilan;
   tThemes: (cle: string) => string;
   contour: ContourDepartement | null;
+  /** Les périodes comptées de l'année en toutes lettres, chez un élu à jours écartés. */
+  periodes: string | null;
 };
 
 /** Adresse du logo du groupe (`public/images/groupes/`), ou null sans logo. */
@@ -44,10 +48,11 @@ export async function chargerContexteBilan(uid: string, annee: number | null, lo
   if (!estUidElu(uid) || annee == null) return null;
   const bilan = await getBilan(uid, annee);
   if (!bilan) return null;
-  const [t, tThemes, contour] = await Promise.all([
+  const [t, tThemes, contour, direPeriodes] = await Promise.all([
     getTranslations({ locale, namespace: 'bilan' }),
     getTranslations({ locale, namespace: 'themesDossiers' }),
     contourDepartement(bilan.donnees.elu.num_departement),
+    formateurPeriodes(locale),
   ]);
   return {
     bilan,
@@ -58,6 +63,7 @@ export async function chargerContexteBilan(uid: string, annee: number | null, lo
     t: t as unknown as TraducteurBilan,
     tThemes: tThemes as unknown as (cle: string) => string,
     contour,
+    periodes: direPeriodes(bilan.donnees.activite?.periodes_comptees),
   };
 }
 

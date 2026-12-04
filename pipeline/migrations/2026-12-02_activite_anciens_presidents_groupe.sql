@@ -23,7 +23,13 @@
 -- sont retirés pour une présidence ; le site s'en sert pour nommer le motif d'exclusion et
 -- le périmètre du score. `jours_ecartes` : des jours sont retirés, quelle qu'en soit la
 -- raison ; la fiche cesse alors de lire sur `acteurs` la participation du score, et d'écrire
--- depuis le score ses comptes « sur le mandat ».
+-- depuis le score ses comptes « sur le mandat ». `ancien_membre_gouvernement` : des jours
+-- au Gouvernement de la fenêtre (cumul) ou de l'année (annuel) ne sont pas comptés, que
+-- l'élu ait alors gardé son siège ou non ; le site en tire la pastille et sa phrase. Un
+-- ministre démissionnaire élu député à l'été 2024 et jamais renommé ne l'est donc pas.
+-- `periodes_comptees` : chez les élus que l'une de ces colonnes signale, les périodes sur
+-- lesquelles portent les chiffres, `[{debut, fin}]` avec `fin` incluse, NULL quand la
+-- période court toujours ; le site les écrit en toutes lettres.
 --
 -- Le reste des deux vues est recopié de `2026-10-29_activite_motions_hors_cosignature.sql`
 -- et de `2026-11-29_activite_par_annee.sql`, dont les en-têtes disent les autres règles.
@@ -45,6 +51,64 @@ SET LOCAL statement_timeout = 0;
 SET LOCAL lock_timeout = '5s';
 
 DROP MATERIALIZED VIEW public.activite_elus_mv;
+
+-- Les jours au Gouvernement, depuis la borne de la chambre, qui ne sont pas comptés dans
+-- l'activité d'un parlementaire en exercice : hors de son siège, ou retirés par
+-- `activite_jours_comptes`. Une ligne par élu concerné, lue par les deux vues.
+CREATE OR REPLACE VIEW public.activite_jours_gouvernement AS
+WITH x AS (
+  SELECT
+    a.uid,
+    CASE WHEN a.est_depute_actuel THEN DATE '2024-07-18' ELSE DATE '2023-10-02' END AS borne,
+    a.periodes_mandat_assemblee,
+    a.date_debut_mandat,
+    a.periodes_gouvernement
+  FROM public.acteurs a
+  WHERE (a.est_depute_actuel OR a.est_senateur_actuel) AND a.periodes_gouvernement IS NOT NULL
+),
+y AS (
+  SELECT
+    x.uid,
+    COALESCE(
+      (
+        SELECT range_agg(daterange(
+          GREATEST((p->>'debut')::date, x.borne),
+          LEAST(COALESCE((p->>'fin')::date + 1, CURRENT_DATE), CURRENT_DATE),
+          '[)'
+        ))
+        FROM jsonb_array_elements(x.periodes_gouvernement) p
+        WHERE COALESCE((p->>'fin')::date, CURRENT_DATE) >= x.borne
+          AND (p->>'debut')::date < CURRENT_DATE
+      ),
+      '{}'::datemultirange
+    ) AS gouvernement,
+    -- Même union de périodes que `activite_elus_mv`, repli compris.
+    COALESCE(
+      (
+        SELECT range_agg(daterange(
+          GREATEST((p->>'debut')::date, x.borne),
+          LEAST(COALESCE((p->>'fin')::date, CURRENT_DATE), CURRENT_DATE),
+          '[)'
+        ))
+        FROM jsonb_array_elements(x.periodes_mandat_assemblee) p
+        WHERE LEAST(COALESCE((p->>'fin')::date, CURRENT_DATE), CURRENT_DATE) > x.borne
+      ),
+      CASE WHEN GREATEST(x.date_debut_mandat, x.borne) < CURRENT_DATE
+           THEN datemultirange(daterange(GREATEST(x.date_debut_mandat, x.borne), CURRENT_DATE, '[)'))
+           ELSE '{}'::datemultirange
+      END
+    ) AS mandat
+  FROM x
+)
+SELECT y.uid, y.gouvernement - COALESCE(j.jours, y.mandat) AS jours,
+       COALESCE(j.jours, y.mandat) AS comptes
+FROM y
+LEFT JOIN public.activite_jours_comptes j ON j.uid = y.uid
+WHERE NOT isempty(y.gouvernement - COALESCE(j.jours, y.mandat));
+
+COMMENT ON VIEW public.activite_jours_gouvernement IS
+  'Jours au Gouvernement non comptés dans l''activité d''un parlementaire en exercice, depuis la borne de sa chambre. Lue par les deux vues d''activité.';
+GRANT SELECT ON public.activite_jours_gouvernement TO essai_lecture;
 
 CREATE MATERIALIZED VIEW public.activite_elus_mv AS
 WITH active_acteurs AS (
@@ -69,6 +133,9 @@ WITH active_acteurs AS (
     j.jours AS jours_comptes,
     j.jours_retires,
     j.presidence,
+    g.jours AS jours_gouvernement,
+    -- Les jours à écrire en toutes lettres, chez les seuls élus à jours écartés.
+    COALESCE(j.jours, g.comptes) AS jours_dits,
     a.participation_jours_comptes,
     a.amendements_jours_comptes,
     -- Début de la fenêtre de l'élu pour les dossiers, textes et rapports : voir
@@ -107,6 +174,7 @@ WITH active_acteurs AS (
     ) AS est_president_groupe
   FROM acteurs a
   LEFT JOIN activite_jours_comptes j ON j.uid = a.uid
+  LEFT JOIN activite_jours_gouvernement g ON g.uid = a.uid
   WHERE (a.est_depute_actuel = true OR a.est_senateur_actuel = true)
     AND (a.est_ministre_actuel IS NULL OR a.est_ministre_actuel = false)
 ),
@@ -362,6 +430,13 @@ brut AS (
     aa.date_debut_mandat,
     COALESCE(NOT isempty(aa.presidence), false) AS ancien_president_groupe,
     aa.jours_retires IS NOT NULL AS jours_ecartes,
+    aa.jours_gouvernement IS NOT NULL AS ancien_membre_gouvernement,
+    (
+      SELECT jsonb_agg(jsonb_build_object(
+        'debut', lower(r), 'fin', CASE WHEN upper(r) < CURRENT_DATE THEN upper(r) - 1 END
+      ) ORDER BY lower(r))
+      FROM unnest(aa.jours_dits) AS r
+    ) AS periodes_comptees,
     aa.est_president_chambre,
     aa.est_president_groupe,
     -- Union des périodes, jamais leur somme : deux mandats SENAT qui se recouvrent
@@ -508,6 +583,8 @@ scored AS (
     t.est_president_groupe,
     t.ancien_president_groupe,
     t.jours_ecartes,
+    t.ancien_membre_gouvernement,
+    t.periodes_comptees,
     c.cp_part,
     c.cp_doss,
     c.cp_cosign,
@@ -675,7 +752,9 @@ SELECT
        ELSE RANK() OVER (PARTITION BY s.chambre ORDER BY s.score_commission DESC NULLS LAST)::int
   END AS rang_commission,
   s.ancien_president_groupe,
-  s.jours_ecartes
+  s.jours_ecartes,
+  s.ancien_membre_gouvernement,
+  s.periodes_comptees
 FROM scored s
 ORDER BY s.nom, s.prenom;
 
@@ -706,6 +785,7 @@ WITH active_acteurs AS (
     j.jours AS jours_comptes,
     j.jours_retires,
     j.presidence,
+    g.jours AS jours_gouvernement,
     a.nb_commission_presences,
     a.date_debut_mandat,
     a.periodes_mandat_assemblee,
@@ -733,6 +813,7 @@ WITH active_acteurs AS (
     ) AS est_president_groupe
   FROM acteurs a
   LEFT JOIN activite_jours_comptes j ON j.uid = a.uid
+  LEFT JOIN activite_jours_gouvernement g ON g.uid = a.uid
   WHERE (a.est_depute_actuel = true OR a.est_senateur_actuel = true)
     AND (a.est_ministre_actuel IS NULL OR a.est_ministre_actuel = false)
 ),
@@ -772,7 +853,17 @@ elu_annees AS (
       -- Vrais seulement si l'année a perdu des jours de mandat : à une présidence pour le
       -- premier, pour quelque raison que ce soit pour le second.
       COALESCE(NOT isempty(aa.presidence * datemultirange(daterange(make_date(y, 1, 1), make_date(y + 1, 1, 1), '[)'))), false) AS ancien_president_groupe,
-      COALESCE(NOT isempty(m.periodes * aa.jours_retires * datemultirange(daterange(make_date(y, 1, 1), make_date(y + 1, 1, 1), '[)'))), false) AS jours_ecartes
+      COALESCE(NOT isempty(m.periodes * aa.jours_retires * datemultirange(daterange(make_date(y, 1, 1), make_date(y + 1, 1, 1), '[)'))), false) AS jours_ecartes,
+      COALESCE(NOT isempty(aa.jours_gouvernement * datemultirange(daterange(make_date(y, 1, 1), make_date(y + 1, 1, 1), '[)'))), false) AS ancien_membre_gouvernement,
+      -- Les périodes comptées de l'année, quand elle a des jours écartés.
+      CASE WHEN NOT isempty((COALESCE(m.periodes * aa.jours_retires, '{}'::datemultirange) + COALESCE(aa.jours_gouvernement, '{}'::datemultirange))
+                            * datemultirange(daterange(make_date(y, 1, 1), make_date(y + 1, 1, 1), '[)')))
+      THEN (
+        SELECT jsonb_agg(jsonb_build_object(
+          'debut', lower(r), 'fin', CASE WHEN upper(r) < CURRENT_DATE THEN upper(r) - 1 END
+        ) ORDER BY lower(r))
+        FROM unnest(COALESCE(aa.jours_comptes, m.periodes) * datemultirange(daterange(make_date(y, 1, 1), make_date(y + 1, 1, 1), '[)'))) AS r
+      ) END AS periodes_comptees
     FROM active_acteurs aa
     JOIN mandat m ON m.uid = aa.uid
     CROSS JOIN LATERAL generate_series(
@@ -995,6 +1086,8 @@ brut AS (
     ea.est_president_groupe,
     ea.ancien_president_groupe,
     ea.jours_ecartes,
+    ea.ancien_membre_gouvernement,
+    ea.periodes_comptees,
     ea.jours_actifs
   FROM elu_annees ea
   LEFT JOIN dossiers_count      dc  ON dc.uid   = ea.uid AND dc.annee  = ea.annee
@@ -1100,6 +1193,8 @@ scored AS (
     t.est_president_groupe,
     t.ancien_president_groupe,
     t.jours_ecartes,
+    t.ancien_membre_gouvernement,
+    t.periodes_comptees,
     c.cp_part, c.cp_doss, c.cp_cosign, c.cp_rapp, c.cp_rapp_ctrl, c.cp_amend_auteur,
     c.cp_amend_cosign, c.cp_quest_o, c.cp_quest_e, c.cp_prises_parole, c.cp_comm_pres,
     c.rang_part, c.rang_doss, c.rang_cosign, c.rang_rapp, c.rang_rapp_ctrl, c.rang_amend_auteur,

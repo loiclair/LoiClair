@@ -85,6 +85,7 @@ export async function GET(request: NextRequest) {
     u,
     photo: await portrait(ctx.bilan.uid, ctx.bilan.donnees.elu.url_profil_officiel),
     contour: ctx.contour,
+    periodes: ctx.periodes,
     logoGroupe: await logoGroupe(ctx.bilan.donnees.elu.groupe?.uid),
   };
   return new ImageResponse(

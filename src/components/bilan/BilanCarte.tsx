@@ -22,6 +22,7 @@ import type { ContourDepartement } from '@/lib/contour-departement';
 import {
   genreElu,
   mandatPartiel,
+  type TypeJoursEcartes,
   type Bilan,
   type CarteBilan,
   type MesureAffichee,
@@ -77,6 +78,9 @@ export type ContexteCarte = {
    *  `null` sans logo. */
   logoGroupe?: string | null;
   contour: ContourDepartement | null;
+  /** Les périodes comptées de l'année en toutes lettres, chez un élu à jours écartés ;
+   *  `null` sinon, ou sur un bilan figé avant la colonne. */
+  periodes: string | null;
 };
 
 /** Une longueur de `n` unités, en pixels ou en `calc()`. */
@@ -264,6 +268,8 @@ function Couverture({ x }: { x: ContexteCarte }) {
   const feed = x.format === 'feed';
   const id = identite(x.bilan, x.t);
   const partiel = mandatPartiel(x.bilan);
+  const longue = partiel !== null && partiel.type !== 'depuis' && partiel.type !== 'jours'
+    && ligneEcartes(x, partiel.type, partiel.n).length > LIGNE_LONGUE;
   const cote = x.contour ? Number(x.contour.viewBox.split(' ')[2]) : 0;
   return (
     <Cadre x={x} fond={C.lc} sansNom decor={[
@@ -274,8 +280,9 @@ function Couverture({ x }: { x: ContexteCarte }) {
           viewBox={x.contour.viewBox}
           width={typeof x.u === 'number' ? (feed ? 22 : 40) * x.u : undefined}
           height={typeof x.u === 'number' ? (feed ? 22 : 40) * x.u : undefined}
-          // Sous la pastille du logo du groupe, qu'il touchait à 50 %.
-          style={{ position: 'absolute', right: feed ? p(5) : p(7), top: feed ? p(13) : '57%', width: p(feed ? 22 : 40), height: p(feed ? 22 : 40) }}
+          // Sous la pastille du logo du groupe, qu'il touchait à 50 %, et plus bas encore
+          // sous une ligne de jours écartés longue.
+          style={{ position: 'absolute', right: feed ? p(5) : p(7), top: feed ? p(13) : longue ? '61%' : '57%', width: p(feed ? 22 : 40), height: p(feed ? 22 : 40) }}
         >
           <path d={x.contour.trace} fill="rgba(255,255,255,0.14)" stroke="#fff" strokeWidth={cote * 0.008} strokeLinejoin="round" />
         </svg>
@@ -296,7 +303,9 @@ function Couverture({ x }: { x: ContexteCarte }) {
             <span style={{ fontSize: p(3.2), fontWeight: 600, marginTop: p(1), lineHeight: 1.4 }}>
               {partiel.type === 'depuis'
                 ? x.t('mandatDepuis', { date: formatDateGel(partiel.date, x.locale) })
-                : x.t(partiel.type === 'horsPresidence' ? 'mandatHorsPresidence' : 'mandatJours', { n: partiel.n, annee: x.bilan.annee })}
+                : partiel.type === 'jours'
+                  ? x.t('mandatJours', { n: partiel.n, annee: x.bilan.annee })
+                  : ligneEcartes(x, partiel.type, partiel.n)}
             </span>
           )}
           {/* Le logo du groupe dans une pastille blanche, où il garde ses couleurs (retour
@@ -319,23 +328,26 @@ function Force({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
   const feed = x.format === 'feed';
   const elus = x.t('chambreElus', { chambre: x.bilan.chambre });
   const genre = genreElu(x.bilan.donnees);
+  // En 4:5, quatre mesures et la note d'une année incomplète dépassaient la hauteur : le
+  // titre passait sur la définition.
+  const serre = feed && carte.mesures.length > 2 && mandatPartiel(x.bilan) !== null;
   return (
     <Cadre x={x} fond={C.fond.force}>
       <Surtitre x={x}>{x.t('surtitreForce')}</Surtitre>
       <Milieu x={x}>
-        <div style={{ display: 'flex', fontSize: p(feed ? 9 : 10), fontWeight: 700, letterSpacing: p(-0.3), lineHeight: 1.02 }}>{x.t(`fonction.${carte.fonction}`)}</div>
-        <div style={{ display: 'flex', fontSize: p(4), lineHeight: 1.45, opacity: 0.92, marginTop: p(3) }}>{x.t(`definition.${carte.fonction}`)}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: p(4), marginTop: p(feed ? 4 : 7) }}>
+        <div style={{ display: 'flex', fontSize: p(serre ? 7.5 : feed ? 9 : 10), fontWeight: 700, letterSpacing: p(-0.3), lineHeight: 1.02 }}>{x.t(`fonction.${carte.fonction}`)}</div>
+        <div style={{ display: 'flex', fontSize: p(serre ? 3.4 : 4), lineHeight: serre ? 1.3 : 1.45, opacity: 0.92, marginTop: p(serre ? 2 : 3) }}>{x.t(`definition.${carte.fonction}`)}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: p(4), marginTop: p(serre ? 2 : feed ? 4 : 7) }}>
           <PiluleTop x={x} palier={carte.palier} />
-          <span style={{ fontSize: p(4), lineHeight: 1.35, fontWeight: 600 }}>{x.t('phrasePalier', { palier: carte.palier, elus, genre })}</span>
+          <span style={{ fontSize: p(serre ? 3.4 : 4), lineHeight: serre ? 1.25 : 1.35, fontWeight: 600 }}>{x.t('phrasePalier', { palier: carte.palier, elus, genre })}</span>
         </div>
         {carte.mesures.length > 0 && (
           // Deux colonnes : Légiférer compte quatre mesures, qui débordaient sur une ligne.
-          <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: p(feed ? 3 : 5), marginTop: p(feed ? 4 : 8), paddingTop: p(feed ? 3 : 6), borderTop: '1px solid rgba(255,255,255,0.25)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: p(serre ? 1.8 : feed ? 3 : 5), marginTop: p(serre ? 2.5 : feed ? 4 : 8), paddingTop: p(serre ? 2.5 : feed ? 3 : 6), borderTop: '1px solid rgba(255,255,255,0.25)' }}>
             {carte.mesures.map((m) => (
               <div key={m.mesure} style={{ display: 'flex', flexDirection: 'column', width: '50%', paddingRight: p(3), boxSizing: 'border-box' }}>
-                <span style={{ fontSize: p(carte.mesures.length <= 2 ? (feed ? 10 : 14) : (feed ? 7 : 9)), fontWeight: 700, letterSpacing: p(-0.3), lineHeight: 1 }}>{formatValeur(m, x.locale)}</span>
-                <span style={{ fontSize: p(3.3), opacity: 0.9, marginTop: p(1.4), lineHeight: 1.3 }}>{libelleMesure(x.t, m, genre)}</span>
+                <span style={{ fontSize: p(carte.mesures.length <= 2 ? (feed ? 10 : 14) : (serre ? 5.8 : feed ? 7 : 9)), fontWeight: 700, letterSpacing: p(-0.3), lineHeight: 1 }}>{formatValeur(m, x.locale)}</span>
+                <span style={{ fontSize: p(3.3), opacity: 0.9, marginTop: p(serre ? 0.8 : 1.4), lineHeight: 1.3 }}>{libelleMesure(x.t, m, genre)}</span>
                 {m.palier != null && (
                   <span style={{ fontSize: p(3.3), fontWeight: 700, color: C.or, marginTop: p(0.6) }}>{x.t('mesureTop', { palier: m.palier })}</span>
                 )}
@@ -387,6 +399,10 @@ function Chiffres({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, {
   const p = mesureur(x.u);
   const feed = x.format === 'feed';
   const genre = genreElu(x.bilan.donnees);
+  const partiel = mandatPartiel(x.bilan);
+  // En 4:5, cinq ou six chiffres et la note des jours écartés remplissaient la carte : la
+  // note collait au dernier libellé.
+  const serre = feed && carte.items.length > 4 && partiel !== null && partiel.type !== 'depuis' && partiel.type !== 'jours';
   return (
     <Cadre x={x} fond={C.fond.chiffres}>
       <Surtitre x={x}>{x.t('surtitreChiffres')}</Surtitre>
@@ -394,20 +410,21 @@ function Chiffres({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, {
         {/* Le chiffre-vedette (le premier, choisi par `cartesDuBilan`) en très grand, les
             autres en grille dessous (retour d'Alex du 2026-12-02). */}
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: p(feed ? 18 : 26), fontWeight: 700, letterSpacing: p(-1), lineHeight: 0.95 }}>{formatValeur(carte.items[0], x.locale)}</span>
-          <span style={{ fontSize: p(feed ? 4.4 : 5.4), fontWeight: 600, marginTop: p(2), lineHeight: 1.25 }}>{libelleMesure(x.t, carte.items[0], genre)}</span>
+          <span style={{ fontSize: p(serre ? 13 : feed ? 18 : 26), fontWeight: 700, letterSpacing: p(-1), lineHeight: 0.95 }}>{formatValeur(carte.items[0], x.locale)}</span>
+          <span style={{ fontSize: p(feed ? 4.4 : 5.4), fontWeight: 600, marginTop: p(serre ? 1 : 2), lineHeight: 1.25 }}>{libelleMesure(x.t, carte.items[0], genre)}</span>
         </div>
         {carte.items.length > 1 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: p(feed ? 4 : 6), marginTop: p(feed ? 5 : 9), paddingTop: p(feed ? 4 : 7), borderTop: '1px solid rgba(255,255,255,0.25)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: p(serre ? 2 : feed ? 4 : 6), marginTop: p(serre ? 2.5 : feed ? 5 : 9), paddingTop: p(serre ? 2.5 : feed ? 4 : 7), borderTop: '1px solid rgba(255,255,255,0.25)' }}>
             {carte.items.slice(1).map((m) => (
               <div key={m.mesure} style={{ display: 'flex', flexDirection: 'column', width: '50%', paddingRight: p(3), boxSizing: 'border-box' }}>
-                <span style={{ fontSize: p(feed ? 7 : 9), fontWeight: 700, letterSpacing: p(-0.36), lineHeight: 1 }}>{formatValeur(m, x.locale)}</span>
-                <span style={{ fontSize: p(3.4), opacity: 0.9, marginTop: p(1.4), lineHeight: 1.3 }}>{libelleMesure(x.t, m, genre)}</span>
+                <span style={{ fontSize: p(serre ? 5.6 : feed ? 7 : 9), fontWeight: 700, letterSpacing: p(-0.36), lineHeight: 1 }}>{formatValeur(m, x.locale)}</span>
+                <span style={{ fontSize: p(serre ? 3.1 : 3.4), opacity: 0.9, marginTop: p(serre ? 0.8 : 1.4), lineHeight: 1.3 }}>{libelleMesure(x.t, m, genre)}</span>
               </div>
             ))}
           </div>
         )}
       </Milieu>
+      <NoteProrata x={x} siEcartes />
     </Cadre>
   );
 }
@@ -424,16 +441,38 @@ function Milieu({ x, children }: { x: ContexteCarte; children: ReactNode }) {
   );
 }
 
-/** Pour un élu qui n'a pas siégé toute l'année, sous les paliers : « Classement rapporté à
+/** Libellés d'une année aux jours écartés : la ligne d'identité (couverture, récapitulatif)
+ *  et la note sous les chiffres. */
+const CLES_ECARTES: Record<TypeJoursEcartes, { mandat: string; dates: string; note: string }> = {
+  horsPresidence: { mandat: 'mandatHorsPresidence', dates: 'mandatHorsPresidenceDates', note: 'noteProrataHorsPresidence' },
+  horsGouvernement: { mandat: 'mandatHorsGouvernement', dates: 'mandatHorsGouvernementDates', note: 'noteProrataHorsGouvernement' },
+  horsPresidenceGouvernement: { mandat: 'mandatHorsPresidenceGouvernement', dates: 'mandatHorsPresidenceGouvernementDates', note: 'noteProrataHorsPresidenceGouvernement' },
+};
+
+/** Longueur au-delà de laquelle la ligne d'identité prend quatre lignes : deux périodes
+ *  comptées, ou presque. */
+const LIGNE_LONGUE = 100;
+
+/** La ligne d'identité d'une année aux jours écartés : avec les dates comptées, qui disent
+ *  l'année, ou à défaut avec l'année seule. */
+function ligneEcartes(x: ContexteCarte, type: TypeJoursEcartes, n: number): string {
+  return x.periodes
+    ? x.t(CLES_ECARTES[type].dates, { n, periodes: x.periodes })
+    : x.t(CLES_ECARTES[type].mandat, { n, annee: x.bilan.annee });
+}
+
+/** Pour un élu qui n'a pas siégé toute l'année, sous les chiffres : « Classement rapporté à
  *  mes 222 jours de mandat en 2026 » (Alex, 2026-12-02). Le classement divise déjà chaque
  *  compte par les jours de mandat (D-376) ; sans le dire, des chiffres bruts bas à côté d'un
- *  bon palier paraissaient incohérents. Rien pour une année complète. */
-function NoteProrata({ x }: { x: ContexteCarte }) {
+ *  bon palier paraissaient incohérents. Rien pour une année complète. `siEcartes` : seulement
+ *  quand des jours sont écartés, pour la carte des chiffres bruts, qui ne montre aucun palier. */
+function NoteProrata({ x, siEcartes = false }: { x: ContexteCarte; siEcartes?: boolean }) {
   const jours = x.bilan.donnees.activite?.jours_actifs;
   const partiel = mandatPartiel(x.bilan);
   if (!partiel || jours == null) return null;
-  const cle = partiel.type === 'horsPresidence' ? 'noteProrataHorsPresidence' : 'noteProrata';
-  return <NoteBas x={x} discret>{x.t(cle, { n: jours, annee: x.bilan.annee })}</NoteBas>;
+  const ecartes = partiel.type === 'depuis' || partiel.type === 'jours' ? null : CLES_ECARTES[partiel.type];
+  if (siEcartes && !ecartes) return null;
+  return <NoteBas x={x} discret>{x.t(ecartes?.note ?? 'noteProrata', { n: jours, annee: x.bilan.annee })}</NoteBas>;
 }
 
 function NoteBas({ x, children, discret = false }: { x: ContexteCarte; children: ReactNode; discret?: boolean }) {
@@ -524,10 +563,21 @@ function Recap({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
   const feed = x.format === 'feed';
   const id = identite(x.bilan, x.t);
   const genre = genreElu(x.bilan.donnees);
+  // Les jours écartés se redisent ici : le récapitulatif circule seul, sans la couverture.
+  const partiel = mandatPartiel(x.bilan);
+  let ecartes = partiel && partiel.type !== 'depuis' && partiel.type !== 'jours'
+    ? ligneEcartes(x, partiel.type, partiel.n)
+    : null;
+  // En 4:5, une ligne longue coupait le nom en haut du bandeau : l'année remplace alors les
+  // dates, que la couverture dit.
+  if (feed && ecartes && ecartes.length > LIGNE_LONGUE && partiel && partiel.type !== 'depuis' && partiel.type !== 'jours') {
+    ecartes = ligneEcartes({ ...x, periodes: null }, partiel.type, partiel.n);
+  }
   // Hauteur du bandeau en unités et non en % : une marge en % se calcule sur la largeur
   // (constaté dans Satori, et c'est la règle CSS), ce qui faisait remonter le corps dessous.
   // 34 % en story (40 % avant le bloc du texte n° 1, qui manquait alors de place).
-  const tete = (feed ? 0.3 : 0.34) * HAUTEUR_U[x.format];
+  // 34 % aussi en 4:5 avec la ligne des jours écartés, qui poussait le nom contre le bord.
+  const tete = (feed && !ecartes ? 0.3 : 0.34) * HAUTEUR_U[x.format];
   // `flex: 1` : sans lui, la liste prend sa largeur minimale dans sa colonne, et chaque
   // mot passe à la ligne (constaté en 4:5).
   const liste = (titre: string, lignes: ReactNode[]) => (
@@ -589,6 +639,7 @@ function Recap({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
           <span style={{ fontSize: p(6.6), fontWeight: 700, letterSpacing: p(-0.2), lineHeight: 1.05 }}>{x.bilan.donnees.elu.prenom}</span>
           <span style={{ fontSize: p(6.6), fontWeight: 700, letterSpacing: p(-0.2), lineHeight: 1.05 }}>{x.bilan.donnees.elu.nom}</span>
           <span style={{ fontSize: p(3.2), opacity: 0.92, marginTop: p(1) }}>{id.groupe ? `${id.mandat} · ${id.groupe}` : id.mandat}</span>
+          {ecartes && <span style={{ fontSize: p(2.9), fontWeight: 600, marginTop: p(0.8), lineHeight: 1.35 }}>{ecartes}</span>}
         </div>
       </div>,
       // Le corps tient entre le bandeau et le pied, les grands blocs collés en bas ; ce qui

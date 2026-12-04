@@ -83,6 +83,10 @@ type ActiviteRow = {
   /** Des jours de présidence de groupe passée sont retirés du décompte. Absente
    *  tant que la migration des vues n'est pas appliquée (`select *`). */
   ancien_president_groupe?: boolean | null;
+  /** Des jours au Gouvernement ne sont pas comptés ; `jours_ecartes`, des jours sont
+   *  retirés du mandat. Mêmes réserves que la précédente. */
+  ancien_membre_gouvernement?: boolean | null;
+  jours_ecartes?: boolean | null;
   chambre: string | null;
   taux_participation_votes_finaux: number | null;
   nb_dossiers_inities: number | null;
@@ -213,6 +217,9 @@ function exclusionClassement(r: ActiviteRow): CodeExclusion | null {
   if (r.est_president_chambre) return 'president_chambre';
   if (r.est_president_groupe) return 'president_groupe';
   if ((r.jours_actifs ?? 0) < SEUIL_JOURS_CLASSEMENT) {
+    // Même ordre que la comparaison du site : un ancien ministre réélu depuis peu sans
+    // jour retiré a bien un mandat de moins de 180 jours.
+    if (r.ancien_membre_gouvernement && r.jours_ecartes) return 'jours_gouvernement_ecartes';
     return r.ancien_president_groupe ? 'ancienne_presidence_groupe' : 'mandat_moins_180_jours';
   }
   return null;

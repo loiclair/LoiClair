@@ -336,6 +336,11 @@ export default function EluProfileClient({
       genre: acteur.civ?.trim() === 'Mme' ? 'F' : 'M',
       date: formatJourNu(p.fin, locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }),
     });
+  // « Au Gouvernement jusqu'au 12 oct. 2025 », pour l'infobulle de la pastille et la carte.
+  const libelleAncienGouvernement = (g: { fin: string }) =>
+    t('auGouvernementJusquau', {
+      date: formatJourNu(g.fin, locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }),
+    });
   // Une décimale sur la participation d'un sénateur : neuf sur dix sont au-dessus
   // de 98 % (mesuré au 2026-09-15), et l'entier affichait « 100 % » pour deux
   // taux qu'un vote sépare, à des centiles très éloignés.
@@ -381,6 +386,14 @@ export default function EluProfileClient({
       pills.push({
         children: libelleAnciennePresidence(anciennePresidence),
         tooltip: anciennePresidence.long !== anciennePresidence.court ? anciennePresidence.long : undefined,
+      });
+    }
+    // Le Gouvernement quitté, quand des jours en sont écartés du score : il s'ajoute à la
+    // présidence quittée, les deux expliquant des jours en moins.
+    if (activiteScore?.ancienGouvernement) {
+      pills.push({
+        children: t('exMembreGouvernement'),
+        tooltip: `${libelleAncienGouvernement(activiteScore.ancienGouvernement)}.`,
       });
     }
     return pills;
@@ -538,7 +551,11 @@ export default function EluProfileClient({
         title={a.annee !== undefined ? t('joursActifsTooltipAnnee') : t('joursActifsTooltip')}
         style={{ cursor: 'help' }}
       >
-        {a.annee !== undefined
+        {a.periodesComptees
+          // Des jours écartés : les dates comptées, plus parlantes qu'un point de départ
+          // que les chiffres ne couvrent pas en entier.
+          ? t('joursMandatPeriodesLabel', { count: a.joursActifs, periodes: a.periodesComptees })
+          : a.annee !== undefined
           ? t('joursMandatAnneeLabel', { count: a.joursActifs, annee: String(a.annee) })
           : t('joursMandatLabel', { count: a.joursActifs, date: dateLongue(a.debutDecompte) })}
       </span>
@@ -1583,13 +1600,19 @@ export default function EluProfileClient({
           : undefined}
       >
         {activite && selecteurPeriode}
-        {/* La présidence quittée explique des chiffres bas ; la seconde phrase ne vient
-            qu'avec un score dont la vue a bien retiré ces jours. */}
-        {activite?.anciennePresidence && (
+        {/* La fonction quittée explique des chiffres bas. La présidence seule dit sur
+            combien de jours porte le score, quand la vue a bien retiré les siens ; le
+            Gouvernement dit la règle, présidence comprise quand les deux s'appliquent. */}
+        {(activite?.anciennePresidence || activite?.ancienGouvernement) && (
           <p className="elu-empty" style={{ padding: '0 0 0.875rem' }}>
-            {libelleAnciennePresidence(activite.anciennePresidence)}.
-            {activite.estAncienPresidentGroupe && activite.score !== null && (
-              <> {t('scoreHorsPresidence', { jours: activite.joursActifs })}</>
+            {activite.anciennePresidence && <>{libelleAnciennePresidence(activite.anciennePresidence)}. </>}
+            {activite.ancienGouvernement ? (
+              <>
+                {libelleAncienGouvernement(activite.ancienGouvernement)}.{' '}
+                {t(activite.estAncienPresidentGroupe ? 'joursEcartesPresidenceGouvernement' : 'joursEcartesGouvernement')}
+              </>
+            ) : activite.estAncienPresidentGroupe && activite.score !== null && (
+              t('scoreHorsPresidence', { jours: activite.joursActifs })
             )}
           </p>
         )}
@@ -1640,13 +1663,21 @@ export default function EluProfileClient({
           </>
         ) : activite.score === null ? (
           <>
-            {/* Sous la note de présidence, le motif s'aligne sur elle. */}
-            <p className="elu-empty" style={activite.anciennePresidence ? { padding: '0 0 0.875rem' } : undefined}>
-              {activite.estAncienPresidentGroupe
+            {/* Sous la note de la fonction quittée, le motif s'aligne sur elle. */}
+            <p className="elu-empty" style={activite.anciennePresidence || activite.ancienGouvernement ? { padding: '0 0 0.875rem' } : undefined}>
+              {activite.ancienGouvernement
+                ? t('scoreUnavailableJoursEcartes', { joursActifs: activite.joursActifs })
+                : activite.estAncienPresidentGroupe
                 ? t('scoreUnavailableAncienPresident', { joursActifs: activite.joursActifs })
                 : t('scoreUnavailable', { joursActifs: activite.joursActifs })}
+              {activite.periodesComptees && <> {t('joursComptesPhrase', { periodes: activite.periodesComptees })}</>}
             </p>
-            {lienComparer}
+            <div className="elu-liens-activite">
+              {lienComparer}
+              <Link href="/Activite#methodologie" className="elu-voir hover:underline">
+                {t('scoreMethodologyLink')}
+              </Link>
+            </div>
           </>
         ) : (
           <>

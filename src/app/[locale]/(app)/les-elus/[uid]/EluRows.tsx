@@ -371,6 +371,12 @@ export interface ActiviteScore {
   joursEcartes: boolean;
   /** La présidence de groupe close qui touche la période, nommée sur la carte. */
   anciennePresidence?: AnciennePresidence | null;
+  /** Sortie du Gouvernement à nommer quand des jours de la période en sont écartés
+   *  (colonne `ancien_membre_gouvernement`), pour la pastille et la carte. */
+  ancienGouvernement?: { fin: string } | null;
+  /** Périodes sur lesquelles portent les chiffres, en toutes lettres, quand des jours
+   *  sont écartés (`lib/periodes-comptees.ts`). */
+  periodesComptees?: string | null;
   sousScores?: Record<FonctionKey, { rang: number | null; total: number }>;
   /** Rang de l'élu sur chaque mesure, null hors classement ou quand la mesure ne
    *  s'applique pas. Lu dans les colonnes `rang_*` d'`activite_elus_mv` par `page.tsx`. */

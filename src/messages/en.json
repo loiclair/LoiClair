@@ -1182,7 +1182,14 @@
     "scoreUnavailableAncienPresident": "Not ranked yet: fewer than 180 days of mandate outside group leadership ({joursActifs} days). Days spent leading the group are not counted.",
     "anciennePresidenceGroupe": "Leader of the {groupe} group until {date}",
     "anciennePresidenceListe": "Former group leader",
-    "scoreHorsPresidence": "The score and figures below cover {jours, plural, one {# day} other {# days}} of mandate outside group leadership."
+    "scoreHorsPresidence": "The score and figures below cover {jours, plural, one {# day} other {# days}} of mandate outside group leadership.",
+    "exMembreGouvernement": "Former Government member",
+    "auGouvernementJusquau": "In Government until {date}",
+    "joursEcartesGouvernement": "Days following an appointment to the Government are not counted.",
+    "joursEcartesPresidenceGouvernement": "Days spent leading the group and days following an appointment to the Government are not counted.",
+    "scoreUnavailableJoursEcartes": "Not ranked yet: fewer than 180 days of counted mandate ({joursActifs} days).",
+    "joursMandatPeriodesLabel": "{count, plural, one {day in office counted} other {days in office counted}}, {periodes}",
+    "joursComptesPhrase": "Days counted: {periodes}."
   },
   "kpis": {
     "pageTitle": "The facts",
@@ -3036,7 +3043,12 @@
     "badgeAncienPresidentTooltip": "Has led a political group: those days are not counted, and fewer than 180 days of mandate remain. The figures shown cover those remaining days only.",
     "exPresident": "Former group leader",
     "exPresidentTooltip": "Leader of the {groupe} group until {date}.",
-    "exPresidentNote": "Days spent leading the group are not counted in their activity."
+    "exMembreGouvernement": "Former Government member",
+    "exMembreGouvernementTooltip": "In Government until {date}.",
+    "scoreCalcule": "Score computed {periodes}.",
+    "joursComptes": "Days counted: {periodes}.",
+    "badgeJoursEcartes": "Unranked: fewer than 180 counted days",
+    "badgeJoursEcartesTooltip": "Days in Government are not counted, and fewer than 180 days of mandate remain. The figures shown cover those remaining days only."
   },
   "answerSuccesLegislatif": {
     "sectionAnswer": "The answer",
@@ -5459,6 +5471,19 @@
     "mandatJours": "{n, plural, one {# day in office} other {# days in office}} in {annee}",
     "noteProrata": "Ranking adjusted to my {n, plural, one {# day} other {# days}} in office in {annee}.",
     "mandatHorsPresidence": "{n, plural, one {# day in office} other {# days in office}} outside group leadership in {annee}",
-    "noteProrataHorsPresidence": "Figures and ranking cover my {n, plural, one {# day} other {# days}} in office outside group leadership in {annee}."
+    "noteProrataHorsPresidence": "Figures and ranking cover my {n, plural, one {# day} other {# days}} in office outside group leadership in {annee}.",
+    "mandatHorsGouvernement": "{n, plural, one {# day in office} other {# days in office}} outside Government in {annee}",
+    "noteProrataHorsGouvernement": "Figures and ranking cover my {n, plural, one {# day} other {# days}} in office outside Government in {annee}.",
+    "mandatHorsPresidenceGouvernement": "{n, plural, one {# day in office} other {# days in office}} outside group leadership and Government in {annee}",
+    "noteProrataHorsPresidenceGouvernement": "Figures and ranking cover my {n, plural, one {# day} other {# days}} in office outside group leadership and Government in {annee}.",
+    "mandatHorsPresidenceDates": "{n, plural, one {# day in office} other {# days in office}} outside group leadership, {periodes}",
+    "mandatHorsGouvernementDates": "{n, plural, one {# day in office} other {# days in office}} outside Government, {periodes}",
+    "mandatHorsPresidenceGouvernementDates": "{n, plural, one {# day in office} other {# days in office}} outside group leadership and Government, {periodes}"
+  },
+  "periodesComptees": {
+    "depuis": "since {date}",
+    "duAu": "from {debut} to {fin}",
+    "puis": "{avant}, and {apres}",
+    "le": "on {date}"
   }
 }

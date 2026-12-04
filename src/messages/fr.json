@@ -1187,7 +1187,14 @@
     "scoreUnavailableAncienPresident": "Pas encore classé : moins de 180 jours de mandat hors présidence de groupe ({joursActifs} j). Les jours de présidence ne sont pas comptés.",
     "anciennePresidenceGroupe": "{genre, select, F {Présidente} other {Président}} du groupe {groupe} jusqu'au {date}",
     "anciennePresidenceListe": "{genre, select, F {Ex-présidente} other {Ex-président}} de groupe",
-    "scoreHorsPresidence": "Score et chiffres ci-dessous calculés sur {jours, plural, one {# jour} other {# jours}} de mandat hors présidence de groupe."
+    "scoreHorsPresidence": "Score et chiffres ci-dessous calculés sur {jours, plural, one {# jour} other {# jours}} de mandat hors présidence de groupe.",
+    "exMembreGouvernement": "Ex-membre du Gouvernement",
+    "auGouvernementJusquau": "Au Gouvernement jusqu'au {date}",
+    "joursEcartesGouvernement": "Les jours qui suivent une nomination au Gouvernement ne sont pas comptés.",
+    "joursEcartesPresidenceGouvernement": "Les jours de présidence et ceux qui suivent une nomination au Gouvernement ne sont pas comptés.",
+    "scoreUnavailableJoursEcartes": "Pas encore classé : moins de 180 jours de mandat comptés ({joursActifs} j).",
+    "joursMandatPeriodesLabel": "{count, plural, one {jour de mandat compté} other {jours de mandat comptés}}, {periodes}",
+    "joursComptesPhrase": "Jours comptés : {periodes}."
   },
   "kpis": {
     "pageTitle": "Les faits",
@@ -3041,7 +3048,12 @@
     "badgeAncienPresidentTooltip": "A présidé un groupe politique : ces jours ne sont pas comptés, et il reste moins de 180 jours de mandat. Les chiffres affichés portent sur ces seuls jours.",
     "exPresident": "{genre, select, F {Ex-présidente} other {Ex-président}} de groupe",
     "exPresidentTooltip": "{genre, select, F {Présidente} other {Président}} du groupe {groupe} jusqu'au {date}.",
-    "exPresidentNote": "Les jours de présidence ne sont pas comptés dans son activité."
+    "exMembreGouvernement": "Ex-membre du Gouvernement",
+    "exMembreGouvernementTooltip": "Au Gouvernement jusqu'au {date}.",
+    "scoreCalcule": "Score calculé {periodes}.",
+    "joursComptes": "Jours comptés : {periodes}.",
+    "badgeJoursEcartes": "Non classé : moins de 180 jours comptés",
+    "badgeJoursEcartesTooltip": "Des jours au Gouvernement ne sont pas comptés, et il reste moins de 180 jours de mandat. Les chiffres affichés portent sur ces seuls jours."
   },
   "answerSuccesLegislatif": {
     "sectionAnswer": "La réponse",
@@ -5464,6 +5476,19 @@
     "mandatJours": "{n, plural, one {# jour de mandat} other {# jours de mandat}} en {annee}",
     "noteProrata": "Classement rapporté à mes {n, plural, one {# jour} other {# jours}} de mandat en {annee}.",
     "mandatHorsPresidence": "{n, plural, one {# jour de mandat} other {# jours de mandat}} hors présidence de groupe en {annee}",
-    "noteProrataHorsPresidence": "Chiffres et classement sur mes {n, plural, one {# jour} other {# jours}} de mandat hors présidence de groupe en {annee}."
+    "noteProrataHorsPresidence": "Chiffres et classement sur mes {n, plural, one {# jour} other {# jours}} de mandat hors présidence de groupe en {annee}.",
+    "mandatHorsGouvernement": "{n, plural, one {# jour de mandat} other {# jours de mandat}} hors Gouvernement en {annee}",
+    "noteProrataHorsGouvernement": "Chiffres et classement sur mes {n, plural, one {# jour} other {# jours}} de mandat hors Gouvernement en {annee}.",
+    "mandatHorsPresidenceGouvernement": "{n, plural, one {# jour de mandat} other {# jours de mandat}} hors présidence de groupe et Gouvernement en {annee}",
+    "noteProrataHorsPresidenceGouvernement": "Chiffres et classement sur mes {n, plural, one {# jour} other {# jours}} de mandat hors présidence de groupe et Gouvernement en {annee}.",
+    "mandatHorsPresidenceDates": "{n, plural, one {# jour de mandat} other {# jours de mandat}} hors présidence de groupe, {periodes}",
+    "mandatHorsGouvernementDates": "{n, plural, one {# jour de mandat} other {# jours de mandat}} hors Gouvernement, {periodes}",
+    "mandatHorsPresidenceGouvernementDates": "{n, plural, one {# jour de mandat} other {# jours de mandat}} hors présidence de groupe et Gouvernement, {periodes}"
+  },
+  "periodesComptees": {
+    "depuis": "depuis le {date}",
+    "duAu": "du {debut} au {fin}",
+    "puis": "{avant}, puis {apres}",
+    "le": "le {date}"
   }
 }

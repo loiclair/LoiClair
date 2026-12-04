@@ -1,6 +1,8 @@
-// Présidence de groupe passée d'un parlementaire, pour la pastille « ex-président »
-// (LOI-108). Fonctions pures sur `acteurs.periodes_president_groupe` (AMO30), appelées
-// par la fiche élu, l'index de recherche de /les-elus et /Activite.
+// Fonction quittée qui retire des jours à l'activité d'un parlementaire : présidence de
+// groupe (pastille « ex-président », LOI-108) ou Gouvernement (pastille « Ex-membre du
+// Gouvernement »). Fonctions pures sur `acteurs.periodes_president_groupe` et
+// `acteurs.periodes_gouvernement` (AMO30), appelées par la fiche élu, l'index de
+// recherche de /les-elus, /Activite et la route de la comparaison.
 
 import { LEGISLATURE_17_START } from '@/lib/facts-shared';
 
@@ -32,6 +34,43 @@ export function presidencePassee(
   const jusqua = annee === undefined ? '9999-12-31' : `${annee}-12-31`;
   const retenues = (periodes as PresidenceClose[]).filter((p) => p.fin >= depuis && p.debut <= jusqua);
   return retenues.reduce<PresidenceClose | null>((a, p) => (!a || p.fin > a.fin ? p : a), null);
+}
+
+/** Une ligne de `acteurs.periodes_gouvernement` : dates au jour, `fin` incluse. */
+export type PeriodeGouvernement = { debut: string; fin: string | null };
+
+/**
+ * La dernière sortie du Gouvernement parmi les périodes qui touchent la fenêtre de la
+ * chambre, ou l'année demandée ; `null` sans aucune. Ne dit pas si des jours ont été
+ * écartés : c'est la colonne `ancien_membre_gouvernement` des vues, à lire avant.
+ */
+export function gouvernementPasse(
+  periodes: PeriodeGouvernement[] | null | undefined,
+  chambre: 'AN' | 'SN',
+  annee?: number,
+): { fin: string } | null {
+  const debutAnnee = annee === undefined ? '' : `${annee}-01-01`;
+  const depuis = debutAnnee > BORNE[chambre] ? debutAnnee : BORNE[chambre];
+  const jusqua = annee === undefined ? '9999-12-31' : `${annee}-12-31`;
+  const fin = (periodes ?? []).reduce(
+    (max, p) => (p.fin !== null && p.fin >= depuis && p.debut <= jusqua && p.fin > max ? p.fin : max),
+    '',
+  );
+  return fin ? { fin } : null;
+}
+
+/**
+ * La fonction à nommer là où une seule pastille tient (liste des élus, classement) :
+ * celle quittée en dernier. `null` quand aucune des deux n'est donnée.
+ */
+export function derniereFonctionQuittee<P extends { fin: string }>(
+  presidence: P | null,
+  gouvernement: { fin: string } | null,
+): { type: 'presidence'; periode: P } | { type: 'gouvernement'; periode: { fin: string } } | null {
+  if (gouvernement && (!presidence || gouvernement.fin > presidence.fin)) {
+    return { type: 'gouvernement', periode: gouvernement };
+  }
+  return presidence ? { type: 'presidence', periode: presidence } : null;
 }
 
 /** La chambre d'un parlementaire en exercice, `null` pour un ministre ou un ancien élu,

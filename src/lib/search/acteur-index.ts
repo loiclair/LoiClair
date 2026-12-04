@@ -29,7 +29,10 @@ export type ActeurMeta = {
   /** A quitté la présidence d'un groupe dans la fenêtre de sa chambre (LOI-108).
    *  Absent quand il est faux, comme le précédent. */
   ancien_president_groupe?: boolean;
-  /** Sigle du groupe actuel, porté par les seuls élus à pastille de présidence : leur
+  /** A quitté le Gouvernement et des jours en sont écartés de son activité. Jamais vrai
+   *  avec le précédent : seule la fonction quittée en dernier est portée. */
+  ancien_membre_gouvernement?: boolean;
+  /** Sigle du groupe actuel, porté par les seuls élus à pastille de fonction : leur
    *  ligne n'a pas la place du nom entier. */
   groupe_abrege?: string;
   /** Fiche officielle, renseignée pour les seuls sénateurs : `photoElu` en

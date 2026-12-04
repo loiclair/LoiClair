@@ -56,9 +56,13 @@ export type ActiviteRow = {
   /** Jours d'une présidence de groupe passée retirés du décompte : un score absent
    *  vient alors de là, et non d'un mandat récent. */
   estAncienPresidentGroupe: boolean;
-  /** Pastille « ex-président de groupe » déjà traduite, avec son infobulle (groupe et
-   *  date de fin) ; null sans présidence quittée sur la période. */
-  exPresidence: { pastille: string; infobulle: string } | null;
+  /** Des jours au Gouvernement sont retirés du mandat : un score absent se dit alors en jours
+   *  comptés, présidence passée comprise, comme sur la fiche. */
+  estAncienMembreGouvernement: boolean;
+  /** Pastille de la dernière fonction quittée (présidence de groupe ou Gouvernement),
+   *  déjà traduite, avec son infobulle (date de fin, dates comptées) ; null sans aucune
+   *  sur la période. */
+  pastilleQuittee: { pastille: string; infobulle: string } | null;
 };
 
 type SortKey = 'rang' | 'score' | 'nom' | 'groupe';
@@ -97,6 +101,8 @@ interface ActiviteTableProps {
     badgePresidentGroupeTooltip: string;
     badgeAncienPresident: string;
     badgeAncienPresidentTooltip: string;
+    badgeJoursEcartes: string;
+    badgeJoursEcartesTooltip: string;
     colRang: string;
     colNom: string;
     colScore: string;
@@ -452,15 +458,15 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                             {lienBilan.libelle}
                           </Link>
                         )}
-                        {row.exPresidence && (
+                        {row.pastilleQuittee && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <span className="inline-block px-1.5 py-px rounded-full text-[11px] font-medium cursor-help bg-muted text-muted-foreground">
-                                {row.exPresidence.pastille}
+                                {row.pastilleQuittee.pastille}
                               </span>
                             </TooltipTrigger>
                             <TooltipContent side="top">
-                              <p>{row.exPresidence.infobulle}</p>
+                              <p>{row.pastilleQuittee.infobulle}</p>
                             </TooltipContent>
                           </Tooltip>
                         )}
@@ -474,6 +480,7 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                                 {row.estPresidentChambre
                                   ? labels.badgePresidentChambre
                                   : row.estPresidentGroupe ? labels.badgePresidentGroupe
+                                  : row.estAncienMembreGouvernement ? labels.badgeJoursEcartes
                                   : row.estAncienPresidentGroupe ? labels.badgeAncienPresident : labels.badgeNonClasse}
                               </span>
                             </TooltipTrigger>
@@ -482,6 +489,7 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                                 {row.estPresidentChambre
                                   ? labels.badgePresidentChambreTooltip
                                   : row.estPresidentGroupe ? labels.badgePresidentGroupeTooltip
+                                  : row.estAncienMembreGouvernement ? labels.badgeJoursEcartesTooltip
                                   : row.estAncienPresidentGroupe ? labels.badgeAncienPresidentTooltip : labels.badgeNonClasseTooltip}
                               </p>
                             </TooltipContent>

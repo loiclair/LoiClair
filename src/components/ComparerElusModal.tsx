@@ -94,7 +94,8 @@ export default function ComparerElusModal({ elus, onRemplacer, onClose }: Props)
   useEffect(() => {
     if (!cle) return;
     const ctrl = new AbortController();
-    // La langue ne sert qu'aux noms des sujets de prédilection, traduits par la route.
+    // La langue sert aux noms des sujets de prédilection et aux dates comptées, traduits
+    // par la route.
     fetch(`/api/comparer-elus?uids=${cle}&locale=${locale}`, { signal: ctrl.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
@@ -409,6 +410,9 @@ export default function ComparerElusModal({ elus, onRemplacer, onClose }: Props)
           .cmp-grand sup { font-size: 0.75rem; letter-spacing: 0; vertical-align: 1.1em; line-height: 0; margin-left: 1px; }
           .cmp-legende { font-size: 0.75rem; line-height: 1.4; color: var(--muted-foreground); }
           .cmp-motif { font-size: 0.75rem; line-height: 1.45; color: var(--muted-foreground); }
+          .cmp-ecart { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin-top: 0.5rem; }
+          .cmp-quittee { padding: 0.0625rem 0.5rem; border-radius: 0.75rem; background: var(--muted);
+                         font-size: 0.6875rem; font-weight: 500; line-height: 1.5; color: var(--muted-foreground); }
           .cmp-fonction { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.875rem; border-top: 1px solid var(--border); }
           .cmp-mesure { display: grid; grid-template-columns: 4rem 1fr 4rem; align-items: baseline; column-gap: 0.5rem; }
           .cmp-mesure-n { font-size: 0.875rem; font-weight: 500; color: var(--foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -501,24 +505,43 @@ function LigneChiffres({ libelle, infobulle, g, d, format, absent, titre = false
  *  sa fiche (D-123). Le rang et sa légende tiennent sur une même ligne. */
 function BlocScore({ elu, total, chambre }: { elu: EluCompare; total: number; chambre: 'AN' | 'SN' }) {
   const t = useTranslations('elus');
+  // La fonction quittée et les dates comptées expliquent des chiffres bas à côté de ceux
+  // d'un élu à mandat entier ; sous le score ou sous le motif.
+  const ecart = (elu.quittee || elu.periodes) && (
+    <div className="cmp-ecart">
+      {elu.quittee && (
+        <span className="cmp-quittee">
+          {elu.quittee === 'presidence' ? t('anciennePresidenceListe', { genre: elu.genre }) : t('exMembreGouvernement')}
+        </span>
+      )}
+      {elu.periodes && <p className="cmp-motif">{t('joursComptesPhrase', { periodes: elu.periodes })}</p>}
+    </div>
+  );
   if (elu.motif || elu.score === null || elu.rang === null) {
     return (
-      <p className="cmp-motif">
-        {elu.motif === 'presidentChambre' ? t('scoreUnavailablePresident')
-          : elu.motif === 'presidentGroupe' ? t('scoreUnavailablePresidentGroupe')
-          : elu.motif === 'ancienPresidentGroupe' ? t('scoreUnavailableAncienPresident', { joursActifs: elu.joursActifs })
-          : t('scoreUnavailable', { joursActifs: elu.joursActifs })}
-      </p>
+      <div>
+        <p className="cmp-motif">
+          {elu.motif === 'presidentChambre' ? t('scoreUnavailablePresident')
+            : elu.motif === 'presidentGroupe' ? t('scoreUnavailablePresidentGroupe')
+            : elu.motif === 'joursEcartes' ? t('scoreUnavailableJoursEcartes', { joursActifs: elu.joursActifs })
+            : elu.motif === 'ancienPresidentGroupe' ? t('scoreUnavailableAncienPresident', { joursActifs: elu.joursActifs })
+            : t('scoreUnavailable', { joursActifs: elu.joursActifs })}
+        </p>
+        {ecart}
+      </div>
     );
   }
   return (
-    <div className="cmp-rang">
-      <span className="cmp-grand">{elu.rang}<sup>{t('rangSuffixe', { rang: elu.rang })}</sup></span>
-      <span className="cmp-legende">
-        <TexteAvecInfo texte={t('rankOutOf', { total, chambre })} infobulle={t('rankOutOfTooltip')} />
-        <br />
-        {t('scoreSur100', { score: elu.score })}
-      </span>
+    <div>
+      <div className="cmp-rang">
+        <span className="cmp-grand">{elu.rang}<sup>{t('rangSuffixe', { rang: elu.rang })}</sup></span>
+        <span className="cmp-legende">
+          <TexteAvecInfo texte={t('rankOutOf', { total, chambre })} infobulle={t('rankOutOfTooltip')} />
+          <br />
+          {t('scoreSur100', { score: elu.score })}
+        </span>
+      </div>
+      {ecart}
     </div>
   );
 }

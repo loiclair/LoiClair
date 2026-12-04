@@ -6,7 +6,7 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { empreinte } from '@/lib/search/dossier-resumes';
-import { chambreEnExercice, presidencePassee, type PeriodePresidence } from '@/lib/presidence-groupe';
+import { chambreEnExercice, derniereFonctionQuittee, gouvernementPasse, presidencePassee, type PeriodeGouvernement, type PeriodePresidence } from '@/lib/presidence-groupe';
 
 export const revalidate = 86400;
 
@@ -28,6 +28,8 @@ type ActeurRow = {
   groupe: { libelle: string | null; libelle_abrege: string | null } | null;
   est_president_groupe: boolean;
   periodes_president_groupe: PeriodePresidence[] | null;
+  periodes_gouvernement: PeriodeGouvernement[] | null;
+  ancien_membre_gouvernement: boolean;
 };
 
 export async function GET() {
@@ -39,10 +41,19 @@ export async function GET() {
     // `GROUPESENAT` encore ouverte), pour la pastille des cartes de `/les-elus`, en
     // exigeant comme `presidenceGroupe` de la fiche que le mandat porte sur le groupe
     // actuel de l'élu : la carte et l'en-tête de la fiche disent alors la même chose.
+    // `ancien_membre_gouvernement` vient de la vue, par `to_jsonb` pour qu'une base sans
+    // la colonne rende `false` au lieu de lever ; comme sur la fiche, un président de
+    // groupe ou de chambre n'en porte pas la pastille.
     rows = await sql<ActeurRow[]>`
       select a.uid, a.prenom, a.nom, a.civ, a.en_exercice, a.est_depute_actuel, a.est_senateur_actuel,
         a.est_ministre_actuel, a.qualite_actuelle, a.departement_election, a.libelle_profession,
         a.ministere, a.url_profil_officiel, a.groupe as groupe_uid, a.periodes_president_groupe,
+        a.periodes_gouvernement,
+        exists (
+          select 1 from activite_elus_mv v
+          where v.uid = a.uid and to_jsonb(v) ->> 'ancien_membre_gouvernement' = 'true'
+            and not v.est_president_groupe and not v.est_president_chambre
+        ) as ancien_membre_gouvernement,
         (select jsonb_build_object('libelle', o.libelle, 'libelle_abrege', o.libelle_abrege) from organes o where o.uid = a.groupe) as groupe,
         exists (
           select 1 from jsonb_array_elements(coalesce(a.mandats, '[]'::jsonb)) m
@@ -81,7 +92,10 @@ export async function GET() {
   const acteurs = rows.map((a) => {
     const groupe = a.groupe;
     const chambre = chambreEnExercice(a);
-    const ancienPresident = chambre !== null && presidencePassee(a.periodes_president_groupe, chambre) !== null;
+    const quittee = chambre === null ? null : derniereFonctionQuittee(
+      presidencePassee(a.periodes_president_groupe, chambre),
+      a.ancien_membre_gouvernement ? gouvernementPasse(a.periodes_gouvernement, chambre) : null,
+    );
     return {
       uid: a.uid,
       prenom: a.prenom ?? null,
@@ -102,9 +116,10 @@ export async function GET() {
       // Porté seulement quand il est vrai (champ optionnel d'`ActeurMeta`) : un
       // `false` sur chacun des ~900 élus gonflerait l'index pour une vingtaine de oui.
       ...(a.est_president_groupe ? { est_president_groupe: true } : {}),
-      ...(ancienPresident ? { ancien_president_groupe: true } : {}),
+      ...(quittee?.type === 'presidence' ? { ancien_president_groupe: true } : {}),
+      ...(quittee?.type === 'gouvernement' ? { ancien_membre_gouvernement: true } : {}),
       // Le sigle remplace le nom du groupe sur la ligne qui porte une pastille.
-      ...((a.est_president_groupe || ancienPresident) && groupe?.libelle_abrege
+      ...((a.est_president_groupe || quittee) && groupe?.libelle_abrege
         ? { groupe_abrege: groupe.libelle_abrege }
         : {}),
       // Sert à dériver l'URL du portrait officiel (`photoElu`), et n'est donc

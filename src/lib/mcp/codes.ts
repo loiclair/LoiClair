@@ -126,13 +126,14 @@ export const SEAU_VERS_POSITION: Record<string, CodePosition> = {
  * (D-123), les présidents de groupe (migration du 2026-09-15), et les mandats
  * de moins de 180 jours (D-031), qu'un score normalisé par la durée rendrait
  * incomparables. Ce dernier cas se dit à part quand des jours de présidence de
- * groupe passée ont été retirés du décompte, ce que font les vues d'activité
- * (migration `2026-12-02_activite_anciens_presidents_groupe.sql`).
+ * groupe passée, ou au Gouvernement, ont été retirés du décompte, ce que font les vues
+ * d'activité (migration `2026-12-02_activite_anciens_presidents_groupe.sql`).
  */
 export type CodeExclusion =
   | 'president_chambre'
   | 'president_groupe'
   | 'ancienne_presidence_groupe'
+  | 'jours_gouvernement_ecartes'
   | 'mandat_moins_180_jours';
 
 /** Nombre de jours de mandat en deçà duquel un élu sort du classement (D-031). */

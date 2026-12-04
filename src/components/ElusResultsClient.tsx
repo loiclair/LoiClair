@@ -448,9 +448,10 @@ export default function ElusResultsClient({ filterLabels }: Props) {
           <ul className="liste-cascade">
             {visibleResults.map((a) => {
               const civPrefix = a.civ === 'Mme' ? 'Mme ' : a.civ === 'M.' ? 'M. ' : '';
-              // À côté d'une pastille de présidence, le groupe se dit par son sigle : le
+              // À côté d'une pastille de fonction, le groupe se dit par son sigle : le
               // nom entier y finissait coupé à 390 px.
-              const aUnePastille = !a.est_ministre_actuel && (a.est_president_groupe || a.ancien_president_groupe);
+              const aUnePastille = !a.est_ministre_actuel
+                && (a.est_president_groupe || a.ancien_president_groupe || a.ancien_membre_gouvernement);
               const subtitle = a.est_ministre_actuel ? a.ministere_libelle
                 : (aUnePastille && a.groupe_abrege) || a.groupe_libelle;
               const coche = choisis.some((c) => c.uid === a.uid);
@@ -504,7 +505,7 @@ export default function ElusResultsClient({ filterLabels }: Props) {
                           </span>
                         )}
                       </div>
-                      {/* Ligne 2 : [présidence du groupe] groupe · département. La
+                      {/* Ligne 2 : [fonction au groupe ou au Gouvernement] groupe · département. La
                           pastille va ici et non en ligne 1, déjà pleine à 390 px
                           (nom, logo, rôle) ; LOI-109. */}
                       {(subtitle || a.departement_election) && (
@@ -517,6 +518,11 @@ export default function ElusResultsClient({ filterLabels }: Props) {
                           {a.ancien_president_groupe && (
                             <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground shrink-0">
                               {t('anciennePresidenceListe', { genre: a.civ === 'Mme' ? 'F' : 'M' })}
+                            </span>
+                          )}
+                          {a.ancien_membre_gouvernement && (
+                            <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground shrink-0">
+                              {t('exMembreGouvernement')}
                             </span>
                           )}
                           {subtitle && (

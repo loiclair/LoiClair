@@ -52,7 +52,7 @@ export default async function BilanAnnuelPage({ params }: Params) {
   const ctx = await chargerContexteBilan(uid, anneeDeSegment(segment), locale);
   if (!ctx) notFound();
 
-  const { bilan, cartes, t, tThemes, contour } = ctx;
+  const { bilan, cartes, t, tThemes, contour, periodes } = ctx;
   const id = identite(bilan, t);
   const photo = photoElu({ uid, url_profil_officiel: bilan.donnees.elu.url_profil_officiel })?.url ?? null;
   const date = formatDateGel(bilan.figeLe, locale);
@@ -60,7 +60,7 @@ export default async function BilanAnnuelPage({ params }: Params) {
     type: carte.type,
     noeud: (
       <CadreCarte>
-        <BilanCarte carte={carte} bilan={bilan} locale={locale} t={t} tThemes={tThemes} u="1cqw" format="story" photo={photo} contour={contour} lienFiche={`/${locale}/les-elus/${uid}`} logoGroupe={logoGroupeChemin(bilan.donnees.elu.groupe?.uid)} />
+        <BilanCarte carte={carte} bilan={bilan} locale={locale} t={t} tThemes={tThemes} u="1cqw" format="story" photo={photo} contour={contour} periodes={periodes} lienFiche={`/${locale}/les-elus/${uid}`} logoGroupe={logoGroupeChemin(bilan.donnees.elu.groupe?.uid)} />
       </CadreCarte>
     ),
     image: ogImageBilanUrl(locale, uid, bilan.annee, bilan.figeLe, { carte: carte.type, format: 'story', base: '' }),
