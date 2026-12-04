@@ -1228,14 +1228,17 @@ def upsert_results(elu_counts: dict, dossier_counts: dict):
     """Écrit les comptages en base, une requête par table.
 
     Les compteurs des parlementaires en exercice absents du comptage sont remis à zéro
-    dans la même transaction que la mise à jour des acteurs : sans ça, un élu qui disparaît de la source garderait
-    indéfiniment sa vieille valeur. Même patron que `recalc_nb_prises_parole()`
-    (D-036). Les dossiers absents du comptage sont remis à zéro de la même façon :
-    un dossier en sort quand l'Assemblée lui retire son lien Sénat ou déplace ses
-    textes vers un nouveau dossier, et il gardait alors les chiffres de l'autre. Le
-    2026-10-14, deux fiches affichaient ainsi 163 et 9 amendements qui n'étaient pas
-    les leurs (`DLR5L17N52596`, doublon de `DLR5L17N54344`, et `DLR5L17N54290`,
-    rattaché un temps à `ppl24-605`).
+    dans la même transaction que la mise à jour des acteurs : sans ça, un élu qui
+    disparaît de la source garderait indéfiniment sa vieille valeur. Même patron que
+    `recalc_nb_prises_parole()` (D-036). Un parlementaire en exercice qui n'a jamais
+    été compté passe de NULL à 0 : ses deux compteurs ne restent jamais vides.
+
+    Les dossiers absents du comptage sont remis à zéro eux aussi, mais un compteur de
+    dossier à NULL reste NULL. Un dossier sort du comptage quand l'Assemblée lui retire
+    son lien Sénat ou déplace ses textes vers un nouveau dossier, et il gardait alors
+    les chiffres de l'autre. Le 2026-10-14, deux fiches affichaient ainsi 163 et 9
+    amendements qui n'étaient pas les leurs (`DLR5L17N52596`, doublon de
+    `DLR5L17N54344`, et `DLR5L17N54290`, rattaché un temps à `ppl24-605`).
 
     Seules les lignes dont une valeur change sont écrites (`_db.mettre_a_jour`). Une
     erreur lève et annule tout, au lieu d'être comptée puis oubliée comme le faisait
@@ -1291,6 +1294,19 @@ def upsert_results(elu_counts: dict, dossier_counts: dict):
                 remise_a_zero="t.est_depute_actuel OR t.est_senateur_actuel",
             )
             print(f"   👤 {len(acteur_rows)} acteurs comptés, {n} ligne(s) modifiée(s)")
+            with conn.cursor() as cur:
+                # La remise à zéro ne touche pas un NULL : un parlementaire en exercice
+                # jamais compté (nouvel élu sans amendement) gardait un cumul vide là où
+                # `activite_elus_annee_mv` lit 0, et le contrôle « somme des années =
+                # cumul » le signalait chaque nuit (PA793644, à partir du 2026-12-02).
+                cur.execute(
+                    "UPDATE acteurs SET "
+                    "nb_amendements_auteur = COALESCE(nb_amendements_auteur, 0), "
+                    "nb_amendements_cosignataire = COALESCE(nb_amendements_cosignataire, 0) "
+                    "WHERE (est_depute_actuel OR est_senateur_actuel) "
+                    "AND (nb_amendements_auteur IS NULL OR nb_amendements_cosignataire IS NULL)"
+                )
+                print(f"   👤 {cur.rowcount} parlementaire(s) sans amendement mis à 0")
             n = mettre_a_jour(conn, "acteurs", "uid",
                               {"amendements_par_sort": "jsonb", "amendements_par_annee": "jsonb",
                                "amendements_jours_comptes": "jsonb"},

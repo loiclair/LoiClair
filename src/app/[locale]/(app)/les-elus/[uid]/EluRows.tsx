@@ -377,6 +377,9 @@ export interface ActiviteScore {
   /** Périodes sur lesquelles portent les chiffres, en toutes lettres, quand des jours
    *  sont écartés (`lib/periodes-comptees.ts`). */
   periodesComptees?: string | null;
+  /** Chez un élu hors classement faute de durée, le jour en toutes lettres vers lequel
+   *  il pourra être classé (`direClassementPossible`). */
+  classementPossibleLe?: string | null;
   sousScores?: Record<FonctionKey, { rang: number | null; total: number }>;
   /** Rang de l'élu sur chaque mesure, null hors classement ou quand la mesure ne
    *  s'applique pas. Lu dans les colonnes `rang_*` d'`activite_elus_mv` par `page.tsx`. */

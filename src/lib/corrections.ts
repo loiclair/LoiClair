@@ -78,7 +78,9 @@ export const CORRECTIONS: Correction[] = [
   },
   {
     id: 'score-jours-presidence-gouvernement',
-    date: '2026-12-03',
+    // Corrigé par une migration des vues : le correctif est son application en base,
+    // le même jour que `ACTIVITE_METHODE_MAJ`, et non le commit qui la porte.
+    date: '2026-12-04',
     status: 'corrige',
     scope: 'score',
     href: '/Activite',

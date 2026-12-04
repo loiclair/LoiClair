@@ -1,7 +1,7 @@
 // Source unique des poids du score d'activité (v6 : les deux compteurs de rapport
 // séparés, le vote et la présence en commission alignés à 1,25). Doit rester
 // strictement aligné avec la dernière migration qui reconstruit `activite_elus_mv`
-// (`2026-10-25_activite_rangs_par_fonction.sql` ; poids fixés par
+// (`2026-12-02_activite_anciens_presidents_groupe.sql` ; poids fixés par
 // `2026-09-15_activite_poids_vote_commission.sql`) : si un poids change ici, il
 // doit changer dans la SQL et inversement.
 
@@ -38,7 +38,7 @@ export const ACTIVITE_WEIGHTS: Record<MetricKey, number> = {
 // bouge est un mensonge sur la page dont le sujet est la fiabilité. Elle ne se
 // dérive pas du journal des corrections, qui recense des erreurs de données et
 // non des changements de méthode : les deux ensembles ne coïncident pas.
-export const ACTIVITE_METHODE_MAJ = '2026-12-02';
+export const ACTIVITE_METHODE_MAJ = '2026-12-04';
 
 export type FonctionKey = 'legiferer' | 'deliberer' | 'controler' | 'commission';
 

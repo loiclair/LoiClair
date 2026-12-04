@@ -1671,6 +1671,7 @@ export default function EluProfileClient({
                 ? t('scoreUnavailableAncienPresident', { joursActifs: activite.joursActifs })
                 : t('scoreUnavailable', { joursActifs: activite.joursActifs })}
               {activite.periodesComptees && <> {t('joursComptesPhrase', { periodes: activite.periodesComptees })}</>}
+              {activite.classementPossibleLe && <> {t('classementPossiblePhrase', { date: activite.classementPossibleLe })}</>}
             </p>
             <div className="elu-liens-activite">
               {lienComparer}

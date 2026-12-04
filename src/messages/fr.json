@@ -1194,7 +1194,8 @@
     "joursEcartesPresidenceGouvernement": "Les jours de présidence et ceux qui suivent une nomination au Gouvernement ne sont pas comptés.",
     "scoreUnavailableJoursEcartes": "Pas encore classé : moins de 180 jours de mandat comptés ({joursActifs} j).",
     "joursMandatPeriodesLabel": "{count, plural, one {jour de mandat compté} other {jours de mandat comptés}}, {periodes}",
-    "joursComptesPhrase": "Jours comptés : {periodes}."
+    "joursComptesPhrase": "Jours comptés : {periodes}.",
+    "classementPossiblePhrase": "Classement possible vers le {date}, si le mandat se poursuit."
   },
   "kpis": {
     "pageTitle": "Les faits",

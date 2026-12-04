@@ -1189,7 +1189,8 @@
     "joursEcartesPresidenceGouvernement": "Days spent leading the group and days following an appointment to the Government are not counted.",
     "scoreUnavailableJoursEcartes": "Not ranked yet: fewer than 180 days of counted mandate ({joursActifs} days).",
     "joursMandatPeriodesLabel": "{count, plural, one {day in office counted} other {days in office counted}}, {periodes}",
-    "joursComptesPhrase": "Days counted: {periodes}."
+    "joursComptesPhrase": "Days counted: {periodes}.",
+    "classementPossiblePhrase": "Ranking possible around {date}, if the term continues."
   },
   "kpis": {
     "pageTitle": "The facts",

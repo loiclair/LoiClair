@@ -28,7 +28,7 @@ import { titreDossier, titreTraduit } from '@/lib/titre-dossier';
 import { libelleTheme } from '@/lib/themes-dossiers';
 import { fonctionsDeLigne, mesuresDeLigne, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 import { LEGISLATURE_17_START } from '@/lib/facts-shared';
-import { formateurPeriodes, type PeriodeComptee } from '@/lib/periodes-comptees';
+import { direClassementPossible, formateurPeriodes, type PeriodeComptee } from '@/lib/periodes-comptees';
 import { chambreEnExercice, gouvernementPasse, presidencePassee, type AnciennePresidence, type PeriodeGouvernement, type PeriodePresidence } from '@/lib/presidence-groupe';
 import type { Metadata } from 'next';
 import { buildAlternates, buildOpenGraph } from '@/lib/og-metadata';
@@ -1220,6 +1220,9 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     /** Périodes sur lesquelles portent les chiffres, en toutes lettres, quand la période
      *  affichée a des jours écartés ; `null` sinon. */
     periodesComptees: string | null;
+    /** Jour vers lequel le classement redevient possible, en toutes lettres ; `null`
+     *  hors du cumul ou quand aucune date ne se prévoit (`direClassementPossible`). */
+    classementPossibleLe: string | null;
     /** Taux de participation aux votes finaux de la période, tel que la vue le porte. */
     tauxParticipation: number | null;
   };
@@ -1330,6 +1333,11 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
           ? gouvernementPasse(acteur.periodes_gouvernement as PeriodeGouvernement[] | null, chambre, annee)
           : null,
         periodesComptees: direPeriodes(ligne.periodes_comptees),
+        // Le classement d'une année n'a pas de seuil de jours : la date ne vaut que
+        // pour le cumul.
+        classementPossibleLe: annee === undefined
+          ? direClassementPossible(locale, ligne.jours_actifs ?? 0, ligne.periodes_comptees)
+          : null,
         // Le taux de la période. Sur le cumul, la fiche ne le lit que chez un élu à qui
         // des jours sont retirés, dont la vue recalcule la participation sans eux.
         tauxParticipation: ligne.taux_participation_votes_finaux ?? null,
