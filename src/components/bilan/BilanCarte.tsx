@@ -39,7 +39,9 @@ export type FormatCarte = 'story' | 'feed';
 export const HAUTEUR_U: Record<FormatCarte, number> = { story: 177.78, feed: 125 };
 
 // Couleurs de la maquette v5 : teal Lc et vague, or des paliers, couleurs d'éléments
-// (apolitiques) pour les cartes. Fixes, quel que soit le thème : une image partagée n'en a pas.
+// (apolitiques) pour les cartes, sauf la brique de `textes`, choisie par Alex pour ne pas
+// la confondre avec le teal de `force` (LOI-95). Fixes, quel que soit le thème : une image
+// partagée n'en a pas.
 const C = {
   lc: '#00babb',
   trait: '#00787d',
@@ -53,7 +55,7 @@ const C = {
     distinctions: '#85650C',
     chiffres: '#5A4275',
     sujets: '#6D3A5D',
-    textes: '#3D7478',
+    textes: '#944A32',
     fin: '#1C1917',
   },
 };

@@ -1,7 +1,7 @@
 /**
  * /confidentialite : politique de confidentialité, rendue statiquement.
  * Textes dans le namespace `confidentialite` ; le §2 a un bloc par traitement
- * (newsletter, signalements, navigation, élus).
+ * (newsletter, signalements, adhésion, navigation, élus, envoi du bilan annuel).
  */
 import type { Metadata } from "next"
 import { Link } from "@/i18n/navigation"
@@ -45,7 +45,8 @@ const SOUS_TRAITANTS = [
   // et les titres anglais des dossiers (`traduire_titres.py`).
   { cle: 'Anthropic', nom: 'Anthropic', lien: 'https://www.anthropic.com/legal/privacy' },
   // La boîte où arrivent contact@ et admin@loiclair.fr, par la redirection
-  // Cloudflare Email Routing : adhésions, signalements avec email, messages.
+  // Cloudflare Email Routing : adhésions, signalements avec email, messages. Elle sert
+  // aussi à envoyer le bilan annuel aux parlementaires (LOI-95).
   { cle: 'Proton', nom: 'Proton Mail', lien: 'https://proton.me/legal/privacy' },
 ] as const
 
@@ -132,6 +133,13 @@ export default async function ConfidentialitePage({ params }: { params: Promise<
                     les élus en exercice ; ceux de l'Assemblée gardent toute la législature. */}
                 <p className="mt-2">{t('section2ElusDuree')}</p>
               </div>
+              {/* L'email que l'association envoie elle-même aux élus, à distinguer des
+                  liens « Écrire » du site, qui ouvrent la messagerie du visiteur. Le pied
+                  de cet email renvoie ici (LOI-95). */}
+              <div>
+                <p className="font-medium mb-1">{t('section2BilanTitle')}</p>
+                <p>{t.rich('section2BilanBody', { mail: mailLink })}</p>
+              </div>
             </div>
           </section>
 
@@ -139,6 +147,7 @@ export default async function ConfidentialitePage({ params }: { params: Promise<
             <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground mb-3">{t('section3Title')}</h2>
             <p className="text-sm leading-relaxed">{t('section3Body')}</p>
             <p className="text-sm leading-relaxed mt-2">{t('section3Elus')}</p>
+            <p className="text-sm leading-relaxed mt-2">{t('section3Bilan')}</p>
             <p className="text-sm leading-relaxed mt-2">{t('section3Signalement')}</p>
             <p className="text-sm leading-relaxed mt-2">{t('section3Adhesion')}</p>
           </section>
