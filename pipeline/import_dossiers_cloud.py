@@ -4,6 +4,7 @@
 
 
 import json
+import re
 import sys
 import traceback
 from pathlib import Path
@@ -47,6 +48,16 @@ def parse_date_acte(s: str | None):
         return datetime.fromisoformat(s.replace("Z", "+00:00") if "T" in s else s + "T00:00:00")
     except (ValueError, AttributeError):
         return None
+
+
+_TYPE_REDOUBLE = re.compile(r"^(Projet de loi|Proposition de loi|Proposition de résolution) +(?=\1\b)")
+
+
+def sans_type_redouble(titre: str | None) -> str | None:
+    """Titre d'un dossier sans son type répété en tête. L'AN en publie ainsi
+    (« Projet de loi Projet de loi-cadre… », constaté le 2026-12-03 sur
+    DLR5L17N53785 et DLR5L17N50295) ; le reste du titre n'est jamais touché."""
+    return _TYPE_REDOUBLE.sub("", titre) if titre else titre
 
 
 def reconstruire_lien_an(legislature, titre_chemin):
@@ -646,7 +657,7 @@ def importer_dossier(data: dict, file_path: str = "unknown.json", acteur_to_peri
             int(dossier.get("legislature")) if dossier.get("legislature") else None
         )
         titre_dossier = dossier.get("titreDossier") or {}
-        titre = titre_dossier.get("titre")
+        titre = sans_type_redouble(titre_dossier.get("titre"))
         titre_chemin = titre_dossier.get("titreChemin")
         senat_chemin = titre_dossier.get("senatChemin")
         procedure = dossier.get("procedureParlementaire") or {}

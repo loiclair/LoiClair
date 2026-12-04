@@ -56,6 +56,27 @@ export type Correction = {
 
 export const CORRECTIONS: Correction[] = [
   {
+    id: 'titres-dossiers-type-redouble',
+    date: '2026-12-03',
+    status: 'corrige',
+    scope: 'textes',
+    href: '/dossiers-legislatifs/DLR5L17N53785',
+    fr: {
+      title: 'Titres de textes : des mots répétés',
+      before:
+        'Deux textes s’affichaient avec leur type écrit deux fois au début du titre (« Projet de loi Projet de loi… »), tel que la source les publie.',
+      after:
+        'La répétition est retirée à l’import. Les bilans annuels déjà calculés reprennent le titre corrigé à leur prochain calcul.',
+    },
+    en: {
+      title: 'Bill titles: repeated words',
+      before:
+        'Two bills showed their type twice at the start of their French title (“Projet de loi Projet de loi…”), as published by the source.',
+      after:
+        'The repetition is removed at import. Annual reviews already computed pick up the corrected title the next time they are computed.',
+    },
+  },
+  {
     id: 'score-jours-presidence-gouvernement',
     date: '2026-12-03',
     status: 'corrige',
