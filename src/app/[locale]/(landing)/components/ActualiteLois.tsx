@@ -22,8 +22,9 @@ import { CarrouselActualite } from "./CarrouselActualite"
  * « Les lois dans l'actualité », juste sous le hero : jusqu'à dix vrais textes, ceux qui
  * ont franchi le plus d'étapes marquantes ces trente derniers jours
  * (`getLoisDansLActualite`), chacun en carte vers son résumé, dans une rangée défilante
- * (`CarrouselActualite`). Seule section de la landing qui montre du contenu réel
- * (D-373) : les autres sont des maquettes figurées (D-207). Rendue par
+ * (`CarrouselActualite`). Avec « L'élu du jour » (`EluDuJour`, D-387), l'une des deux
+ * sections de la landing qui montrent du contenu réel (D-373) : les autres sont des
+ * maquettes figurées (D-207). Rendue par
  * `(landing)/page.tsx`, côté serveur ; la page est statique et la liste se recalcule
  * chaque nuit avec elle.
  *

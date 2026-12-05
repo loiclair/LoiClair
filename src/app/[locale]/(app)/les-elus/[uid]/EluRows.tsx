@@ -19,7 +19,8 @@ import type { AnciennePresidence } from '@/lib/presidence-groupe';
 import { Link } from '@/i18n/navigation';
 import { allerASection } from '@/components/BarreAncres';
 import type { RoleQuitte } from '@/lib/ancien-elu';
-import { InfoBulle } from '@/components/ContacterMesElusBanner';
+import type { NatureMandat } from '@/lib/mandats-nationaux';
+import { InfoBulle } from '@/components/InfoBulle';
 import { statutBulletColor, translateStatut } from '@/lib/statut';
 import { getDefinition } from '@/lib/definitions';
 import { formatJourNu } from '@/lib/jour-paris';
@@ -48,15 +49,6 @@ export interface Dossier {
   /** Vrai quand `titre` est la traduction de l'IA (sur /en) : la section porte le badge. */
   titreTraduit?: boolean;
 }
-
-/**
- * Le bloc où se range une ligne de la section « Ses mandats » : le siège de
- * parlementaire et les mandats locaux (`mandat`), ce que l'élu exerce dans sa
- * chambre ou au Gouvernement (`fonction`), les organismes dont il est membre
- * (`appartenance` : groupes d'études et d'amitié, assemblées internationales,
- * organismes extérieurs, parti). Fixée par `TYPES_MANDAT` dans `page.tsx`.
- */
-export type NatureMandat = 'mandat' | 'fonction' | 'appartenance';
 
 /**
  * Un bloc de la section « Ses mandats », non vide. Construit une fois par
@@ -287,16 +279,6 @@ export interface AmendementAdopte {
 export interface LienWikipedia {
   url: string;
   repliFrancais: boolean;
-}
-
-/**
- * La date d'ouverture du mandat en cours et son sens : `election` se lit « Élu
- * le », `fonction` « En fonction depuis le ». Choisie dans `page.tsx`
- * (`dateDuMandat`), qui explique quand l'une ou l'autre s'applique.
- */
-export interface DateMandat {
-  date: string;
-  nature: 'election' | 'fonction';
 }
 
 /** Le mandat qu'un ancien élu a quitté (`mandatTermine` dans `page.tsx`) : ce que dit

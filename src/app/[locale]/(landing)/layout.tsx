@@ -2,6 +2,7 @@ import TopNav from "@/components/TopNav"
 import Footer from "@/components/Footer"
 import SignalerProbleme from "@/components/SignalerProbleme"
 import AdhesionDialog from "@/components/AdhesionDialog"
+import TrouverMonDeputeModal from "@/components/TrouverMonDeputeModal"
 import TraductionsRoute from "@/i18n/TraductionsRoute"
 import { messagesRoute } from "@/i18n/messages-client"
 import { getMessages } from "next-intl/server"
@@ -9,7 +10,8 @@ import { getMessages } from "next-intl/server"
 // Mise en page de la seule page d'accueil, qui n'utilise pas AppShell (ni
 // en-tête de page, ni pages sœurs) : elle monte donc elle-même TopNav. La page
 // reçoit en plus du socle les traductions `landing` et `newsletter`, celle-ci pour le
-// formulaire de la section de la lettre (TRADUCTIONS_PAR_ROUTE).
+// formulaire de la section de la lettre (TRADUCTIONS_PAR_ROUTE). Monte aussi la fenêtre
+// « Trouver mes élus », qu'ouvre le bouton sous l'élu du jour.
 export default async function LandingLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params
   return (
@@ -23,6 +25,7 @@ export default async function LandingLayout({ children, params }: { children: Re
       <Footer locale={locale} />
       <SignalerProbleme />
       <AdhesionDialog />
+      <TrouverMonDeputeModal />
     </div>
   )
 }

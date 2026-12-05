@@ -44,18 +44,19 @@ import { PREFECTURES } from '@/lib/prefectures';
 import EluDrawer, { type DrawerCle } from './EluDrawer';
 import BlocElection from './BlocElection';
 import type { ElectionAffichee } from '@/lib/election-affichage';
-import { InfoBulle } from '@/components/ContacterMesElusBanner';
+import { InfoBulle } from '@/components/InfoBulle';
 import ComparerElusModal, { chambreDe } from '@/components/ComparerElusModal';
 import { PeriodeSelector } from '@/components/ui/PeriodeSelector';
 import type { ActeurMeta } from '@/lib/search/acteur-index';
 import {
   AccordGroupeRow, AmendementRow, COULEURS_INFO, FonctionRow, MandatRow, ParoleRow, QuestionRow, RepartitionSorts, StatTaux, TexteRow,
   TransparenceRow, VoteRow,
-  type ActiviteScore, type AffinitesVote, type AmendementAdopte, type AmendementsParSort, type BlocMandats, type DateMandat, type MandatTermine, type Dossier, type DossierGroup, type HatvpDeclaration, type Intervention,
+  type ActiviteScore, type AffinitesVote, type AmendementAdopte, type AmendementsParSort, type BlocMandats, type MandatTermine, type Dossier, type DossierGroup, type HatvpDeclaration, type Intervention,
   type Paroles,
   type LienWikipedia, type MandatAffiche, type MandatLocal, type Question, type TransparenceElement, type VoteNominatif,
   ORDRE_TRANSPARENCE, TITRE_BLOC_MANDATS,
 } from './EluRows';
+import type { DateMandat } from '@/lib/mandats-nationaux';
 
 // Teinte des pastilles de période : le teal de `--primary` (#06B6D4) en clair, écrit en
 // hexadécimal parce que `PeriodeSelector` en dérive son fond de survol (`${color}18`).
@@ -146,7 +147,7 @@ interface Props {
   /** Dernière présidence de groupe close dans la fenêtre de la chambre, nulle chez un
    *  président en fonction (`presidencePassee`). */
   anciennePresidence?: AnciennePresidence | null;
-  /** Date d'ouverture du mandat en cours et son sens (`dateDuMandat` dans `page.tsx`).
+  /** Date d'ouverture du mandat en cours et son sens (`dateDuMandat`, `lib/mandats-nationaux.ts`).
    *  `null` hors mandat parlementaire. */
   dateMandat?: DateMandat | null;
   /** Le mandat quitté, pour un ancien élu (voir `page.tsx`) ; `null` pour un élu en

@@ -17,7 +17,7 @@ import { Loader2, Pencil, X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import PhotoEluVignette from '@/components/PhotoEluVignette';
-import { InfoBulle } from '@/components/ContacterMesElusBanner';
+import { InfoBulle } from '@/components/InfoBulle';
 import { ACTIVITE_FUNCTIONS, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 import { filterActeurs, loadActeurIndex, type ActeurIndex, type ActeurMeta } from '@/lib/search/acteur-index';
 import type { ComparerElusResponse, EluCompare } from '@/app/api/comparer-elus/route';

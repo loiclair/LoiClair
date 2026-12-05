@@ -1001,3 +1001,74 @@
   .nl-grille > .carte-nl { grid-column: 2; grid-row: 1; align-self: start; padding: 34px 32px; }
   .nl-contenu { grid-column: 1; grid-row: 1; margin-top: 0; }
 }
+
+/* « L'élu du jour » (`EluDuJour.tsx`) : boutons qui se soulèvent, lignes d'activité qui
+   s'éclairent, logo du groupe. Le survol ne vaut qu'avec un vrai pointeur : au doigt, il resterait
+   collé après le tap, qui n'a que l'enfoncement. */
+.elu-jour-bouton { transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease; }
+.elu-jour-bouton svg { transition: transform 180ms ease, color 180ms ease; }
+.elu-jour-bouton:active { transform: scale(0.97); }
+.elu-jour-fait { transition: background-color 180ms ease; }
+.elu-jour-fait + .elu-jour-fait { border-top: 1px solid var(--border); }
+.elu-jour-fait:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.elu-jour-fait:active { background-color: var(--muted); }
+.elu-jour-pastille { color: var(--primary); background-color: color-mix(in srgb, var(--primary) 14%, transparent); transition: background-color 180ms ease, color 180ms ease; }
+.elu-jour-fleche { transition: transform 180ms ease; }
+/* Identité : un libellé et sa valeur par ligne. Sur téléphone, pour raccourcir la carte, les
+   valeurs se suivent, séparées d'un point médian, leur libellé gardé pour les seuls
+   lecteurs d'écran ; la date du mandat garde le sien, sur sa ligne. */
+.elu-jour-identite { display: grid; grid-template-columns: fit-content(max(6.5rem, 32%)) minmax(0, 1fr); gap: 6px 14px; }
+.elu-jour-ligne { display: contents; }
+@media (max-width: 639px) {
+  .elu-jour-identite { display: flex; flex-wrap: wrap; gap: 3px 0; }
+  .elu-jour-ligne { display: block; min-width: 0; }
+  .elu-jour-ligne dd { display: inline; }
+  .elu-jour-ligne:not(.elu-jour-ligne-entiere) dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .elu-jour-ligne:not(.elu-jour-ligne-entiere):has(+ .elu-jour-ligne:not(.elu-jour-ligne-entiere)) dd::after { content: "·"; margin: 0 7px; color: var(--muted-foreground); }
+  .elu-jour-ligne-entiere { display: flex; flex-wrap: wrap; flex-basis: 100%; column-gap: 6px; }
+}
+/* Logo du groupe : plus petit sur téléphone et entre 1024 et 1279 px, où la colonne de
+   l'identité est étroite et le nom passerait à la ligne. */
+.elu-jour-logo img { width: auto; height: 56px; max-width: 144px; }
+@media (min-width: 640px) { .elu-jour-logo img { height: 76px; max-width: 200px; } }
+@media (min-width: 1024px) { .elu-jour-logo img { height: 56px; max-width: 112px; } }
+@media (min-width: 1280px) { .elu-jour-logo img { height: 80px; max-width: 190px; } }
+/* À partir de 1280 px, le portrait prend sa propre colonne, à gauche, avec le logo
+   dessous ; en dessous, il reste en vignette à côté du nom. */
+.elu-jour-portrait-grand { display: none; }
+@media (min-width: 1280px) {
+  .elu-jour-portrait-grand { display: flex; }
+  .elu-jour-portrait-petit, .elu-jour-logo-nom { display: none; }
+  /* Colonne étroite : des boutons plus serrés pour tenir côte à côte. */
+  .elu-jour-carte .elu-jour-bouton { padding-inline: 14px; }
+  .elu-jour-carte { grid-template-columns: auto minmax(0, 1fr); }
+  .elu-jour-carte-faits { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.28fr); }
+}
+/* Sur téléphone, le titre a besoin de la largeur : icône plus petite en haut de ligne,
+   pas de flèche (toute la ligne se touche) et une ligne de titre en plus. */
+.elu-jour-pastille { width: 30px; height: 30px; border-radius: 10px; align-self: flex-start; }
+.elu-jour-titre { -webkit-line-clamp: 3; }
+.elu-jour-fleche { display: none; }
+@media (min-width: 640px) {
+  .elu-jour-pastille { width: 38px; height: 38px; border-radius: 12px; align-self: center; }
+  .elu-jour-fleche { display: block; }
+}
+@media (min-width: 1024px) {
+  .elu-jour-titre { -webkit-line-clamp: 2; }
+}
+
+@media (hover: hover) {
+  .elu-jour-bouton:hover { transform: translateY(-2px); box-shadow: 0 8px 18px color-mix(in srgb, var(--primary) 32%, transparent); }
+  .elu-jour-bouton:active { transform: translateY(0) scale(0.97); }
+  .elu-jour-bouton-plein:hover svg { transform: translateX(4px); }
+  .elu-jour-bouton-contour:hover { border-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 12%, var(--card)); }
+  .elu-jour-bouton-contour:hover svg { transform: rotate(-10deg) scale(1.2); color: var(--primary); }
+  .elu-jour-fait:hover { background-color: color-mix(in srgb, var(--primary) 7%, transparent); }
+  .elu-jour-fait:hover .elu-jour-pastille { color: var(--primary-foreground); background-color: var(--primary); }
+  .elu-jour-fait:hover .elu-jour-fleche { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elu-jour-bouton, .elu-jour-bouton svg, .elu-jour-fait, .elu-jour-pastille, .elu-jour-fleche { transition: none; }
+  .elu-jour-bouton:hover, .elu-jour-bouton:hover svg, .elu-jour-fait:hover .elu-jour-fleche { transform: none; }
+}

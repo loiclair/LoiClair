@@ -22,7 +22,8 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { useTranslations } from 'next-intl';
 import { Pencil, Trash2 } from 'lucide-react';
 import { allerASection } from '@/components/BarreAncres';
-import { HintIconButton, InfoBulle } from '@/components/ContacterMesElusBanner';
+import { HintIconButton } from '@/components/ContacterMesElusBanner';
+import { InfoBulle } from '@/components/InfoBulle';
 import { ouvrirChoixProfils } from '@/components/ChoixProfils';
 import {
   BoutonLien, LigneChangement, STYLE_PETIT, TiroirChangement, changementDuFragment, elementDepuisAncre, lignesDe, useSourceDe, useSurvol, type Changement,

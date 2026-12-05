@@ -320,7 +320,7 @@ function SectionAuteur({ auteur, chargement, courriel }: {
 const TAILLE_PHOTO_MES_ELUS = 32;
 
 /** Une photo de « Mes élus », dont la bulle donne le nom. Le tooltip Radix ignore le
- *  toucher : comme `InfoBulle` du bandeau, il est piloté ici, le survol l'ouvre à la
+ *  toucher : comme `InfoBulle`, il est piloté ici, le survol l'ouvre à la
  *  souris et un tap le bascule au doigt. Les `preventDefault` sautent les gestionnaires
  *  internes de Radix, qui sinon refermeraient la bulle au même tap. */
 function PhotoMonElu({ elu }: { elu: EluRef }) {

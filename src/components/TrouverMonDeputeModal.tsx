@@ -2,10 +2,10 @@
 
 // Modal « Trouver mes élus » : retrouve le député et les sénateurs d'un code
 // postal ou d'un pays (Français de l'étranger), puis les enregistre comme
-// « mes élus ». Monté une fois par le layout `(app)`, donc sur toutes les pages sauf
-// l'accueil, il s'ouvre par l'événement `open-trouver-mon-depute-modal`, que déclenche
+// « mes élus ». Monté une fois par le layout `(app)` et par celui de l'accueil, il
+// s'ouvre par l'événement `open-trouver-mon-depute-modal`, que déclenche
 // `openTrouverMonDeputeModal()` (recherche d'élus, bandeau « Contacter mes élus »,
-// « Identifier mes élus » du tiroir de « Ce qui me concerne »).
+// « Identifier mes élus » du tiroir de « Ce qui me concerne », bouton sous l'élu du jour).
 // La recherche se fait dans le navigateur (`src/lib/trouver-elus.ts`) : le code postal
 // et le pays tapés ne partent jamais vers LoiClair.
 

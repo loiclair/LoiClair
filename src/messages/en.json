@@ -621,6 +621,24 @@
       "surTitre": "The Monday letter",
       "titre": "The week in Parliament, in your inbox every Monday",
       "texte": "The essentials of the parliamentary week by email: clear, free and non-partisan."
+    },
+    "eluDuJour": {
+      "titre": "Representative of the day",
+      "sousTitre": "A sitting member of the Assembly or the Senate, drawn at random every day.",
+      "departement": "Department",
+      "metier": "Occupation",
+      "voirFiche": "See profile",
+      "dernierVote": "Latest vote",
+      "resultat": "{sort, select, adopte {Result: adopted} other {Result: rejected}}",
+      "dernierePrise": "Latest speech",
+      "dernierTexte": "{role, select, rapporteur {Latest bill handled as rapporteur} other {Latest bill tabled}}",
+      "participation": "Participation in final votes",
+      "amendements": "Amendments adopted",
+      "amendementsCompte": "{adoptes} of {deposes} tabled",
+      "moyenneAssemblee": "Assembly average: {valeur}",
+      "moyenneSenat": "Senate average: {valeur}",
+      "etLeVotre": "And yours?",
+      "trouverMonDepute": "Find my MP"
     }
   },
   "dossiers": {

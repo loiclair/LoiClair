@@ -14,7 +14,8 @@ import { LOGOS } from '@/lib/logos-groupes';
 /**
  * Logo d'un groupe politique, servi depuis `public/images/groupes/{uid}.{ext}`,
  * l'extension lue dans `LOGOS`. Rien ne s'affiche pour un groupe sans logo.
- * Appelé par la liste des élus, la fiche élu et le résultat du quiz d'affinité.
+ * Appelé par la liste des élus, la fiche élu, le résultat du quiz d'affinité et
+ * l'élu du jour de l'accueil.
  */
 export function GroupLogoImage({ groupeUid, imgStyle }: { groupeUid: string; imgStyle?: React.CSSProperties }) {
   const ext = LOGOS[groupeUid];

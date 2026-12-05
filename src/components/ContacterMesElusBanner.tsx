@@ -10,17 +10,17 @@
 // rapporteurs, avec la même photo et la même bulle. Un auteur qui est aussi un des élus
 // du lecteur apparaît des deux côtés : chaque groupe dit un rôle différent.
 
-import { Fragment, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Info, Landmark, Mail, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Landmark, Mail, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { useMesElus, type EluRef, type PeriodeMandat } from '@/hooks/useMesElus';
 import { useCompleterSenateurs } from '@/hooks/useCompleterSenateurs';
 import { appellation, buildMailto, genre, type Locale } from '@/lib/mailto';
 import { FORMULAIRE_PREMIER_MINISTRE, FORMULAIRE_PRESIDENT, courrielMesElus, elusEnregistres, getSocials, type SocialLink } from '@/lib/contact-elus';
 import { ACTIVE_BASE, ACTIVE_HOVER, BASE_PILL_STYLE } from '@/lib/pastille-or';
+import { InfoBulle } from '@/components/InfoBulle';
 import { openTrouverMonDeputeModal } from '@/components/TrouverMonDeputeModal';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { photoElu } from '@/lib/photo-elu';
 import { STYLE_ANCIEN } from '@/lib/ancien-elu';
@@ -398,83 +398,6 @@ export function HintIconButton({
       {icon}
       <span className="hidden sm:inline">{label}</span>
     </button>
-  );
-}
-
-/** Icône « i » posée après le titre de la bande, dont la bulle porte les mentions de
- *  confidentialité (`texte`). Appelée par les deux états de la bande, avec le même texte,
- *  et par la section « Ce qui change pour vous » de la fiche dossier (`PourVousSection`).
- *  Le tooltip Radix ignore le toucher : sur iPhone, un tap ne l'ouvrirait jamais. Il est donc
- *  piloté ici : le survol l'ouvre à la souris, un tap le bascule au doigt. Les `preventDefault`
- *  court-circuitent les gestionnaires internes de Radix (`composeEventHandlers` les saute), qui
- *  sinon refermeraient la bulle au même tap : appui, sortie du doigt et clic la ferment tous.
- *  `couleurs` sert hors du bandeau sombre (cartes Activité et « Ses votes » de la fiche élu) :
- *  sans elle, l'icône garde les couleurs du bandeau, pâles sur fond clair. */
-export function InfoBulle({ ariaLabel, texte, couleurs = { repos: 'var(--bandeau-texte-pale)', actif: 'var(--bandeau-texte)' } }: {
-  ariaLabel: string;
-  texte: string;
-  couleurs?: { repos: string; actif: string };
-}) {
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  // Type du dernier appui sur l'icône, vidé au clic qui le suit. Sert aussi à reconnaître le
-  // focus provoqué par cet appui, que Radix traiterait comme un focus clavier et ouvrirait.
-  const pointerRef = useRef<string | null>(null);
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger asChild>
-        <button
-          ref={triggerRef}
-          type="button"
-          aria-label={ariaLabel}
-          onPointerDown={(e) => {
-            pointerRef.current = e.pointerType;
-            e.preventDefault();
-          }}
-          onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
-          onPointerLeave={(e) => {
-            setHovered(false);
-            if (e.pointerType === 'touch') e.preventDefault();
-          }}
-          onFocus={(e) => {
-            if (pointerRef.current) e.preventDefault();
-          }}
-          onClick={(e) => {
-            e.preventDefault();
-            // À la souris, le survol a déjà ouvert la bulle : un clic ne doit pas la refermer.
-            if (pointerRef.current === 'mouse') setOpen(true);
-            else setOpen((o) => !o);
-            pointerRef.current = null;
-          }}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            // Zone de tap élargie sans décaler le titre : le padding est repris par la marge.
-            padding: '4px',
-            margin: '-4px',
-            color: hovered || open ? couleurs.actif : couleurs.repos,
-            background: 'transparent',
-            border: 'none',
-            cursor: 'help',
-            transition: 'color 0.15s ease',
-          }}
-        >
-          <Info size={12} />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent
-        side="top"
-        // Le tap sur l'icône est « hors de la bulle » pour Radix, qui la fermerait avant que
-        // le clic ne la bascule, et elle se rouvrirait aussitôt.
-        onPointerDownOutside={(e) => {
-          if (triggerRef.current?.contains(e.target as Node)) e.preventDefault();
-        }}
-      >
-        {texte}
-      </TooltipContent>
-    </Tooltip>
   );
 }
 

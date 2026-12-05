@@ -626,6 +626,24 @@
       "surTitre": "La lettre du lundi",
       "titre": "La semaine au Parlement, dans votre boîte chaque lundi",
       "texte": "L'essentiel de la semaine parlementaire par e-mail : clair, gratuit et non partisan."
+    },
+    "eluDuJour": {
+      "titre": "L'élu du jour",
+      "sousTitre": "Un député ou un sénateur en mandat, tiré au sort chaque jour.",
+      "departement": "Département",
+      "metier": "Métier",
+      "voirFiche": "Voir sa fiche",
+      "dernierVote": "Dernier vote",
+      "resultat": "{sort, select, adopte {Résultat : adopté} other {Résultat : rejeté}}",
+      "dernierePrise": "Dernière prise de parole",
+      "dernierTexte": "{role, select, rapporteur {Dernier texte rapporté} other {Dernier texte déposé}}",
+      "participation": "Participation aux votes finaux",
+      "amendements": "Amendements adoptés",
+      "amendementsCompte": "{adoptes} sur {deposes} déposés",
+      "moyenneAssemblee": "Moyenne de l'Assemblée : {valeur}",
+      "moyenneSenat": "Moyenne du Sénat : {valeur}",
+      "etLeVotre": "Et le vôtre ?",
+      "trouverMonDepute": "Trouver mon député"
     }
   },
   "dossiers": {
