@@ -7,8 +7,8 @@ lxml==6.2.1
 # Modèles IA : Mammouth par son API compatible OpenAI (import_cc_decisions.py),
 # Anthropic pour les fiches courtes (generate_search_summaries.py), le classement
 # « Ce qui me concerne » (classer_articles.py) et les titres anglais (traduire_titres.py)
-openai==3.60.0
-anthropic==2.14.0
+openai==3.65.0
+anthropic==2.17.0
 
 # Lecture des textes sources de generate_search_summaries.py
 beautifulsoup4==4.15.0
