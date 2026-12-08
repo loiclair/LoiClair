@@ -223,6 +223,9 @@ export default function BilanLecteur({ cartes, libelles, nomFichier, shareUrl: s
     const dx = e.clientX - debut.x;
     const dy = e.clientY - debut.y;
     if (Math.abs(dx) > SEUIL_GLISSE_PX && Math.abs(dx) > Math.abs(dy)) {
+      // Vers l'avant sur la carte de fin, il n'y a rien après : `aller` resterait sur la
+      // dernière carte mais quitterait la fin, et « Revoir » disparaîtrait 7 s.
+      if (phaseVue === 'fin' && dx < 0) return;
       setBoutons(false);
       aller(index + (dx < 0 ? 1 : -1));
     } else if (Date.now() - debut.t < APPUI_LONG_MS) {
@@ -326,7 +329,12 @@ export default function BilanLecteur({ cartes, libelles, nomFichier, shareUrl: s
         .bilan-mobile { position: fixed; inset: 0; z-index: 1000; background: #000; display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-user-select: none; user-select: none; }
         .bilan-mobile .bilan-centre { width: min(100vw, calc(100dvh * 9 / 16)); }
         .bilan-commandes { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(0,0,0,0.5), transparent 14%, transparent 82%, rgba(0,0,0,0.6)); opacity: 0; pointer-events: none; transition: opacity .2s; }
-        .bilan-commandes.visibles { opacity: 1; pointer-events: auto; }
+        /* Visible, le calque reste transparent aux touchers : seuls ses boutons les
+           prennent. Il couvre toute la carte, et le bouton « Voir sur LoiClair » de la
+           carte de fin, où le calque reste affiché, ne s'ouvrait pas. Les bandes .haut et
+           .bas s'étirent sur toute la largeur : elles laissent passer le reste. */
+        .bilan-commandes.visibles { opacity: 1; }
+        .bilan-commandes.visibles button { pointer-events: auto; }
         .bilan-commandes .haut { display: flex; align-items: center; gap: 12px; }
         .bilan-commandes .haut .bilan-aide { flex: 1; text-align: left; font-size: 0.6875rem; line-height: 1.35; }
         .bilan-actions-mobile { display: flex; gap: 8px; }
@@ -387,9 +395,10 @@ export default function BilanLecteur({ cartes, libelles, nomFichier, shareUrl: s
           {progres}
           {carte}
         </div>
-        {/* Les boutons vivent dans les bandes noires au-dessus et au-dessous de la carte,
-            sans la recouvrir ; sur un écran sans bande, le dégradé les garde lisibles. */}
-        <div className={`bilan-commandes${boutons || phaseVue === 'fin' ? ' visibles' : ''}`} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => { if (e.target === e.currentTarget) { e.stopPropagation(); setBoutons(false); } else e.stopPropagation(); }}>
+        {/* Les boutons vivent dans les bandes noires au-dessus et au-dessous de la carte ;
+            sur un écran sans bande, le dégradé les garde lisibles. Le calque, lui, couvre
+            toute la carte : seuls ses boutons prennent les touchers. */}
+        <div className={`bilan-commandes${boutons || phaseVue === 'fin' ? ' visibles' : ''}`} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
             <div className="haut">
               <button type="button" className="bilan-rond" onClick={retour}>
                 <ArrowLeft size={18} aria-hidden />
