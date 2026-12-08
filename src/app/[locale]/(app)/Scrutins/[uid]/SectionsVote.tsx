@@ -29,7 +29,7 @@ export function IconeSection({ de: I }: { de: LucideIcon }) {
 }
 
 export default function SectionsVote({
-  scrutin, chambreKey, statut, statutLabel, votes, status, sens, cleStockage, compact = false, lienPage = false, apres,
+  scrutin, chambreKey, statut, statutLabel, votes, status, sens, cleStockage, compact = false, lienPage = false, lienTexte = null, apres,
 }: {
   scrutin: ScrutinData;
   chambreKey: string | null;
@@ -46,6 +46,10 @@ export default function SectionsVote({
   compact?: boolean;
   /** Dans le tiroir : le lien vers la page du vote, sous la carte des groupes. */
   lienPage?: boolean;
+  /** Sur la page du vote ou d'un amendement : la fiche du texte, en lien juste après le
+   *  statut dans la carte du résultat. Les tiroirs n'en passent pas : celui de la fiche
+   *  du texte s'ouvre sur elle. */
+  lienTexte?: string | null;
   /** Sections propres à l'appelant, posées après les autres (les autres votes du texte). */
   apres?: ReactNode;
 }) {
@@ -74,7 +78,7 @@ export default function SectionsVote({
           )}
           <div className="flex flex-col" style={{ gap: compact ? '16px' : '20px' }}>
             {avecHemicycle && <div aria-hidden className={compact ? '' : 'lg:hidden'} style={{ height: '1px', backgroundColor: 'var(--border)' }} />}
-            <CarteChiffres scrutin={scrutin} chambreKey={chambreKey} statut={statut} statutLabel={statutLabel} sens={sens} compact={compact} />
+            <CarteChiffres scrutin={scrutin} chambreKey={chambreKey} statut={statut} statutLabel={statutLabel} sens={sens} compact={compact} lienTexte={lienTexte} />
           </div>
         </div>
       </SectionRepliable>

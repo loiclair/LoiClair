@@ -1801,7 +1801,8 @@
       "SNNLEC": "Sénat, nouvelle lecture",
       "ANLDEF": "Assemblée, lecture définitive",
       "CC": "Conseil constitutionnel"
-    }
+    },
+    "pageMetaTexte": "Texte"
   },
   "steps": {
     "AN1": "Assemblée nationale — 1ʳᵉ lecture",

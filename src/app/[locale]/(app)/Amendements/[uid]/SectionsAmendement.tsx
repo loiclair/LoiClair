@@ -95,7 +95,7 @@ function AutresAmendements({ uid, premiers, total }: { uid: string; premiers: Au
   );
 }
 
-export default function SectionsAmendement({ detail, status, cleStockage, compact = false, lienPage = false, auteurContenu, apresAuteur }: {
+export default function SectionsAmendement({ detail, status, cleStockage, compact = false, lienPage = false, lienTexte = null, auteurContenu, apresAuteur }: {
   /** `null` tant que le tiroir charge ; la page l'a toujours. */
   detail: DetailAmendement | null;
   status: 'idle' | 'loading' | 'error';
@@ -103,6 +103,9 @@ export default function SectionsAmendement({ detail, status, cleStockage, compac
   compact?: boolean;
   /** Dans les tiroirs : les boutons vers la page et vers la source officielle, en bas. */
   lienPage?: boolean;
+  /** Sur la page de l'amendement : la fiche du texte amendé, en lien juste après le statut
+   *  dans la carte du résultat du vote (`SectionsVote`). Les tiroirs n'en passent pas. */
+  lienTexte?: string | null;
   /** Remplace le contenu de « Qui l'a déposé » : les tiroirs y ajoutent « Écrire ». */
   auteurContenu?: ReactNode;
   /** Juste sous « Qui l'a déposé » : « Mes élus » dans les tiroirs, les deux façons d'écrire côte à côte. */
@@ -234,6 +237,7 @@ export default function SectionsAmendement({ detail, status, cleStockage, compac
           sens={t(detail.portee)}
           cleStockage={cleStockage}
           compact={compact}
+          lienTexte={lienTexte}
         />
       ) : (
         <>

@@ -4,8 +4,8 @@
 // - `BadgeStatut`, le statut en pastille, dans l'en-tête de la page et du tiroir, et en
 //   tête de la carte des chiffres ;
 // - `CarteChiffres`, montée par `SectionsVote` dans la section « Le résultat » (page et
-//   tiroir) : le statut et ce que le vote décidait, les votants, les suffrages exprimés et
-//   la majorité requise en colonne, puis pour, contre, abstentions et « n'ont pas pris part
+//   tiroir) : le statut, suivi sur une page du lien vers le texte, et ce que le vote
+//   décidait, les votants, les suffrages exprimés et la majorité requise en colonne, puis pour, contre, abstentions et « n'ont pas pris part
 //   au vote » (le libellé du Sénat) en grand, et pour finir la participation et la barre.
 //
 // Les segments, la participation et le repère de majorité viennent d'`affichageScrutin`,
@@ -16,6 +16,7 @@
 
 import { Fragment } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { BoutonContour } from '@/components/LiensSource';
 import { affichageScrutin } from '@/lib/scrutin-affichage';
 import { getStatusBadgeClass } from '@/lib/status-mapping';
 import { LEGAL_AN, LEGAL_SN } from '@/lib/parliament-constants';
@@ -68,7 +69,7 @@ function Grand({ valeur, libelle, couleur, compact, precision }: { valeur: strin
  *  Sur une motion de censure, seules les voix favorables sont recensées : la colonne dit
  *  les voix pour la motion et celles qu'il fallait, et il n'y a ni suffrages exprimés ni
  *  autre nombre à montrer sous le séparateur. */
-export function CarteChiffres({ scrutin, chambreKey, statut, statutLabel, sens, compact = false }: {
+export function CarteChiffres({ scrutin, chambreKey, statut, statutLabel, sens, compact = false, lienTexte = null }: {
   scrutin: ScrutinData;
   chambreKey: string | null;
   statut: string | null;
@@ -77,6 +78,8 @@ export function CarteChiffres({ scrutin, chambreKey, statut, statutLabel, sens, 
   sens: string | null;
   /** Dans le tiroir, plus étroit : nombres et libellés plus petits. */
   compact?: boolean;
+  /** La fiche du texte voté, en lien juste après le statut, ou `null` (tiroir, vote sans texte). */
+  lienTexte?: string | null;
 }) {
   const t = useTranslations('scrutinVotes');
   const locale = useLocale();
@@ -101,7 +104,12 @@ export function CarteChiffres({ scrutin, chambreKey, statut, statutLabel, sens, 
   return (
     <div className="flex flex-col" style={{ gap: '18px' }}>
       <div className="flex flex-col" style={{ gap: '8px' }}>
-        <div><BadgeStatut statut={statut} statutLabel={statutLabel} /></div>
+        {/* Le statut, et juste après lui le texte sur lequel il porte : le lecteur qui
+            voit « Adopté » doit pouvoir ouvrir ce qui a été adopté (LOI-123). */}
+        <div className="flex flex-wrap items-center" style={{ gap: '8px' }}>
+          <BadgeStatut statut={statut} statutLabel={statutLabel} />
+          {lienTexte && <BoutonContour href={lienTexte} petit>{t('pageVoirTexteBadge')}</BoutonContour>}
+        </div>
         {sens && <p className="m-0" style={{ fontSize: compact ? '13px' : '14px', lineHeight: 1.5 }}>{sens}</p>}
       </div>
       {/* Deux colonnes : les nombres, calés à droite pour que les chiffres s'alignent,

@@ -123,7 +123,7 @@ export default async function AmendementPage({ params }: { params: Promise<{ loc
       />
       <div className="container mx-auto max-w-[90rem]" style={{ paddingTop: '1.5rem', paddingBottom: '2.5rem' }}>
         <div>
-          <SectionsAmendement detail={detail} status="idle" cleStockage={CLE_PLI} />
+          <SectionsAmendement detail={detail} status="idle" cleStockage={CLE_PLI} lienTexte={dossierHref} />
         </div>
       </div>
     </>

@@ -1796,7 +1796,8 @@
       "SNNLEC": "Senate, new reading",
       "ANLDEF": "Assembly, final reading",
       "CC": "Constitutional Council"
-    }
+    },
+    "pageMetaTexte": "Bill"
   },
   "steps": {
     "AN1": "National Assembly — 1st reading",

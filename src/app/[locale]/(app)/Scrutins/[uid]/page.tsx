@@ -11,7 +11,7 @@
 
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CalendarDays, Route, type LucideIcon } from 'lucide-react';
+import { CalendarDays, FileText, Route, type LucideIcon } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { sql } from '@/lib/db';
 import { cheminDebats, contexteDuVote, dateDuVote, friseDuVote, lireActe, lireParcours, lireScrutin, nomEtape, type ActeLigne, type ScrutinLigne } from '@/lib/vote-page';
@@ -203,8 +203,13 @@ export default async function ScrutinPage({ params }: { params: Promise<{ locale
     : [null, [], null, [] as AutreVote[]];
   const frise = friseDuVote(parcours, milestone);
 
-  // Une seule ligne de méta, toujours visible : sur téléphone, le hero replie les
-  // suivantes derrière « Plus de détails ». Elle finit par le lien vers le texte voté.
+  // Le lien vers la fiche du texte voté, dans le bandeau et dans la carte du résultat.
+  // Un vote sans dossier (déclaration du Gouvernement) n'a pas de texte.
+  const lienTexte = dossier?.dossier_uid ? `/dossiers-legislatifs/${dossier.dossier_uid}/resume-ia` : null;
+
+  // La ligne du vote, puis, s'il y a un texte, une ligne à lui seul : en pastille parmi
+  // la date et les sources, « Voir le texte » passait inaperçu (LOI-123). Les deux
+  // restent visibles sur téléphone, où le hero replie les autres lignes.
   const meta: PageHeroMetaRow[] = [{
     icon: <CalendarDays className="h-3 w-3" />,
     label: t('pageMetaLabel'),
@@ -216,16 +221,18 @@ export default async function ScrutinPage({ params }: { params: Promise<{ locale
       // Gouvernement), la chambre : le bandeau dit toujours où le vote a eu lieu.
       ...[frise ? null : etape ?? voteChambre, date]
         .filter((x): x is string => !!x).map((x) => ({ children: x })),
-      ...(dossier?.dossier_uid
-        ? [{ children: t('pageVoirTexteBadge'), href: `/dossiers-legislatifs/${dossier.dossier_uid}/resume-ia`, internal: true }]
-        : []),
       ...(debats ? [{ children: t('pageLireDebats'), href: debats, internal: true }] : []),
       // La page officielle du scrutin, ouverte dans un nouvel onglet (pastille externe).
       ...(urlScrutinOfficiel(uid)
         ? [{ children: chambreKey === 'SEN' ? t('sourceSenat') : t('sourceAN'), href: urlScrutinOfficiel(uid) }]
         : []),
     ],
-  }];
+  }, ...(lienTexte ? [{
+    icon: <FileText className="h-3 w-3" />,
+    label: t('pageMetaTexte'),
+    pills: [{ children: t('pageVoirTexteBadge'), href: lienTexte, internal: true }],
+    ligneSeparee: true,
+  }] : [])];
 
   // La liste nominative sous la forme de `scrutins.votes_nominatifs`, pour le bandeau
   // des élus, qui y cherche la position de chacun.
@@ -243,7 +250,7 @@ export default async function ScrutinPage({ params }: { params: Promise<{ locale
         // Un vote sans dossier (déclaration du Gouvernement) saute le maillon du milieu.
         breadcrumb={[
           { label: tResume('allTexts'), href: '/dossiers-legislatifs' },
-          ...(dossier?.dossier_uid ? [{ label: tResume('dossierLabel'), href: `/dossiers-legislatifs/${dossier.dossier_uid}/resume-ia` }] : []),
+          ...(lienTexte ? [{ label: tResume('dossierLabel'), href: lienTexte }] : []),
           { label: t('pageBreadcrumb') },
         ]}
         title={titrePage}
@@ -319,6 +326,7 @@ export default async function ScrutinPage({ params }: { params: Promise<{ locale
             status="idle"
             sens={sens ? t(sens) : null}
             cleStockage={CLE_PLI}
+            lienTexte={lienTexte}
             // Toujours présente, comme les sections de la fiche du texte : vide, une phrase le
             // dit (la presse fait de même), sans carte. Un vote sans dossier n'a pas de texte.
             apres={(

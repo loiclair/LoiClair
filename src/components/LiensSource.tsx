@@ -1,6 +1,7 @@
-// Les liens vers une source officielle, communs aux tiroirs et à la page d'un amendement.
-// Dans leur propre fichier pour rester légers : le tiroir d'un article les monte sans
-// charger l'hémicycle ni les tableaux de vote.
+// Les liens vers une source officielle, communs aux tiroirs et à la page d'un amendement,
+// et le bouton à contour qu'ils partagent avec « Voir le texte » de la carte du résultat
+// d'un vote. Dans leur propre fichier pour rester légers : le tiroir d'un article les
+// monte sans charger l'hémicycle ni les tableaux de vote.
 
 import { ChevronRight, ExternalLink, Landmark } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
@@ -22,6 +23,39 @@ export function BadgeSource({ href, children }: { href: string; children: string
       {children}
       <ExternalLink aria-hidden size={11} strokeWidth={1.75} style={{ flex: 'none' }} />
     </a>
+  );
+}
+
+/** Bouton à contour de la couleur primaire. Sortant (`sortant`) : nouvel onglet et
+ *  flèche de lien externe, comme la source officielle en bas d'un tiroir. Sinon une page
+ *  du site, sans prefetch comme tous les liens vers une fiche, et un chevron. `petit` : à
+ *  la taille d'un badge de statut, pour se poser sur sa ligne (carte du résultat d'un vote). */
+export function BoutonContour({ href, children, sortant = false, petit = false }: {
+  href: string;
+  children: string;
+  sortant?: boolean;
+  petit?: boolean;
+}) {
+  const className = `inline-flex items-center ${petit ? 'gap-1' : 'gap-1.5'} rounded-full border transition-colors hover:bg-muted`;
+  const style = {
+    fontSize: petit ? '12px' : '13px', fontWeight: 600, padding: petit ? '3px 10px' : '6px 14px',
+    ...(petit ? { lineHeight: 1.35 } : {}),
+    borderColor: 'var(--primary)', color: 'var(--primary)', textDecoration: 'none',
+  };
+  const icone = { width: '13px', height: '13px' };
+  if (sortant) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className} style={style}>
+        {children}
+        <ExternalLink aria-hidden style={icone} />
+      </a>
+    );
+  }
+  return (
+    <Link href={href} prefetch={false} className={className} style={style}>
+      {children}
+      <ChevronRight aria-hidden style={icone} />
+    </Link>
   );
 }
 
@@ -47,18 +81,7 @@ export function BoutonsPageSource({ page, source }: {
           <ChevronRight style={{ width: '14px', height: '14px' }} />
         </Link>
       )}
-      {source && (
-        <a
-          href={source.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border transition-colors hover:bg-muted"
-          style={{ fontSize: '13px', fontWeight: 600, padding: '6px 14px', borderColor: 'var(--primary)', color: 'var(--primary)', textDecoration: 'none' }}
-        >
-          {source.libelle}
-          <ExternalLink style={{ width: '13px', height: '13px' }} />
-        </a>
-      )}
+      {source && <BoutonContour href={source.href} sortant>{source.libelle}</BoutonContour>}
     </div>
   );
 }

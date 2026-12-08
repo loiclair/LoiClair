@@ -42,8 +42,12 @@ export interface PageHeroMetaRow {
   pills: PageHeroPill[]
   trailing?: ReactNode
   /** Pastilles posées après `trailing`, sur la même ligne : la suite d'un dossier
-   *  repris ailleurs, à côté de son statut (seule ligne visible sur mobile). */
+   *  repris ailleurs, à côté de son statut (première ligne, toujours visible sur mobile). */
   pillsApres?: PageHeroPill[]
+  /** Ligne à elle seule : toute la largeur sur desktop, où les lignes se suivent
+   *  sinon sur une même rangée, et jamais repliée sur mobile, où elle suit la
+   *  première ligne. La page d'un vote y met « Voir le texte ». */
+  ligneSeparee?: boolean
 }
 
 export interface PageHeroBreadcrumb {
@@ -199,9 +203,9 @@ function HeroPill({ children, href, tooltip, internal }: PageHeroPill) {
   return content
 }
 
-function HeroMetaRow({ icon, label, pills, trailing, pillsApres }: PageHeroMetaRow) {
+function HeroMetaRow({ icon, label, pills, trailing, pillsApres, ligneSeparee }: PageHeroMetaRow) {
   return (
-    <div className="flex flex-wrap items-center gap-1" style={{ color: TEXTE_DOUX }}>
+    <div className="flex flex-wrap items-center gap-1" style={{ color: TEXTE_DOUX, flexBasis: ligneSeparee ? "100%" : undefined }}>
       <span
         className="flex items-center gap-1 font-medium"
         style={{ fontSize: "0.6875rem", marginRight: "2px" }}
@@ -263,6 +267,17 @@ function AvatarWrapper({ avatar, hasAside, children }: { avatar?: ReactNode; has
 export default function PageHero({ breadcrumb = [], title, accent, chapitre, lede, format = "page", subtitle, meta, metaMaxWidth, aside, avatar, footer, shareUrl, element, parcours }: PageHeroProps) {
   const t = useTranslations("common")
   const [metaExpanded, setMetaExpanded] = useState(false)
+  // Sur mobile, les lignes de méta après la première, dans leur ordre : une ligne
+  // `ligneSeparee` reste visible, chaque suite de lignes ordinaires se replie
+  // derrière « Plus de détails ».
+  const metaMobile: ({ visible: PageHeroMetaRow } | { repliees: PageHeroMetaRow[] })[] = []
+  for (const row of meta?.slice(1) ?? []) {
+    const dernier = metaMobile[metaMobile.length - 1]
+    if (row.ligneSeparee) metaMobile.push({ visible: row })
+    else if (dernier && "repliees" in dernier) dernier.repliees.push(row)
+    else metaMobile.push({ repliees: [row] })
+  }
+  const avecRepli = metaMobile.some((bloc) => "repliees" in bloc)
   const accueil = format === "accueil"
   // Sans fil d'Ariane pour le porter, Partager prend la ligne du titre.
   const partageEnTitre = accueil || breadcrumb.length === 0
@@ -462,18 +477,21 @@ export default function PageHero({ breadcrumb = [], title, accent, chapitre, led
               ))}
             </div>
 
-            {/* Mobile : 1ère ligne visible, le reste replié dans un seul bloc animé */}
+            {/* Mobile : 1ère ligne et lignes `ligneSeparee` visibles, chaque suite
+                d'autres lignes repliée dans un bloc animé */}
             <div className="md:hidden mt-4 flex flex-col" style={{ gap: "6px" }}>
               <HeroMetaRow {...meta[0]} />
-              {meta.length > 1 && (
-                <Depliable ouvert={metaExpanded} className="flex flex-col" style={{ gap: "6px" }}>
-                  {meta.slice(1).map((row, idx) => (
-                    <HeroMetaRow key={idx} {...row} />
+              {metaMobile.map((bloc, idx) => "visible" in bloc ? (
+                <HeroMetaRow key={idx} {...bloc.visible} />
+              ) : (
+                <Depliable key={idx} ouvert={metaExpanded} className="flex flex-col" style={{ gap: "6px" }}>
+                  {bloc.repliees.map((row, j) => (
+                    <HeroMetaRow key={j} {...row} />
                   ))}
                 </Depliable>
-              )}
+              ))}
             </div>
-            {meta.length > 1 && (
+            {avecRepli && (
               <button
                 type="button"
                 onClick={() => setMetaExpanded((v) => !v)}
