@@ -210,6 +210,14 @@ export default function BilanLecteur({ cartes, libelles, nomFichier, shareUrl: s
   }
 
   function appuyer(e: PointerEventReact) {
+    // Un toucher sur un lien de la carte (« Voir sur LoiClair » de la carte de fin) ne
+    // compte pas comme geste : il ouvre le lien sans afficher les boutons ni poser la
+    // pause. Sinon, sur iPhone, ce lien demandait deux touchers : le premier affichait
+    // les boutons (constaté par Alex le 2026-12-07). `relacher` sort alors sans rien faire.
+    if (e.target instanceof Element && e.target.closest('a')) {
+      geste.current = null;
+      return;
+    }
     geste.current = { x: e.clientX, y: e.clientY, t: Date.now() };
     minuteurAppui.current = setTimeout(() => setPause(true), APPUI_LONG_MS);
   }
