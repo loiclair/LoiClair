@@ -52,8 +52,9 @@ RACINE = Path(__file__).resolve().parent
 #   24 h par nuit ratée, l'alerte du bilan le signale) ; le calcul d'origine ne sert
 #   qu'aux dossiers sans ligne ;
 # - `score-activite` recalcule sur les compteurs écrits par `amendements`,
-#   `questions`, `reunions-an`, `senat` et `debats`. Si l'un d'eux a échoué, le score
-#   repart des valeurs de la veille ;
+#   `questions`, `reunions-an`, `senat` et `debats`, et sur les missions flash écrites
+#   par `missions-flash`. Si l'un d'eux a échoué, le score repart des valeurs de la
+#   veille ;
 # - `traduire-titres` traduit les titres que `dossiers` et `senat` viennent d'écrire ;
 #   ceux des lois, écrits par `application-lois` plus bas, la nuit suivante ;
 # - `search-summaries` résume les textes que les étapes précédentes ont importés ;
@@ -105,6 +106,9 @@ ETAPES: list[tuple[str, list[str]]] = [
     ("hatvp", ["import_hatvp.py"]),
     ("transparence-an", ["import_transparence_an.py"]),
     ("transparence-senat", ["import_transparence_senat.py"]),
+    # Missions flash lues sur le site de l'Assemblée (cinq à six minutes, onze le lundi),
+    # avant `score-activite` qui les compte comme rapports de contrôle.
+    ("missions-flash", ["import_missions_flash.py"]),
     ("score-activite", ["refresh_activite_scores.py"]),
     ("cc-decisions", ["import_cc_decisions.py"]),
     # 250 fiches au plus (~35 minutes à ~8 s la fiche), sous la coupure de 45 minutes :

@@ -205,7 +205,7 @@
       "source2Label": "Open Data Sénat",
       "source2Desc": "Dossiers législatifs, scrutins, statistiques des sénateurs.",
       "source3Label": "Assemblée nationale",
-      "source3Desc": "Textes et documents officiels.",
+      "source3Desc": "Textes et documents officiels, dont les conclusions des missions flash.",
       "source4Label": "Sénat",
       "source4Desc": "Textes et documents officiels.",
       "source5Label": "Légifrance",
@@ -1213,7 +1213,9 @@
     "scoreUnavailableJoursEcartes": "Pas encore classé : moins de 180 jours de mandat comptés ({joursActifs} j).",
     "joursMandatPeriodesLabel": "{count, plural, one {jour de mandat compté} other {jours de mandat comptés}}, {periodes}",
     "joursComptesPhrase": "Jours comptés : {periodes}.",
-    "classementPossiblePhrase": "Classement possible vers le {date}, si le mandat se poursuit."
+    "classementPossiblePhrase": "Classement possible vers le {date}, si le mandat se poursuit.",
+    "missionFlashTag": "Mission flash",
+    "missionFlashPdf": "Conclusions en PDF"
   },
   "kpis": {
     "pageTitle": "Les faits",
@@ -2979,9 +2981,9 @@
       },
       "cpRappCtrl": {
         "quoi": "Un rapport de contrôle n'accompagne aucune loi : une commission choisit un sujet, mène des auditions pendant des mois, puis publie ses constats et ses recommandations. C'est l'autre mission du Parlement, surveiller et évaluer.",
-        "source": "Rapports d'information publiés par l'Assemblée nationale et par le Sénat.",
+        "source": "Rapports d'information publiés par l'Assemblée nationale et par le Sénat, et conclusions des missions flash de l'Assemblée, lues sur son site.",
         "fenetre": "Députés depuis le 18 juillet 2024, sénateurs depuis le 2 octobre 2023, réélus de 2026 compris.",
-        "compte": "Rapports d'information, de commission d'enquête, d'office parlementaire et sur une pétition. Un rapport en plusieurs tomes compte pour une unité, et chaque co-rapporteur reçoit une unité entière.",
+        "compte": "Rapports d'information, de commission d'enquête, d'office parlementaire et sur une pétition. Un rapport en plusieurs tomes compte pour une unité, et chaque co-rapporteur reçoit une unité entière. Une mission flash conclue sans rapport numéroté compte comme un rapport, à la date de sa communication, une fois celle-ci publiée en PDF sur le site de l'Assemblée.",
         "exclut": "Les études de législation comparée du Sénat, travaux de ses services sans auteur parlementaire, et la présidence d'une commission d'enquête, que l'Assemblée ne liste jamais parmi les rapporteurs."
       },
       "cpAmendAuteur": {

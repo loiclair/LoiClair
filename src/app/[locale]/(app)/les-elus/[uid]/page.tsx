@@ -20,7 +20,7 @@ import { sql, auPlusUneLigne } from '@/lib/db';
 import { filtreParolesElu } from '@/lib/debats-texte';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import EluProfileClient from './EluProfileClient';
-import type { AffinitesVote, LienWikipedia, MandatTermine, Paroles } from './EluRows';
+import type { AffinitesVote, LienWikipedia, MandatTermine, MissionFlash, Paroles } from './EluRows';
 import { resolveGroupeColor } from '@/lib/groupe-colors';
 import { lireAccordsGroupes } from '@/lib/affinites-vote';
 import { dernierGroupe, estAncienElu, roleQuitte, type DrapeauxMandat } from '@/lib/ancien-elu';
@@ -304,7 +304,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     taux_delegation_moyen?: number | null;
   };
 
-  const [acteur, dossiersInitiesRows, textesCoauteurRows, assemblyAvg, senateAvg, activiteLigne, questionsRows, datesInterventionsRows, votesNominatifRows, actesMappingRows, mandatsLocaux, transparenceRows, hatvp, mandatsSenatRows, verificationCumul, situationCumul, amendementsRows, themesRows, electionRows, encartBilan] = await Promise.all([
+  const [acteur, dossiersInitiesRows, textesCoauteurRows, assemblyAvg, senateAvg, activiteLigne, questionsRows, datesInterventionsRows, votesNominatifRows, actesMappingRows, mandatsLocaux, transparenceRows, hatvp, mandatsSenatRows, verificationCumul, situationCumul, amendementsRows, themesRows, electionRows, encartBilan, missionsFlashRows] = await Promise.all([
     // `auPlusUneLigne` et non `uneLigne` : un élu absent rend `null`, et une panne
     // lève, pour qu'on distingue un vrai 404 d'une panne. `groupe` garde la forme et
     // la place que la page attend : un objet (ou `null` pour un élu sans groupe), rangé
@@ -499,6 +499,14 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     // L'encart « Mon année N au Parlement » (LOI-96) ; un ancien élu ne le reçoit pas,
     // voir plus bas.
     chargerEncartBilan(uid, locale),
+    // Missions flash dont l'élu est rapporteur (LOI-125), lues sur le site de
+    // l'Assemblée par `import_missions_flash.py` : seules celles que la vue compte
+    // (`comptee`), les autres comptant par leur rapport numéroté. Clé primaire `page`.
+    sql<MissionFlash[]>`
+      select page, titre, pdf_url as "pdfUrl", date_document::text as date
+      from missions_flash
+      where comptee and rapporteurs_refs @> array[${uid}]::text[]
+      order by date_document desc, page`,
   ]);
 
   // Une ligne de `positions_scrutins_elu` : un scrutin où l'élu figure, et le seau
@@ -740,6 +748,12 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
   // la fenêtre ne s'affiche pas, mais ses textes ne passent pas pour autant en
   // cosignature.
   const initiatedDossierUids = new Set<string>(deposes.keys());
+
+  // Missions flash : rapports de contrôle comptés par la vue avec les bornes d'un rapport
+  // (la fenêtre de l'élu, et la législature pour un élu en exercice).
+  const missionsFlash = missionsFlashRows.filter(
+    (m) => dansFenetre(m.date) && (chambreActuelle === null || m.date >= DEBUT_DECOMPTE.AN),
+  );
 
   // Un dossier du Gouvernement (règle D-152, la même que `activite_elus_mv`) ne
   // crédite pas son signataire dans le score : il l'a signé comme ministre. La
@@ -1104,6 +1118,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       ministere={ministere}
       dossiersInities={dossiersInities as unknown as React.ComponentProps<typeof EluProfileClient>['dossiersInities']}
       dossiersCoauteur={dossiersCoauteur as unknown as React.ComponentProps<typeof EluProfileClient>['dossiersCoauteur']}
+      missionsFlash={missionsFlash}
       amendements={amendements}
       wikipedia={wikipedia}
       assemblyAverages={assemblyAverages}

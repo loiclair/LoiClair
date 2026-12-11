@@ -51,6 +51,19 @@ export interface Dossier {
 }
 
 /**
+ * Une mission flash dont l'élu est rapporteur (LOI-125), lue par `page.tsx` dans
+ * `missions_flash` : sans numéro de document, elle n'a pas de fiche sur le site, et
+ * la ligne mène à son PDF sur le site de l'Assemblée.
+ */
+export interface MissionFlash {
+  page: string;
+  titre: string;
+  pdfUrl: string;
+  /** Date du PDF, ISO, celle à laquelle la vue compte le rapport de contrôle. */
+  date: string;
+}
+
+/**
  * Un bloc de la section « Ses mandats », non vide. Construit une fois par
  * `EluProfileClient` et repris tel quel par `EluDrawer`, pour que le fil et le
  * tiroir rangent les mêmes lignes sous les mêmes intertitres.
@@ -765,6 +778,61 @@ export function TexteRow({ dossier, montrerInitiateur = false }: { dossier: Doss
       </div>
     </div>
   );
+}
+
+/** Une mission flash rapportée par l'élu : titre menant au PDF de ses conclusions,
+ *  hors du site, puis la nature du document et sa date. */
+export function MissionFlashRow({ mission }: { mission: MissionFlash }) {
+  const t = useTranslations('elus');
+  const locale = useLocale();
+  return (
+    <div className="elu-row elu-row--clic">
+      <a
+        href={mission.pdfUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="hover:underline"
+        style={{ fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.4, color: 'var(--foreground)', display: 'block' }}
+      >
+        {/* L'import écrit un titre vide quand la page n'a pas de `<title>`. */}
+        {mission.titre || t('dossierSansTitre')}
+      </a>
+      <div className="elu-row-meta">
+        <span style={tagStyle}>{t('missionFlashTag')}</span>
+        <span>{t('missionFlashPdf')}</span>
+        <span>{formatDate(mission.date, locale)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Une ligne de la liste des textes cosignés ou rapportés : un dossier, ou une
+ *  mission flash rapportée, qui n'a pas de dossier. */
+export type LigneTexte = { dossier: Dossier; mission?: never } | { mission: MissionFlash; dossier?: never };
+
+/**
+ * Textes cosignés ou rapportés et missions flash en une liste, du plus récent au plus
+ * ancien, sur la date que chaque ligne affiche (promulgation ou dépôt pour un dossier,
+ * comme `dateAffichee` de `page.tsx` ; date du PDF pour une mission). Les deux listes
+ * arrivent déjà triées ainsi : une fusion garde leur ordre propre, le dossier passant
+ * devant à date égale. Appelé par le fil et le tiroir de « Dossiers législatifs ».
+ */
+export function textesEtMissions(dossiers: Dossier[], missions: MissionFlash[]): LigneTexte[] {
+  const lignes: LigneTexte[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < dossiers.length || j < missions.length) {
+    const d = dossiers[i];
+    const dateDossier = d ? (d.date_promulgation ?? d.date_depot ?? '').slice(0, 10) : '';
+    if (d && (j >= missions.length || dateDossier >= missions[j].date)) {
+      lignes.push({ dossier: d });
+      i += 1;
+    } else {
+      lignes.push({ mission: missions[j] });
+      j += 1;
+    }
+  }
+  return lignes;
 }
 
 // ── Amendements ────────────────────────────────────────────────────────────

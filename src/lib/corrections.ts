@@ -99,4 +99,27 @@ export const CORRECTIONS: Correction[] = [
         'Those days are no longer counted. Other members’ scores and ranks shift accordingly.',
     },
   },
+  {
+    id: 'missions-flash-non-comptees',
+    // Corrigé par une migration des vues et un import nouveau : le correctif est leur
+    // application en base, à dater du jour où elle est faite.
+    date: '2026-12-10',
+    status: 'corrige',
+    scope: 'score',
+    href: '/Activite',
+    fr: {
+      title: 'Missions flash : des rapports non comptés',
+      before:
+        'Les missions flash conclues sans rapport numéroté ne comptaient pas dans l’activité de leurs rapporteurs, car l’Assemblée ne les publie pas dans ses données ouvertes.',
+      after:
+        'Elles sont lues sur le site de l’Assemblée et comptées comme rapports de contrôle. Des scores et des rangs changent, y compris à la baisse pour des députés qui n’en ont pas mené. Les bilans 2026 ont été recalculés.',
+    },
+    en: {
+      title: 'Flash missions: reports not counted',
+      before:
+        'Flash missions concluded without a numbered report did not count in their rapporteurs’ activity, because the National Assembly does not publish them in its open data.',
+      after:
+        'They are now read on the Assembly’s website and counted as oversight reports. Some scores and ranks change, including downward for deputies who did not lead one. The 2026 annual reviews have been recomputed.',
+    },
+  },
 ]

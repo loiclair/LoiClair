@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import re
 import time
+from urllib.parse import urlparse
 
 import requests
 
@@ -310,3 +311,47 @@ def telecharger(
         time.sleep(attente)
 
     raise derniere or RuntimeError(f"{ESSAIS_MAX} essais épuisés sur {url}")
+
+
+# Délai minimal entre deux pages d'un même site. L'Assemblée répond 429 (trop de
+# requêtes) vers la 130e page enchaînée sans pause (mesuré le 2026-10-16) ; 2,5 s la
+# tiennent en dessous. Le Sénat n'a pas montré de limite, une seconde reste polie.
+DELAI_PAR_SITE = {"assemblee-nationale.fr": 2.5}
+DELAI_DEFAUT = 1.0
+# Sur un 429, attendre ce que dit `Retry-After`, borné : une valeur aberrante ne doit
+# pas consumer les 45 minutes de l'étape de nuit.
+ATTENTE_429_MAX = 120
+ESSAIS_429 = 3
+_dernier_appel: dict[str, float] = {}
+
+
+def _site(url: str) -> str:
+    hote = urlparse(url).hostname or ""
+    return ".".join(hote.split(".")[-2:])
+
+
+def telecharger_page(url: str) -> bytes:
+    """Une page de texte, à la cadence du site et en respectant ses 429.
+
+    Appelé par `decouper_textes.py` (et `importer_exposes.py`, qui le reprend de lui) et
+    par `import_missions_flash.py`, qui lisent des pages du site de l'Assemblée. La
+    cadence vaut au sein d'un processus : `nightly.py` lance chaque étape dans le sien.
+
+    `recuperer` sans ses reprises (`attentes=()`) : il réessaie un 429 au bout de 5 puis
+    30 s sans lire `Retry-After`, et une page en échec se rattrape la nuit suivante."""
+    site = _site(url)
+    for essai in range(ESSAIS_429):
+        attente = _dernier_appel.get(site, 0) + DELAI_PAR_SITE.get(site, DELAI_DEFAUT) - time.monotonic()
+        if attente > 0:
+            time.sleep(attente)
+        _dernier_appel[site] = time.monotonic()
+        try:
+            return recuperer(url, timeout=60, attentes=())
+        except requests.HTTPError as e:
+            if e.response is None or e.response.status_code != 429 or essai == ESSAIS_429 - 1:
+                raise
+            delai = e.response.headers.get("Retry-After", "")
+            pause = min(int(delai) if delai.isdigit() else 60, ATTENTE_429_MAX)
+            print(f"   ⏳ 429 de {site}, pause de {pause} s", flush=True)
+            time.sleep(pause)
+    raise AssertionError("inatteignable")

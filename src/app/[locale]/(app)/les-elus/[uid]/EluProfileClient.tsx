@@ -49,10 +49,10 @@ import ComparerElusModal, { chambreDe } from '@/components/ComparerElusModal';
 import { PeriodeSelector } from '@/components/ui/PeriodeSelector';
 import type { ActeurMeta } from '@/lib/search/acteur-index';
 import {
-  AccordGroupeRow, AmendementRow, COULEURS_INFO, FonctionRow, MandatRow, ParoleRow, QuestionRow, RepartitionSorts, StatTaux, TexteRow,
+  AccordGroupeRow, AmendementRow, COULEURS_INFO, FonctionRow, MandatRow, MissionFlashRow, ParoleRow, QuestionRow, RepartitionSorts, StatTaux, TexteRow, textesEtMissions,
   TransparenceRow, VoteRow,
   type ActiviteScore, type AffinitesVote, type AmendementAdopte, type AmendementsParSort, type BlocMandats, type MandatTermine, type Dossier, type DossierGroup, type HatvpDeclaration, type Intervention,
-  type Paroles,
+  type Paroles, type MissionFlash, type LigneTexte,
   type LienWikipedia, type MandatAffiche, type MandatLocal, type Question, type TransparenceElement, type VoteNominatif,
   ORDRE_TRANSPARENCE, TITRE_BLOC_MANDATS,
 } from './EluRows';
@@ -159,6 +159,8 @@ interface Props {
   ministere?: { libelle: string | null; libelle_abrege: string | null } | null;
   dossiersInities: Dossier[];
   dossiersCoauteur: Dossier[];
+  /** Missions flash rapportées par l'élu (`page.tsx`), de la plus récente à la plus ancienne. */
+  missionsFlash?: MissionFlash[];
   /** Amendements adoptés de l'élu, du plus récent au plus ancien (`page.tsx`). */
   amendements?: AmendementAdopte[];
   /** Lien vers l'article Wikipédia, `null` sans article certain (D-154). */
@@ -297,6 +299,7 @@ export default function EluProfileClient({
   ministere = null,
   dossiersInities,
   dossiersCoauteur,
+  missionsFlash = [],
   amendements = [],
   wikipedia,
   assemblyAverages,
@@ -814,12 +817,14 @@ export default function EluProfileClient({
   const questionsTotal = comptesMandat
     ? comptesMandat.nb_questions_orales + comptesMandat.nb_questions_ecrites
     : questions.length;
-  const textesTotal = dossiersInities.length + dossiersCoauteur.length;
+  const textesTotal = dossiersInities.length + dossiersCoauteur.length + missionsFlash.length;
   // Les lignes « en tant que ministre » restent listées mais ne comptent pas, comme
   // dans le score : le chiffre des déposés est alors celui de « Dossiers initiés »,
   // `page.tsx` rangeant les dossiers selon la règle de `activite_elus_mv`.
   const nbDeposes = dossiersInities.filter((d) => !d.commeMinistre).length;
-  const nbCosignes = dossiersCoauteur.filter((d) => !d.commeMinistre).length;
+  // « Cosignés ou rapportés » : les missions flash rapportées en sont, listées sous ce
+  // chiffre comme dans le tiroir, sans quoi déposés + cosignés ne font plus le total.
+  const nbCosignes = dossiersCoauteur.filter((d) => !d.commeMinistre).length + missionsFlash.length;
   const amendSorts = acteur.amendements_par_sort;
   const nbAmendCosignes = acteur.nb_amendements_cosignataire ?? 0;
   // Le grand chiffre d'un bloc `.elu-chiffres-bloc`, porté par la balise `<b>` du message.
@@ -1911,10 +1916,12 @@ export default function EluProfileClient({
               <p className="elu-chiffres-bloc">{t.rich('chiffreDeposes', { count: nbDeposes, b: chiffre })}</p>
               <p className="elu-chiffres-bloc">{t.rich('chiffreCosignes', { count: nbCosignes, b: chiffre })}</p>
             </div>
-            {/* Le fil aplatit déposés et cosignés ; le tiroir les sépare. */}
-            {[...dossiersInities, ...dossiersCoauteur].slice(0, RESUME).map((d) => (
-              <TexteRow key={d.texte_uid ?? d.uid} dossier={d} />
-            ))}
+            {/* Le fil aplatit déposés, cosignés et rapportés (missions flash comprises,
+                rangées par date) ; le tiroir sépare les déposés du reste. */}
+            {[...dossiersInities.map((d): LigneTexte => ({ dossier: d })), ...textesEtMissions(dossiersCoauteur, missionsFlash)]
+              .slice(0, RESUME).map((l) => l.mission
+                ? <MissionFlashRow key={l.mission.page} mission={l.mission} />
+                : <TexteRow key={l.dossier.texte_uid ?? l.dossier.uid} dossier={l.dossier} />)}
             <BoutonTiroir libelle={t('voirTextes', { count: textesTotal })} onOuvrir={() => setTiroir('textes')} />
           </>
         ) : (
@@ -2248,6 +2255,7 @@ export default function EluProfileClient({
         questionsTotal={questionsTotal}
         dossiersInities={dossiersInities}
         dossiersCoauteur={dossiersCoauteur}
+        missionsFlash={missionsFlash}
         amendements={amendements}
         amendementsParSort={amendSorts}
         blocsMandats={blocsMandats}

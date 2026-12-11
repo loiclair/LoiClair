@@ -43,6 +43,8 @@ export type Source = {
 
 export const SOURCES: readonly Source[] = [
   { key: 'source1', href: 'https://data.assemblee-nationale.fr/', logo: 'an', accueil: 's5LogoAnLabel', officielle: true },
+  // Site de l'Assemblée : pages des textes (`decouper_textes.py`) et missions
+  // flash, absentes de l'open data (`import_missions_flash.py`).
   { key: 'source3', href: 'https://www.assemblee-nationale.fr/', logo: 'an', accueil: 's5LogoAnLabel', officielle: true },
   // Dons et invitations, voyages financés par des tiers, déports (`import_transparence_an.py`).
   // Le lien mène au seul registre des déports, et porte le numéro de la 17ᵉ législature :

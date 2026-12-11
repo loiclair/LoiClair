@@ -205,7 +205,7 @@
       "source2Label": "Senate Open Data",
       "source2Desc": "Legislative dossiers, votes, senator statistics.",
       "source3Label": "National Assembly",
-      "source3Desc": "Official texts and documents.",
+      "source3Desc": "Official texts and documents, including the conclusions of flash missions.",
       "source4Label": "Senate",
       "source4Desc": "Official texts and documents.",
       "source5Label": "Légifrance",
@@ -1208,7 +1208,9 @@
     "scoreUnavailableJoursEcartes": "Not ranked yet: fewer than 180 days of counted mandate ({joursActifs} days).",
     "joursMandatPeriodesLabel": "{count, plural, one {day in office counted} other {days in office counted}}, {periodes}",
     "joursComptesPhrase": "Days counted: {periodes}.",
-    "classementPossiblePhrase": "Ranking possible around {date}, if the term continues."
+    "classementPossiblePhrase": "Ranking possible around {date}, if the term continues.",
+    "missionFlashTag": "Flash mission",
+    "missionFlashPdf": "Conclusions (PDF)"
   },
   "kpis": {
     "pageTitle": "The facts",
@@ -2974,9 +2976,9 @@
       },
       "cpRappCtrl": {
         "quoi": "An oversight report accompanies no law: a committee picks a subject, holds hearings for months, then publishes its findings and recommendations. This is Parliament's other mission, to watch and to assess.",
-        "source": "Information reports published by the National Assembly and by the Senate.",
+        "source": "Information reports published by the National Assembly and by the Senate, and conclusions of the Assembly's flash missions, read on its website.",
         "fenetre": "MPs since 18 July 2024, senators since 2 October 2023, including those re-elected in 2026.",
-        "compte": "Information reports, committee of inquiry reports, parliamentary office reports and reports on a petition. A report in several volumes counts as one unit, and each co-rapporteur receives a full unit.",
+        "compte": "Information reports, committee of inquiry reports, parliamentary office reports and reports on a petition. A report in several volumes counts as one unit, and each co-rapporteur receives a full unit. A flash mission concluded without a numbered report counts as one report, on the date of its communication, once that communication is published as a PDF on the Assembly's website.",
         "exclut": "The Senate's comparative law studies, produced by its staff with no parliamentary author, and the chairing of a committee of inquiry, which the Assembly never lists among rapporteurs."
       },
       "cpAmendAuteur": {

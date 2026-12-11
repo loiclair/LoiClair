@@ -24,15 +24,18 @@ import ParolesTiroir from './ParolesTiroir';
 import {
   AmendementRow,
   MandatRow,
+  MissionFlashRow,
   QuestionRow,
   TexteRow,
   TransparenceRow,
+  textesEtMissions,
   VoteRow,
   type AmendementAdopte,
   type AmendementsParSort,
   type BlocMandats,
   type Dossier,
   type DossierGroup,
+  type MissionFlash,
   type ParoleTexte,
   type Question,
   type TransparenceElement,
@@ -55,6 +58,7 @@ export default function EluDrawer({
   questionsTotal,
   dossiersInities,
   dossiersCoauteur,
+  missionsFlash,
   amendements,
   amendementsParSort,
   blocsMandats,
@@ -77,6 +81,8 @@ export default function EluDrawer({
   questionsTotal: number;
   dossiersInities: Dossier[];
   dossiersCoauteur: Dossier[];
+  /** Missions flash rapportées par l'élu, rangées par date parmi les textes rapportés. */
+  missionsFlash: MissionFlash[];
   /** Tous les amendements adoptés de l'élu, du plus récent au plus ancien. */
   amendements: AmendementAdopte[];
   /** Le sort de tous ses amendements, dont le fil ne montre que quatre regroupements. */
@@ -242,7 +248,7 @@ export default function EluDrawer({
       return {
         titre: t('dossiersTitleLabel'),
         sous: t('drawerTextesDesc'),
-        corps: (dossiersInities.length > 0 || dossiersCoauteur.length > 0) ? (
+        corps: (dossiersInities.length > 0 || dossiersCoauteur.length > 0 || missionsFlash.length > 0) ? (
           <>
             {dossiersInities.length > 0 && (
               <>
@@ -250,10 +256,12 @@ export default function EluDrawer({
                 {dossiersInities.map((d) => <TexteRow key={d.texte_uid ?? d.uid} dossier={d} />)}
               </>
             )}
-            {dossiersCoauteur.length > 0 && (
+            {(dossiersCoauteur.length > 0 || missionsFlash.length > 0) && (
               <>
                 <p className="elu-drawer-intertitre">{t('tabCoauthored')}</p>
-                {dossiersCoauteur.map((d) => <TexteRow key={d.texte_uid ?? d.uid} dossier={d} montrerInitiateur />)}
+                {textesEtMissions(dossiersCoauteur, missionsFlash).map((l) => l.mission
+                  ? <MissionFlashRow key={l.mission.page} mission={l.mission} />
+                  : <TexteRow key={l.dossier.texte_uid ?? l.dossier.uid} dossier={l.dossier} montrerInitiateur />)}
               </>
             )}
           </>
