@@ -16,7 +16,7 @@ import { ConceptsAccordion } from '@/components/ui/ConceptsAccordion';
 import { ExploreSection } from '@/components/ui/ExploreSection';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GroupeBarChart } from '@/components/ui/GroupeBarChart';
-import { Target, Calculator, Filter, AlertCircle, CalendarRange, FileCode2, Database, CalendarDays } from 'lucide-react';
+import { Target, Calculator, Filter, AlertCircle, CalendarRange, FileCode2, Database, CalendarDays, MessageSquare } from 'lucide-react';
 import { resolveGroupeColor } from '@/lib/groupe-colors';
 import { formateurPeriodes, type PeriodeComptee } from '@/lib/periodes-comptees';
 import { derniereFonctionQuittee, gouvernementPasse, presidencePassee, type PeriodeGouvernement, type PeriodePresidence } from '@/lib/presidence-groupe';
@@ -29,13 +29,12 @@ import PhotoEluVignette from '@/components/PhotoEluVignette';
 import { getParliamentCounts } from '@/lib/parliament-counts';
 import { lienSource } from '@/lib/sources';
 import {
-  ACTIVITE_FUNCTIONS,
   ACTIVITE_METHODE_MAJ,
-  ACTIVITE_WEIGHTS,
   fonctionsDeLigne,
+  mesuresDeFonction,
   mesuresDeLigne,
+  poidsMesure,
   type FonctionKey,
-  type MetricKey,
 } from '@/lib/activite-weights';
 import { StackedFamsByGroupChart } from '@/app/[locale]/(app)/Facts/representativite/metiers/StackedFamsByGroupChart';
 import { PeriodeSelector } from '@/components/ui/PeriodeSelector';
@@ -62,7 +61,6 @@ const FONCTION_COLORS: Record<FonctionKey, string> = {
   commission: '#DB2777',
 };
 const FONCTION_ORDER: FonctionKey[] = ['legiferer', 'deliberer', 'controler', 'commission'];
-const METRIQUES = Object.keys(ACTIVITE_WEIGHTS) as MetricKey[];
 
 type ViewRow = {
   uid: string;
@@ -94,6 +92,9 @@ type ViewRow = {
   ancien_membre_gouvernement?: boolean;
   jours_ecartes?: boolean;
   periodes_comptees?: PeriodeComptee[] | null;
+  /** Colonnes de `2026-12-11_activite_interventions_senat.sql` (LOI-124). */
+  nb_interventions_commission: number | null;
+  interv_non_applicable: boolean;
 };
 
 /** Les options du sélecteur de période de `/Activite` : « Depuis le début », puis
@@ -240,6 +241,7 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     nb_questions_ecrites: r.nb_questions_ecrites ?? 0,
     nb_prises_parole: r.nb_prises_parole ?? 0,
     nb_commission_presences: r.nb_commission_presences ?? null,
+    nb_interventions_commission: r.nb_interventions_commission ?? 0,
     score: r.score,
     ...mesuresDeLigne(r, 'cp'),
     sousScores: fonctionsDeLigne(r, 'score'),
@@ -251,6 +253,7 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     // Seulement quand des jours sont retirés du mandat : un ancien ministre réélu depuis
     // moins de 180 jours sans en perdre aucun a bien un mandat récent.
     estAncienMembreGouvernement: !!(r.ancien_membre_gouvernement && r.jours_ecartes),
+    intervNonApplicable: r.interv_non_applicable ?? false,
     pastilleQuittee: pastilleQuittee(r),
   }));
 
@@ -293,11 +296,13 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     cpQuestE: r.cpQuestE,
     cpPrisesParole: r.cpPrisesParole,
     cpCommPres: r.cpCommPres,
+    cpInterv: r.cpInterv,
     joursActifs: r.joursActifs,
     estPresidentChambre: r.estPresidentChambre,
     estPresidentGroupe: r.estPresidentGroupe,
     estAncienPresidentGroupe: r.estAncienPresidentGroupe,
     estAncienMembreGouvernement: r.estAncienMembreGouvernement,
+    intervNonApplicable: r.intervNonApplicable,
     pastilleQuittee: r.pastilleQuittee,
   }));
 
@@ -325,9 +330,10 @@ export async function ActiviteContenu({ locale, annee, annees }: {
   const groupeChartSN = groupeChartFor('SN');
 
   // ── Ce qui fait le score de chaque groupe : points apportés par fonction ──
-  // Reprend la formule du score de la vue (`2026-09-09_activite_rapports_controle.sql`) :
-  // une mesure apporte centile × poids ÷ somme des poids des mesures disponibles pour
-  // l'élu. Les apports d'un élu somment donc à son score, et leur moyenne par groupe au
+  // Reprend la formule du score de la vue (`2026-09-09_activite_rapports_controle.sql`,
+  // poids par chambre depuis `2026-12-11_activite_interventions_senat.sql`) : une mesure
+  // apporte centile × poids ÷ somme des poids des mesures disponibles pour l'élu. Les
+  // apports d'un élu somment donc à son score, et leur moyenne par groupe au
   // score moyen du groupe : la barre entière retombe sur la valeur du graphique
   // précédent, aux arrondis près. Mêmes élus que `groupeChartFor` (classés, avec un
   // groupe connu de `organes`), sinon les deux graphiques ne se liraient plus ensemble.
@@ -336,7 +342,8 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     scored
       .filter((r) => r.chambre === chambre && r.groupe && organesMap.has(r.groupe))
       .forEach((r) => {
-        const sommePoids = METRIQUES.reduce((s, m) => (r[m] == null ? s : s + ACTIVITE_WEIGHTS[m]), 0);
+        const mesures = FONCTION_ORDER.flatMap((f) => mesuresDeFonction(f, chambre));
+        const sommePoids = mesures.reduce((s, m) => (r[m] == null ? s : s + (poidsMesure(m, chambre) ?? 0)), 0);
         if (sommePoids === 0) return;
         const uid = r.groupe as string;
         if (!parGroupe.has(uid)) {
@@ -345,9 +352,9 @@ export async function ActiviteContenu({ locale, annee, annees }: {
         const acc = parGroupe.get(uid)!;
         acc.n += 1;
         for (const f of FONCTION_ORDER) {
-          for (const m of ACTIVITE_FUNCTIONS[f].metrics) {
+          for (const m of mesuresDeFonction(f, chambre)) {
             const v = r[m];
-            if (v != null) acc.apports[f] += (v * ACTIVITE_WEIGHTS[m]) / sommePoids;
+            if (v != null) acc.apports[f] += (v * (poidsMesure(m, chambre) ?? 0)) / sommePoids;
           }
         }
       });
@@ -560,6 +567,7 @@ export async function ActiviteContenu({ locale, annee, annees }: {
                 colQuestE: t('colQuestE'),
                 colPrisesParole: t('colPrisesParole'),
                 colCommPres: t('colCommPres'),
+                colInterv: t('colInterv'),
                 rankLabel: t('colRang'),
                 outOfLabel: t('searchOutOf'),
                 chambreAN: t('chambreAN'),
@@ -570,6 +578,8 @@ export async function ActiviteContenu({ locale, annee, annees }: {
                 badgePresidentChambreTooltip: t('badgePresidentChambreTooltip'),
                 badgePresidentGroupe: t('badgePresidentGroupe'),
                 badgePresidentGroupeTooltip: t('badgePresidentGroupeTooltip'),
+                badgePresidentCommission: t('badgePresidentCommission'),
+                badgePresidentCommissionTooltip: t('badgePresidentCommissionTooltip'),
                 badgeAncienPresident: t('badgeAncienPresident'),
                 badgeAncienPresidentTooltip: t('badgeAncienPresidentTooltip'),
                 badgeJoursEcartes: t('badgeJoursEcartes'),
@@ -725,6 +735,8 @@ export async function ActiviteContenu({ locale, annee, annees }: {
               badgePresidentChambreTooltip: t('badgePresidentChambreTooltip'),
               badgePresidentGroupe: t('badgePresidentGroupe'),
               badgePresidentGroupeTooltip: t('badgePresidentGroupeTooltip'),
+              badgePresidentCommission: t('badgePresidentCommission'),
+              badgePresidentCommissionTooltip: t('badgePresidentCommissionTooltip'),
               badgeAncienPresident: t('badgeAncienPresident'),
               badgeAncienPresidentTooltip: t('badgeAncienPresidentTooltip'),
               badgeJoursEcartes: t('badgeJoursEcartes'),
@@ -744,6 +756,7 @@ export async function ActiviteContenu({ locale, annee, annees }: {
               colQuestE: t('colQuestE'),
               colPrisesParole: t('colPrisesParole'),
               colCommPres: t('colCommPres'),
+              colInterv: t('colInterv'),
               viewLabelPrefix: t('viewLabelPrefix'),
               viewScoreGlobal: t('viewScoreGlobal'),
               fonctionLabelLegiferer: t('fonctionLabelLegiferer'),
@@ -814,6 +827,12 @@ export async function ActiviteContenu({ locale, annee, annees }: {
         <p className="flex gap-3">
           <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />
           <span>{t('methodologyAnnee')}</span>
+        </p>
+        {/* La mesure qui ne compte qu'au Sénat (LOI-124) : son poids, pourquoi
+            l'Assemblée reste hors score, et les présidents de commission non notés. */}
+        <p className="flex gap-3">
+          <MessageSquare className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />
+          <span>{t('methodologyInterventionsCommission')}</span>
         </p>
         <p className="flex gap-3">
           <AlertCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />

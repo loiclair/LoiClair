@@ -1,6 +1,6 @@
 'use client';
 
-// Ce que contient chaque mesure du score d'activité : un tableau de onze lignes, où
+// Ce que contient chaque mesure du score d'activité : un tableau de douze lignes, où
 // chacune se déplie sur cinq champs — ce que c'est, la source, la fenêtre, ce qui compte,
 // ce qui ne compte pas.
 //
@@ -13,15 +13,18 @@
 // n'ait à l'attendre. Le texte reste par ailleurs lisible par un moteur de recherche.
 //
 // Une seule mesure ouverte à la fois : la comparaison entre mesures se fait sur le
-// tableau, qui garde le poids des onze sous les yeux.
+// tableau, qui garde le poids des douze sous les yeux. Les interventions en commission
+// n'entrent dans le score qu'au Sénat : leur poids, comme celui de la présence, nomme
+// alors la chambre (`poidsParChambre`).
 
 import { createContext, useContext, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ChevronDown } from 'lucide-react';
 import Depliable from '@/components/ui/Depliable';
-import { ACTIVITE_FUNCTIONS, ACTIVITE_WEIGHTS, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
+import { mesuresDeFonction, poidsParChambre, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 
-/** Ordre d'affichage : celui des quatre fonctions, puis celui des métriques dans chacune. */
+/** Ordre d'affichage : celui des quatre fonctions, puis celui des métriques dans chacune,
+ *  celles du Sénat, qui comptent une mesure de plus que l'Assemblée. */
 const FONCTION_ORDER: FonctionKey[] = ['legiferer', 'deliberer', 'controler', 'commission'];
 
 export function ancreMesure(metric: MetricKey): string {
@@ -30,7 +33,7 @@ export function ancreMesure(metric: MetricKey): string {
 
 export function mesuresDansLOrdre(): { metric: MetricKey; fonction: FonctionKey }[] {
   return FONCTION_ORDER.flatMap((fonction) =>
-    ACTIVITE_FUNCTIONS[fonction].metrics.map((metric) => ({ metric, fonction })),
+    mesuresDeFonction(fonction, 'SN').map((metric) => ({ metric, fonction })),
   );
 }
 
@@ -80,6 +83,7 @@ export function MesuresRecap({ accentColor }: { accentColor: string }) {
   const t = useTranslations('answerActivite');
   const tm = useTranslations('elus.activite.metrics');
   const tf = useTranslations('elus.activite.fonctions');
+  const tc = useTranslations('elus.activite.poidsChambre');
   const locale = useLocale();
   const partage = useContext(MesuresContext);
   const local = useState<MetricKey | null>(null);
@@ -147,7 +151,11 @@ export function MesuresRecap({ accentColor }: { accentColor: string }) {
                   </td>
                   <td className="py-2 pr-4 text-muted-foreground">{tf(fonction)}</td>
                   <td className="py-2 tabular-nums" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    ×{ACTIVITE_WEIGHTS[metric].toLocaleString(locale)}
+                    {poidsParChambre(metric).map(({ chambre, poids }) => (
+                      <span key={chambre ?? 'les-deux'} className="block">
+                        {chambre && <>{tc(chambre)}&nbsp;</>}×{poids.toLocaleString(locale)}
+                      </span>
+                    ))}
                   </td>
                 </tr>,
                 // Toujours rendue, jamais `hidden` : c'est ce qui permet d'animer sa

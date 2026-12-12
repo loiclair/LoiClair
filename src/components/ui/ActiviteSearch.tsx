@@ -2,7 +2,8 @@
 
 // Recherche d'un élu sur `/Activite` : jusqu'à six fiches résumées (score, rang,
 // composantes), ou le motif de l'absence de score. Entrées et libellés viennent
-// de `Activite/page.tsx`.
+// de `ActiviteContenu.tsx`. Les interventions en commission ne s'affichent que pour un
+// sénateur, seule chambre où elles comptent (LOI-124).
 
 import { useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
@@ -30,6 +31,7 @@ export type ActiviteSearchEntry = {
   cpQuestE: number | null;
   cpPrisesParole: number | null;
   cpCommPres: number | null;
+  cpInterv: number | null;
   joursActifs: number;
   // Voir ActiviteRow : le badge « non classé » doit nommer son motif (D-123).
   estPresidentChambre: boolean;
@@ -40,6 +42,8 @@ export type ActiviteSearchEntry = {
   /** Des jours au Gouvernement sont retirés du mandat : un score absent se dit alors en jours
    *  comptés, présidence passée comprise, comme sur la fiche. */
   estAncienMembreGouvernement: boolean;
+  /** Voir ActiviteRow : sénateur classé sans ses interventions en commission. */
+  intervNonApplicable: boolean;
   /** Pastille de la dernière fonction quittée (présidence de groupe ou Gouvernement),
    *  déjà traduite, avec son infobulle (date de fin, dates comptées) ; null sans aucune
    *  sur la période. */
@@ -61,6 +65,7 @@ interface Labels {
   colQuestE: string;
   colPrisesParole: string;
   colCommPres: string;
+  colInterv: string;
   rankLabel: string;
   outOfLabel: string;
   chambreAN: string;
@@ -71,6 +76,8 @@ interface Labels {
   badgePresidentChambreTooltip: string;
   badgePresidentGroupe: string;
   badgePresidentGroupeTooltip: string;
+  badgePresidentCommission: string;
+  badgePresidentCommissionTooltip: string;
   badgeAncienPresident: string;
   badgeAncienPresidentTooltip: string;
   badgeJoursEcartes: string;
@@ -111,6 +118,7 @@ export function ActiviteSearch({
     { label: labels.colQuestE,        value: e.cpQuestE },
     { label: labels.colPrisesParole,  value: e.cpPrisesParole },
     { label: labels.colCommPres,      value: e.cpCommPres },
+    ...(e.chambre === 'SN' ? [{ label: labels.colInterv, value: e.cpInterv }] : []),
   ];
 
   return (
@@ -171,6 +179,14 @@ export function ActiviteSearch({
                            
                           >
                             {badge}
+                          </span>
+                        )}
+                        {entry.intervNonApplicable && (
+                          <span
+                            title={labels.badgePresidentCommissionTooltip}
+                            className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide bg-muted text-foreground"
+                          >
+                            {labels.badgePresidentCommission}
                           </span>
                         )}
                       </span>

@@ -66,6 +66,9 @@ RACINE = Path(__file__).resolve().parent
 # - `exposes` lit le premier texte déposé de chaque dossier dans les textes écrits par
 #   `textes` et `senat` (adresse et page accessible), pour les dossiers écrits par
 #   `dossiers`. Un dépôt du jour a son exposé la nuit même, s'il est déjà en ligne.
+# - `interventions-commission` rattache les orateurs du Sénat par `acteurs.matricule_senat`,
+#   que `senat` écrit ; il passe avant `score-activite`, dont le score du Sénat compte
+#   ces interventions.
 # - `elections` rattache à leur élection les parlementaires que `acteurs` et `senat`
 #   viennent d'écrire : un suppléant ou un suivant de liste entré dans la journée a sa
 #   ligne la nuit même.
@@ -79,6 +82,10 @@ ETAPES: list[tuple[str, list[str]]] = [
     ("reunions-an", ["import_reunions_an.py"]),
     ("senat", ["sync_senat.py"]),
     ("elections", ["import_elections.py"]),
+    # Après `reunions-an` et `senat` : les matricules des sénateurs (`acteurs.matricule_senat`)
+    # par lesquels les orateurs du Sénat se rattachent sont écrits par `senat`. Lit les
+    # comptes rendus nouveaux, 200 pages au plus par chambre (le rattrapage s'est fait à la main).
+    ("interventions-commission", ["import_interventions_commission.py"]),
     # Après `dossiers` et `senat`, les deux qui écrivent `titre` : un dossier déposé ou
     # renommé dans la journée a son titre anglais la nuit même. Traduit aussi les titres
     # des lois de `application_lois`, que `application-lois` écrit plus bas : une loi

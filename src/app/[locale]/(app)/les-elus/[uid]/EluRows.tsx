@@ -28,6 +28,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { EffetVerification, StatutMandat } from '@/lib/mandats-locaux';
 import {
   ACTIVITE_FUNCTIONS,
+  mesuresDeFonction,
   type FonctionKey,
   type MetricKey,
 } from '@/lib/activite-weights';
@@ -340,6 +341,9 @@ export interface ActiviteScore {
   cpQuestE: number | null;
   cpPrisesParole: number | null;
   cpCommPres: number | null;
+  /** Centile des interventions en commission : Sénat seulement, null à l'Assemblée et
+   *  chez un président de commission (LOI-124). */
+  cpInterv: number | null;
   nb_dossiers_inities: number;
   nb_textes_cosignes: number;
   nb_rapporteur: number;
@@ -350,6 +354,11 @@ export interface ActiviteScore {
   nb_questions_ecrites: number;
   nb_prises_parole: number;
   nb_commission_presences: number | null;
+  nb_interventions_commission: number;
+  /** Sénateur qui a présidé au moins un quart des comptes rendus d'une commission
+   *  permanente sur la période : ses interventions ne comptent pas (colonne
+   *  `interv_non_applicable`). Toujours faux à l'Assemblée, où elles sont hors score. */
+  intervNonApplicable: boolean;
   joursActifs: number;
   /** Date nue d'où partent les jours actifs : borne de la chambre, ou prise de
    *  fonction si elle est plus tardive. Calculée dans `page.tsx`. */
@@ -1135,7 +1144,7 @@ export function TransparenceRow({ element }: { element: TransparenceElement }) {
 const SECTION_DE_MESURE: Partial<Record<MetricKey, string>> = {
   cpDoss: 'textes', cpCosign: 'textes', cpRapp: 'textes', cpRappCtrl: 'textes',
   cpPart: 'votes', cpPrisesParole: 'paroles', cpQuestO: 'questions', cpQuestE: 'questions',
-  cpAmendAuteur: 'amendements', cpAmendCosign: 'amendements',
+  cpAmendAuteur: 'amendements', cpAmendCosign: 'amendements', cpInterv: 'paroles',
 };
 
 /** Couleurs de l'icône ⓘ sur le fond de carte, celles du bandeau sombre étant le
@@ -1211,6 +1220,12 @@ export function FonctionRow({
 }) {
   const t = useTranslations('elus');
   const fonction = ACTIVITE_FUNCTIONS[fonctionKey];
+  const chambre = activiteScore.chambre;
+  // Les mesures du score de la chambre ; à l'Assemblée, les interventions en commission
+  // s'ajoutent en chiffre brut, hors score (LOI-124).
+  const mesures: MetricKey[] = fonctionKey === 'commission' && chambre === 'AN'
+    ? [...mesuresDeFonction(fonctionKey, chambre), 'cpInterv']
+    : mesuresDeFonction(fonctionKey, chambre);
   const rang = activiteScore.sousScores?.[fonctionKey]?.rang ?? null;
   const totalFn = activiteScore.sousScores?.[fonctionKey]?.total ?? 0;
 
@@ -1228,7 +1243,7 @@ export function FonctionRow({
           </span>
         )}
       </div>
-      {fonction.metrics.map((m) => {
+      {mesures.map((m) => {
         const centile = metricValues[m];
         const rangMesure = activiteScore.rangsMesures?.[m] ?? null;
         const section = SECTION_DE_MESURE[m];
@@ -1251,6 +1266,17 @@ export function FonctionRow({
               {m === 'cpPart' && activiteScore.chambre === 'SN' && !sansClassement && (
                 <span className="elu-mesure-info">
                   <InfoBulle ariaLabel={t('infoBulleAria')} texte={t('senatParticipationNote')} couleurs={COULEURS_INFO} />
+                </span>
+              )}
+              {/* Les interventions sans barre ni rang disent pourquoi : couverture
+                  écrite incomplète à l'Assemblée, présidence de commission au Sénat. */}
+              {m === 'cpInterv' && (chambre === 'AN' || activiteScore.intervNonApplicable) && (
+                <span className="elu-mesure-info">
+                  <InfoBulle
+                    ariaLabel={t('infoBulleAria')}
+                    texte={t(chambre === 'AN' ? 'intervHorsScoreAssemblee' : 'intervNonApplicable')}
+                    couleurs={COULEURS_INFO}
+                  />
                 </span>
               )}
             </span>

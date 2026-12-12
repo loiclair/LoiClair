@@ -99,6 +99,9 @@ type ActiviteRow = {
   nb_questions_ecrites: number | null;
   nb_prises_parole: number | null;
   nb_commission_presences: number | null;
+  /** Colonnes de `2026-12-11_activite_interventions_senat.sql` (LOI-124). */
+  nb_interventions_commission: number | null;
+  interv_non_applicable: boolean | null;
 };
 
 type LigneTransparence = {
@@ -182,6 +185,9 @@ export type FicheElu = {
     exclusion_classement: CodeExclusion | null;
     sous_scores: Record<FonctionKey, number | null>;
     compteurs: Record<string, number | null>;
+    /** `compteurs.nb_interventions_commission` entre dans le score : au Sénat, hors
+     *  président de commission (LOI-124). */
+    interventions_commission_dans_score: boolean;
     jours_actifs: number | null;
     methode_maj: string;
     methode_url: string;
@@ -426,7 +432,13 @@ export async function ficheElu(uid: string): Promise<Enveloppe<FicheElu> | null>
               nb_questions_ecrites: act.nb_questions_ecrites,
               nb_prises_parole: act.nb_prises_parole,
               nb_commission_presences: act.nb_commission_presences,
+              nb_interventions_commission: act.nb_interventions_commission ?? null,
             },
+            // Les interventions en commission n'entrent dans le score qu'au Sénat, et pas
+            // chez un président de commission (LOI-124) : le dire évite qu'un client lise
+            // le compte comme une composante du score à l'Assemblée.
+            interventions_commission_dans_score:
+              act.chambre === 'SN' && act.nb_interventions_commission != null && !act.interv_non_applicable,
             jours_actifs: act.jours_actifs,
             // La date de dernière modification de la méthode et son lien partent
             // avec le score : /Activite#methodologie est la page qui promet au

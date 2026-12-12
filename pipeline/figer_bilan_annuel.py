@@ -81,6 +81,8 @@ MESURES = {
     "quest_e": "nb_questions_ecrites",
     "prises_parole": "nb_prises_parole",
     "comm_pres": "nb_commission_presences",
+    # Au Sénat seulement dans le score (LOI-124) : à l'Assemblée, valeur écrite sans rang.
+    "interv": "nb_interventions_commission",
 }
 FONCTIONS = ("legiferer", "deliberer", "controler", "commission")
 

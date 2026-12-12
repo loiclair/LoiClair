@@ -1,9 +1,20 @@
-// Source unique des poids du score d'activité (v6 : les deux compteurs de rapport
-// séparés, le vote et la présence en commission alignés à 1,25). Doit rester
-// strictement aligné avec la dernière migration qui reconstruit `activite_elus_mv`
-// (`2026-12-02_activite_anciens_presidents_groupe.sql` ; poids fixés par
-// `2026-09-15_activite_poids_vote_commission.sql`) : si un poids change ici, il
-// doit changer dans la SQL et inversement.
+// Source unique des poids du score d'activité (v7 : au Sénat, les interventions en
+// commission prennent sur la présence). Doit rester strictement aligné avec la dernière
+// migration qui reconstruit `activite_elus_mv` (`2026-12-11_activite_interventions_senat.sql` ;
+// poids fixés par `2026-09-15_activite_poids_vote_commission.sql`, puis par celle-ci pour
+// le Sénat) : si un poids change ici, il doit changer dans la SQL et inversement.
+//
+// Deux chambres, deux compositions d'« Examiner les textes » (LOI-124) :
+//   - Assemblée : rapports 1,75 + présence 1,25. Les interventions en commission
+//     s'affichent en chiffre brut, hors score : un quart à un tiers des comptes rendus de
+//     plusieurs commissions n'existent qu'en vidéo, et un député y serait classé bas faute
+//     d'écrit.
+//   - Sénat : rapports 1,75 + présence 0,5 + interventions 0,75, la couverture écrite y
+//     étant homogène. Le total reste 3,0.
+// `ACTIVITE_WEIGHTS` et `ACTIVITE_FUNCTIONS` décrivent l'Assemblée, référence des « plus
+// actifs » d'un dossier (`elus-actifs.ts`) et du départage des distinctions du bilan
+// annuel, que ce changement ne touche pas ; tout ce qui affiche le score d'un élu ou
+// d'une chambre, mesures du bilan comprises, passe par `poidsMesure` et `mesuresDeFonction`.
 
 export type MetricKey =
   | 'cpPart'
@@ -16,7 +27,10 @@ export type MetricKey =
   | 'cpQuestO'
   | 'cpQuestE'
   | 'cpPrisesParole'
-  | 'cpCommPres';
+  | 'cpCommPres'
+  | 'cpInterv';
+
+export type Chambre = 'AN' | 'SN';
 
 export const ACTIVITE_WEIGHTS: Record<MetricKey, number> = {
   cpPart: 1.25,
@@ -30,7 +44,23 @@ export const ACTIVITE_WEIGHTS: Record<MetricKey, number> = {
   cpQuestE: 0.25,
   cpPrisesParole: 0.75,
   cpCommPres: 1.25,
+  // Poids des interventions là où elles comptent (au Sénat) ; hors score à l'Assemblée,
+  // où `poidsMesure` rend null.
+  cpInterv: 0.75,
 };
+
+/** Les poids qui diffèrent au Sénat de ceux de l'Assemblée (`ACTIVITE_WEIGHTS`). */
+const POIDS_SENAT: Partial<Record<MetricKey, number>> = { cpCommPres: 0.5, cpInterv: 0.75 };
+
+/**
+ * Le poids d'une mesure dans le score de la chambre, ou null quand elle n'y entre pas
+ * (les interventions en commission à l'Assemblée). Appelé par la carte Activité de la
+ * fiche élu, `/Activite`, la comparaison d'élus et le MCP.
+ */
+export function poidsMesure(m: MetricKey, chambre: Chambre): number | null {
+  if (chambre === 'SN') return POIDS_SENAT[m] ?? ACTIVITE_WEIGHTS[m];
+  return m === 'cpInterv' ? null : ACTIVITE_WEIGHTS[m];
+}
 
 // Date de la dernière modification de la méthode, affichée par la section
 // Méthodologie de /Activite. Elle se change dans le même geste qu'un poids
@@ -38,7 +68,7 @@ export const ACTIVITE_WEIGHTS: Record<MetricKey, number> = {
 // bouge est un mensonge sur la page dont le sujet est la fiabilité. Elle ne se
 // dérive pas du journal des corrections, qui recense des erreurs de données et
 // non des changements de méthode : les deux ensembles ne coïncident pas.
-export const ACTIVITE_METHODE_MAJ = '2026-12-10';
+export const ACTIVITE_METHODE_MAJ = '2026-12-11';
 
 export type FonctionKey = 'legiferer' | 'deliberer' | 'controler' | 'commission';
 
@@ -69,6 +99,32 @@ export const ACTIVITE_FUNCTIONS: Record<FonctionKey, { total: number; percent: n
 };
 
 /**
+ * Le poids d'une mesure pour les tableaux de `/Activite`, qui couvrent les deux
+ * chambres : une seule entrée sans chambre (`chambre: null`) quand elles s'accordent,
+ * sinon une par chambre où la mesure compte, que l'appelant nomme. Appelé par
+ * `ActiviteFonctionsEncart` et `MesuresRecap`.
+ */
+export function poidsParChambre(m: MetricKey): { chambre: Chambre | null; poids: number }[] {
+  const an = poidsMesure(m, 'AN');
+  const sn = poidsMesure(m, 'SN');
+  if (an !== null && an === sn) return [{ chambre: null, poids: an }];
+  return [
+    ...(an !== null ? [{ chambre: 'AN' as const, poids: an }] : []),
+    ...(sn !== null ? [{ chambre: 'SN' as const, poids: sn }] : []),
+  ];
+}
+
+/**
+ * Les mesures qui entrent dans le score d'une fonction pour une chambre : celles
+ * d'`ACTIVITE_FUNCTIONS`, plus les interventions en commission au Sénat. Le total et le
+ * pourcentage de la fonction ne changent pas d'une chambre à l'autre.
+ */
+export function mesuresDeFonction(f: FonctionKey, chambre: Chambre): MetricKey[] {
+  const base = ACTIVITE_FUNCTIONS[f].metrics;
+  return chambre === 'SN' && f === 'commission' ? [...base, 'cpInterv'] : base;
+}
+
+/**
  * Le suffixe de colonne de chaque mesure dans `activite_elus_mv` : `cp_<suffixe>` pour
  * le centile, `rang_<suffixe>` pour le rang. C'est la seule correspondance entre les noms
  * de la vue et `MetricKey` : la fiche élu, `/Activite` et le MCP passent tous par
@@ -87,12 +143,14 @@ export const SUFFIXE_COLONNE: Record<MetricKey, string> = {
   cpQuestE: 'quest_e',
   cpPrisesParole: 'prises_parole',
   cpCommPres: 'comm_pres',
+  cpInterv: 'interv',
 };
 
 /**
- * Lit sur une ligne de `activite_elus_mv` les onze centiles (`cp_*`) ou les onze rangs
- * (`rang_*`). Une colonne absente rend null : la vue se lit en `select('*')` pour qu'un
- * code déployé avant sa migration ne casse pas, et la mesure s'affiche alors sans valeur.
+ * Lit sur une ligne de `activite_elus_mv` les douze centiles (`cp_*`) ou les douze rangs
+ * (`rang_*`), `cp_interv` et `rang_interv` étant NULL à l'Assemblée. Une colonne absente
+ * rend null : la vue se lit en `select('*')` pour qu'un code déployé avant sa migration ne
+ * casse pas, et la mesure s'affiche alors sans valeur.
  */
 export function mesuresDeLigne(ligne: object, prefixe: 'cp' | 'rang'): Record<MetricKey, number | null> {
   const l = ligne as Record<string, number | null | undefined>;

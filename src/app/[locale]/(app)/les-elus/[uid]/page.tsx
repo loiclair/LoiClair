@@ -116,6 +116,40 @@ function presidenceGroupe(acteur: {
 }
 
 /**
+ * La présidence d'une commission permanente en cours, pour la pastille de l'en-tête
+ * (LOI-124). Assemblée : un mandat `COMPER` de qualité « Président » sans `dateFin`
+ * dans le jsonb `mandats`, nommé par `organes` (libellé court en pastille, nom complet
+ * en infobulle). Sénat : une ligne `COMSENAT` de `mandats_senat`, qui ne garde que les
+ * mandats en cours, de qualité « Président » ou « Présidente » ; la table n'a que le
+ * libellé court, donc pas d'infobulle.
+ *
+ * Elle suit le mandat, pas la règle du score : un président élu en octobre 2026 a la
+ * pastille, mais ses interventions comptent tant qu'il a présidé moins d'un quart des
+ * comptes rendus (`interv_non_applicable` d'`activite_elus_mv`). Appelé par la page.
+ */
+async function presidenceCommission(
+  acteur: { mandats?: unknown; est_depute_actuel?: boolean | null; est_senateur_actuel?: boolean | null },
+  mandatsSenat: MandatSenatRow[],
+): Promise<{ court: string; long: string | null } | null> {
+  if (acteur.est_senateur_actuel) {
+    const m = mandatsSenat.find((r) => r.type === 'COMSENAT' && /^pr[ée]sidente?$/i.test(r.qualite?.trim() ?? ''));
+    return m?.libelle?.trim() ? { court: m.libelle.trim(), long: null } : null;
+  }
+  if (!acteur.est_depute_actuel || !Array.isArray(acteur.mandats)) return null;
+  const mandat = (acteur.mandats as Record<string, unknown>[]).find((m) =>
+    m?.typeOrgane === 'COMPER'
+    && !m.dateFin
+    && (m.infosQualite as { codeQualite?: string } | undefined)?.codeQualite === 'Président');
+  const ref = (mandat?.organes as { organeRef?: string } | undefined)?.organeRef;
+  if (!ref) return null;
+  const [organe] = await sql<{ libelle: string | null; libelle_abrege: string | null }[]>`
+    select libelle, libelle_abrege from organes where uid = ${ref}`;
+  const long = organe?.libelle?.trim() || null;
+  const court = organe?.libelle_abrege?.trim() || long;
+  return court ? { court, long: long !== court ? long : null } : null;
+}
+
+/**
  * Le mandat que l'élu a quitté, pour la fiche d'un ancien élu (`estAncienElu`) :
  * la pastille « Ancien député » et, quand elle est connue, la date de fin. `null`
  * pour un élu en exercice, un ministre ou le Président de la République.
@@ -320,7 +354,8 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
         a.votes_finaux_solennels, a.votes_delegues, a.taux_delegation,
         a.place_hemicycle,
         a.nb_amendements_auteur, a.nb_amendements_cosignataire, a.amendements_par_sort,
-        a.nb_questions_orales, a.nb_questions_ecrites, a.nb_prises_parole, a.periodes_president_groupe, a.periodes_gouvernement,
+        a.nb_questions_orales, a.nb_questions_ecrites, a.nb_prises_parole, a.nb_interventions_commission,
+        a.periodes_president_groupe, a.periodes_gouvernement,
         a.email, a.telephone, a.profil_url, a.twitter_url, a.instagram_url, a.facebook_url, a.linkedin_url,
         a.url_profil_officiel, a.wikipedia_titre, a.adresse_circonscription,
         a.est_depute_actuel, a.est_senateur_actuel, a.est_ministre_actuel,
@@ -633,7 +668,10 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     }
   }
 
-  const libelleParOrgane = await libellesOrganes(acteur.mandats);
+  const [libelleParOrgane, presidenceDeCommission] = await Promise.all([
+    libellesOrganes(acteur.mandats),
+    presidenceCommission(acteur, mandatsSenatRows),
+  ]);
   const dateMandat = dateDuMandat(acteur as Parameters<typeof dateDuMandat>[0]);
   // La ligne de chambre reprend la date de l'en-tête (voir `dateDuMandat`) : sans
   // ce report, un suppléant lisait en tête son arrivée et, dans la liste,
@@ -853,12 +891,14 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     cpPart: number | null; cpDoss: number | null; cpCosign: number | null; cpRapp: number | null; cpRappCtrl: number | null;
     cpAmendAuteur: number | null; cpAmendCosign: number | null;
     cpQuestO: number | null; cpQuestE: number | null; cpPrisesParole: number | null;
-    cpCommPres: number | null;
+    cpCommPres: number | null; cpInterv: number | null;
     nb_dossiers_inities: number; nb_textes_cosignes: number; nb_rapporteur: number; nb_rapports_controle: number;
     nb_amendements_auteur: number; nb_amendements_cosignataire: number;
     nb_questions_orales: number; nb_questions_ecrites: number;
     nb_prises_parole: number;
     nb_commission_presences: number | null;
+    nb_interventions_commission: number;
+    intervNonApplicable: boolean;
     joursActifs: number;
     debutDecompte: string;
     // Distingue les motifs de score absent, pour que la fiche dise lequel (D-123).
@@ -909,6 +949,9 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     nb_questions_ecrites: number | null;
     nb_prises_parole: number | null;
     nb_commission_presences: number | null;
+    // Colonnes de `2026-12-11_activite_interventions_senat.sql` (LOI-124).
+    nb_interventions_commission: number | null;
+    interv_non_applicable: boolean;
     taux_participation_votes_finaux: number | null;
     date_debut_mandat: string | null;
     jours_actifs: number | null;
@@ -976,6 +1019,8 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
         nb_questions_ecrites: ligne.nb_questions_ecrites ?? 0,
         nb_prises_parole: ligne.nb_prises_parole ?? 0,
         nb_commission_presences: ligne.nb_commission_presences ?? null,
+        nb_interventions_commission: ligne.nb_interventions_commission ?? 0,
+        intervNonApplicable: ligne.interv_non_applicable ?? false,
         joursActifs: ligne.jours_actifs ?? 0,
         debutDecompte,
         estPresidentChambre: ligne.est_president_chambre,
@@ -1111,6 +1156,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       acteur={acteurSansMandats as unknown as React.ComponentProps<typeof EluProfileClient>['acteur']}
       fonctionBureau={fonctionBureau(acteur as Parameters<typeof fonctionBureau>[0])}
       presidenceGroupe={presidenceGroupe(acteur)}
+      presidenceCommission={presidenceDeCommission}
       anciennePresidence={anciennePresidence()}
       dateMandat={dateMandat}
       mandatTermine={termine}

@@ -68,7 +68,7 @@ export const TRADUCTIONS_PAR_ROUTE: Record<string, string[]> = {
   '(app)/dossiers-legislatifs/[uid]/resume-ia': ['ceQuiMeConcerne', 'scrutinVotes', 'amendementPage'],
   '(app)/Facts/succes-legislatif/efficacite': ['answerSuccesLegislatifEfficacite'],
   '(app)/Facts/succes-legislatif/volume': ['answerSuccesLegislatif'],
-  '(app)/les-elus/[uid]': ['definitions', 'answerActivite.badgePresidentGroupe'],
+  '(app)/les-elus/[uid]': ['definitions', 'answerActivite.badgePresidentGroupe', 'answerActivite.badgePresidentCommission', 'answerActivite.badgePresidentCommissionTooltip'],
   '(app)/Scrutins/[uid]': ['scrutinVotes'],
   '(app)/Amendements/[uid]': ['scrutinVotes', 'amendementPage'],
   '(app)/Month': ['month'],

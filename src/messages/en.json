@@ -765,7 +765,7 @@
         "legiferer": "Draft law: initiate texts, draft and co-sign amendments to modify legislation.",
         "deliberer": "Debate and decide in plenary: vote on texts and speak in the chamber.",
         "controler": "Scrutinise the Government: produce information and inquiry reports, question ministers through oral and written questions.",
-        "commission": "Examine bills in committee: report on a government or private member's bill, and sit in examination meetings."
+        "commission": "Examine bills in committee: report on a government or private member's bill, sit in examination meetings and, in the Senate, speak in them."
       },
       "metrics": {
         "cpPart": "Final votes (all ballots)",
@@ -778,7 +778,8 @@
         "cpQuestO": "Oral questions",
         "cpQuestE": "Written questions",
         "cpPrisesParole": "Speeches",
-        "cpCommPres": "Committee attendances"
+        "cpCommPres": "Committee attendances",
+        "cpInterv": "Committee contributions"
       },
       "mesures": {
         "cpDoss": "{count, plural, one {bill introduced} other {bills introduced}}",
@@ -791,7 +792,12 @@
         "cpQuestO": "{count, plural, one {oral question} other {oral questions}}",
         "cpQuestE": "{count, plural, one {written question} other {written questions}}",
         "cpRapp": "{count, plural, one {bill as rapporteur} other {bills as rapporteur}}",
-        "cpCommPres": "{count, plural, one {committee attendance} other {committee attendances}}"
+        "cpCommPres": "{count, plural, one {committee attendance} other {committee attendances}}",
+        "cpInterv": "{count, plural, one {committee contribution} other {committee contributions}}"
+      },
+      "poidsChambre": {
+        "AN": "Assembly",
+        "SN": "Senate"
       }
     },
     "metaMandat": "Mandate",
@@ -1017,7 +1023,7 @@
     "departementLabel": "Department",
     "circoOrdinal": "constituency {num}",
     "joursActifsTooltip": "The count starts when the legislature opened in the Assembly (18 July 2024) or when the senators elected in September 2023 took office (2 October 2023), 2026 re-elected senators included, or on taking office if that came later. Ministerial and group leadership periods are removed from it. It is used to relate activity to the length of the mandate.",
-    "activiteSectionDesc": "Eleven measures relative to days in office: the rank compares the member with other {chambre, select, AN {MPs} other {senators}}, 1<sup>st</sup> being the most active.",
+    "activiteSectionDesc": "{chambre, select, AN {Eleven} other {Twelve}} measures relative to days in office: the rank compares the member with other {chambre, select, AN {MPs} other {senators}}, 1<sup>st</sup> being the most active.",
     "rangSuffixe": "{rang, selectordinal, one {st} two {nd} few {rd} other {th}}",
     "scoreSur100": "score {score, number}/100",
     "textesSectionDesc": "Texts introduced by this official, then those they co-signed or reported on.",
@@ -1096,7 +1102,6 @@
     "roleSenatrice": "Senator",
     "permanenceLabel": "Local office",
     "permanenceMapAria": "{adresse}: view on Google Maps (opens in a new tab)",
-    "chiffreParoles": "<b>{count, number}</b> {count, plural, one {speech} other {speeches}} this term",
     "chiffreDeposes": "<b>{count, number}</b> {count, plural, one {bill introduced} other {bills introduced}}",
     "chiffreCosignes": "<b>{count, number}</b> co-signed or reported on",
     "chiffreQuestionsEcrites": "<b>{count, number}</b> {count, plural, one {written question} other {written questions}}",
@@ -1210,7 +1215,13 @@
     "joursComptesPhrase": "Days counted: {periodes}.",
     "classementPossiblePhrase": "Ranking possible around {date}, if the term continues.",
     "missionFlashTag": "Flash mission",
-    "missionFlashPdf": "Conclusions (PDF)"
+    "missionFlashPdf": "Conclusions (PDF)",
+    "speechesTitle": "Speeches",
+    "chiffreParolesSeance": "<b>{count, number}</b> {count, plural, one {speech} other {speeches}} in the chamber this term",
+    "chiffreInterventionsCommission": "<b>{count, number}</b> {count, plural, one {intervention} other {interventions}} in committee this term",
+    "presidenceCommission": "Committee chair: {commission}",
+    "intervHorsScoreAssemblee": "Not scored in the Assembly: a quarter to a third of the meetings of several committees are only published as video, with no written record to read. The figure therefore misses some contributions, and ranking MPs on it would penalise members of those committees.",
+    "intervNonApplicable": "Not counted in the score: this member chaired at least a quarter of the meetings of a standing committee, where their speaking is mostly running the debate, which the count leaves out. The measure leaves their score along with its weight."
   },
   "kpis": {
     "pageTitle": "The facts",
@@ -2884,7 +2895,7 @@
     "concept2Etape3Titre": "Weighted average",
     "concept2Etape3Desc": "The percentiles are averaged across the four functions of the mandate, which do not carry equal weight: Legislate 25%, Deliberate 20%, Scrutinise 25%, Examine bills 30%.",
     "concept2Etape4Titre": "Measures dropped when they do not apply",
-    "concept2Etape4Desc": "Vote participation for members whose rate cannot be established, committee attendance for those who sit on no committee. The measure leaves the calculation together with its weight, and the member leaves the ranking that produces it so as not to shift everyone else's. The score therefore rests on 9, 10 or 11 measures depending on the profile.",
+    "concept2Etape4Desc": "Vote participation for members whose rate cannot be established, committee attendance for those who sit on no committee, committee contributions for a Senate committee chair, whose speaking there is mostly running the debate. The measure leaves the calculation together with its weight, and the member leaves the ranking that produces it so as not to shift everyone else's. The score therefore rests on 9 to 11 measures in the Assembly, 9 to 12 in the Senate, depending on the profile.",
     "concept2Note": "Members with fewer than 180 active days in office are not ranked. That threshold is the one used by NosDéputés.fr.",
     "sectionInNumbers": "In numbers",
     "tableTitle": "Ranking of parliamentarians in office",
@@ -2923,12 +2934,12 @@
     "methodologyTitle": "Methodology",
     "methodologyPerimetre": "Scope — {an} MPs and {sn} senators in office, 17th legislature. Three different headcounts therefore coexist on this page, and the gap between them is deliberate. Serving ministers leave the table: holding a government position suspends normal parliamentary activity. Members with fewer than 180 effective mandate days then stay in the table but without a score, for lack of being comparable. So do the presiding officers of both chambers: chairing rules out most of what is measured, and the score read that as inactivity. So do the leaders of political groups: organising the group and aligning its positions appears in no counter. And when a member stops leading a group, the days spent leading it count neither in their time in office nor in their measures (see Normalisation). A rank is therefore read against ranked members only, not against the chamber's full membership: {an} MPs in office, {anTableau} in the table, {anClasses} ranked; {sn} senators, {snTableau} in the table, {snClasses} ranked. Former ministers back as MPs or senators stay in the ranking, but their ministerial period is deducted from their active days (see Normalisation). What they did as ministers does not count: their government's bills are neither initiated bills nor co-signed texts, and their speeches from the Government bench are not floor speeches. Data covers the current mandate, since 18 July 2024 for MPs and since 2 October 2023 for senators, with two caveats, both on the Assembly side: NA session records released as open data start on 9 October 2024, and its questions on 1 October 2024.",
     "methodologyCentile": "Percentiles — For each metric, each member's value is converted to a percentile (0–100) relative to other members of the same chamber (NA and Senate calculated separately). A percentile of 80 means \"top 20% of MPs\" or \"top 20% of senators\" — never a cross-chamber mix. This avoids structurally penalising a chamber whose legislative calendar or culture differs from the other. When many members share exactly the same value, they all receive the percentile at the middle of their group: on a metric where half the chamber sits at zero, that zero is worth about 25, not 50. Intended consequence: a chamber's average score sits around 50, as a percentile-based score should. Two consequences are worth knowing. The percentile caps the effect of volume: in the Senate, a member who asked several hundred written questions receives the top percentile on that measure and still ranks among the very last. However high the volume, the percentile cannot exceed 100, and this measure weighs only 0.25 points out of 10. Conversely, when nearly all members have close values, a tiny gap weighs heavily: in the Senate, where participation rates are almost all close to 100%, a single missed vote can cost dozens of places.",
-    "methodologyScore": "Weighted composite score — Weighted average of the available percentiles (9 to 11 depending on the member), themselves computed on daily rates (counter ÷ active days). Each measure carries the weight of the effort it demands, for a total of 10 pts: Legislate (25%) — bill initiated 1.25; amendment author 0.75; co-signed text 0.3; amendment co-signer 0.2; Deliberate (20%) — final votes (all ballots) 1.25; floor speeches 0.75; Scrutinise (25%) — oversight report 1.75; oral questions 0.5; written questions 0.25; Examine bills (30%) — bill rapporteur 1.75; committee attendance 1.25. Voting and committee attendance carry the same weight: the first can be delegated but decides, the second costs hours every week, where bills are actually written. A metric that cannot be computed for a member is dropped along with its weight, and the denominator becomes the sum of the weights actually available: vote participation when it is not established, committee attendance for a member who sits on none.",
+    "methodologyScore": "Weighted composite score — Weighted average of the available percentiles (9 to 12 depending on the member), themselves computed on daily rates (counter ÷ active days). Each measure carries the weight of the effort it demands, for a total of 10 pts: Legislate (25%) — bill initiated 1.25; amendment author 0.75; co-signed text 0.3; amendment co-signer 0.2; Deliberate (20%) — final votes (all ballots) 1.25; floor speeches 0.75; Scrutinise (25%) — oversight report 1.75; oral questions 0.5; written questions 0.25; Examine bills (30%) — bill rapporteur 1.75; committee attendance 1.25 in the Assembly, 0.5 in the Senate; committee contributions 0.75, in the Senate only. In the Assembly, voting and committee attendance carry the same weight: the first can be delegated but decides, the second costs hours every week, where bills are actually written. In the Senate, attendance gives up 0.75 to speaking in committee, whose written records cover almost every meeting there. A metric that cannot be computed for a member is dropped along with its weight, and the denominator becomes the sum of the weights actually available: vote participation when it is not established, committee attendance for a member who sits on none, committee contributions for a Senate committee chair.",
     "methodologyFenetre": "Time window — Every metric is computed over each member's current mandate, never over their pre-mandate history. For MPs, the window starts on 18 July 2024 (start of the 17th legislature), except on two measures the Assembly does not publish that far back: questions start on 1 October 2024 and speeches on 9 October 2024. For senators, it starts on 2 October 2023 (2023 senatorial election) and holds for all eleven measures, the Senate publishing its full history. A senator re-elected in September 2026 keeps that cut-off: their mandate carries on without a break, and their activity since 2023 still counts. That is the only reason the cut-offs differ from one measure to the next on the Assembly side: they follow what each source makes available, never a rule of the score's own. Concretely: a dossier, a co-signed text, a report or an amendment is credited to a member only if its tabling date is later than the cut-off for their mandate. A senator re-elected in 2023 does not regain the activity of their previous mandates, even on dossiers still in shuttle today — comparison remains fair to members who entered office at the same date. A member who changes chamber starts from zero: an MP elected senator in 2026 takes neither their activity nor their days as an MP with them, and neither does a senator who becomes an MP.",
     "methodologyNormalisation": "Normalisation by active days — Each counter (initiated bills, amendments, questions, speeches, committee attendance…) is divided by the number of active days since the member's effective start of office, or since the start of the time window when that is later (ministerial and group leadership periods are excluded from the denominator). The result is a daily rate, compared between members of the same chamber. Raw counts remain shown everywhere — the number of active days is exposed alongside the score for transparency. Members with fewer than 180 active days: excluded from the ranking (score unavailable) with an “Unranked — mandate shorter than 6 months” badge, but their raw counts remain visible. The presiding officers of both chambers carry an “Unranked: presides over the chamber” badge, under the same rule. Leaders of political groups carry an “Unranked: leads a political group” badge. This threshold aligns LoiClair with NosDéputés.fr's practice (6 months for their summary). Former group leaders: leadership dates come from the National Assembly's open data. The days spent leading a group are removed from active days, and each measure keeps only what falls outside them, on the date of the filing, question, sitting, meeting, vote or amendment; as a co-signature is undated, the filing date of the text applies. A closed gap of less than 7 days left between a leadership period and the start or end of a mandate, or between two leadership periods, also counts as leadership. The 180-day threshold applies to the remaining days. Days between an appointment to the Government and the loss of the seat, about a month, are removed in the same way; those of an outgoing minister elected to the Assembly in summer 2024, who was in government before taking the seat, still count. On the member's page, the lists of texts, amendments, questions and speeches cover the whole mandate.",
     "methodologyLimites": "Limitations — The score is descriptive, not normative. A low score on co-signatures may reflect deep committee work rather than inactivity. Some measures reward a way of working as much as the amount of work: co-signing bills and amendments as a group, being appointed rapporteur on a bill, producing an oversight report. Being appointed rapporteur, moreover, does not depend on the member alone: the committee decides. Measured against their share of seats, the share of reports obtained sets groups several times apart, while their committee attendance falls within a far narrower spread. So this is not a difference in effort: the groups most often appointed rapporteur are not the most present ones, nor the other way round. A group kept away from positions of responsibility starts at a disadvantage on a measure that carries 17.5% of the score. The ranking should be read as an exploration tool, not a verdict. Participation, not attendance — the figure measures whether a position was recorded for the member, not whether they were physically in the chamber. Proxy votes count, and there are many: a third of the votes cast in a solemn ballot at the NA. In the Senate, only solemn public ballots publish named proxies. On the others, nothing separates those present from those represented. That is also what explains the gap between the two chambers, which comes down to the type of ballot far more than to diligence: a solemn ballot at the NA gathers far more MPs than an ordinary one, and a vote on a whole text in the Senate records almost every senator. Final votes, not solemn ballots: the score's measure counts every final vote, ordinary ballots included, rather than solemn ballots alone, whose rate an MP's page also shows. Most solemn ballots are also final votes, but participation in them tightens between 85% and 100% for most MPs: one or two absences would cost dozens of places, the flaw seen in the Senate. Untracked absences — parental leave, sick leave and official missions are not published in open data. A member on three months' maternity leave will mechanically see her daily rate drop without that reflecting her engagement. Ministerial periods, on the other hand, are properly excluded from the active-days count. Volume without quality weighting — an adopted amendment counts as much as a rejected one; a bill enacted into law counts as much as one that never reached the floor. This is a deliberate choice: weighting by success would mechanically advantage the current majority and penalise the principled positions of the opposition.",
     "pageMetaTitle": "Which parliamentarians are the most active? — LoiClair",
-    "pageMetaDesc": "Composite ranking of active parliamentarians across 11 metrics (votes, bills initiated, co-signed texts, legislative and oversight reports, amendments, questions, speeches, committee attendance), normalised by active days.",
+    "pageMetaDesc": "Composite ranking of active parliamentarians across 11 metrics, 12 in the Senate (votes, bills initiated, co-signed texts, legislative and oversight reports, amendments, questions, speeches, committee attendance, committee contributions in the Senate), normalised by active days.",
     "searchTitle": "Find a parliamentarian",
     "searchPlaceholder": "Search by name…",
     "searchNoResult": "No parliamentarian found",
@@ -3022,6 +3033,13 @@
         "fenetre": "MPs since 18 July 2024, senators since 2 October 2023, including those re-elected in 2026.",
         "compte": "Recorded attendance at meetings of standing, special, inquiry and European committees, missions, joint committees, delegations, friendship groups and study groups. Standing in for a colleague counts as attendance.",
         "exclut": "Rapporteur hearings and field visits, which the two chambers do not document the same way. Plenary sittings too: the Assembly publishes no attendance sheet for the chamber floor, unlike the Senate."
+      },
+      "cpInterv": {
+        "quoi": "Speaking in committee, where bills are amended before reaching the floor: questions to rapporteurs and to the people heard, defending amendments, explanations of vote. As on the floor, more than twenty words are needed.",
+        "source": "Committee records published online by both chambers: one page per meeting in the Assembly, one page per week and per committee in the Senate.",
+        "fenetre": "MPs since 18 July 2024, senators since 2 October 2023, including those re-elected in 2026.",
+        "compte": "Paragraphs of more than twenty words opened by the member's name, rapporteurs included, in the records of the committees and bodies whose attendance is counted. A paragraph published by two committees, for a joint meeting, counts once. In the Senate only: in the Assembly, the figure is shown but does not count towards the score.",
+        "exclut": "Chairing the meeting; friendship groups, study groups and joint committees, which almost never publish a record; meetings only published as video. A senator who chaired at least a quarter of the meetings of a standing committee is not scored on this measure."
       }
     },
     "mesureLabels": {
@@ -3033,10 +3051,10 @@
       "colFonction": "Function",
       "colPoids": "Weight",
       "recapTitle": "What each measure contains",
-      "recapDesc": "Eleven measures and their weight in the score. Open a measure to see its source, the period it covers, what it counts and what it leaves out.",
+      "recapDesc": "Twelve measures and their weight in the score; in the Assembly, committee contributions stay out of the score. Open a measure to see its source, the period it covers, what it counts and what it leaves out.",
       "quoi": "What it is"
     },
-    "methodologyMaj": "Last modified: the method described here was settled on {date}. The eleven weightings are written in <github>a single file of the source code</github>, which the Postgres view that produces the score copies as is.",
+    "methodologyMaj": "Last modified: the method described here was settled on {date}. The weightings, including the two that differ in the Senate, are written in <github>a single file of the source code</github>, which the Postgres view that produces the score copies as is.",
     "chartTitleContribAN": "What makes up each group's score in the National Assembly",
     "chartTitleContribSN": "What makes up each group's score in the Senate",
     "chartDescContrib": "Average points each function adds: the full bar is the group's average score.",
@@ -3049,7 +3067,7 @@
     "anneeSansAN": "The National Assembly has no data for {annee}: the 17th legislature began on 18 July 2024.",
     "podiumVide": "No member of this chamber is ranked in {annee}.",
     "pageMetaTitleAnnee": "Which members of parliament were the most active in {annee}? — LoiClair",
-    "pageMetaDescAnnee": "Ranking of sitting members of parliament by their activity in {annee}: 11 measures (votes, bills, reports, amendments, questions, speeches, committees), relative to their days in office that year.",
+    "pageMetaDescAnnee": "Ranking of sitting members of parliament by their activity in {annee}: 11 measures, 12 in the Senate (votes, bills, reports, amendments, questions, speeches, committees), relative to their days in office that year.",
     "tableTitleAnnee": "Ranking of sitting members of parliament, {annee}",
     "tableCountAnnee": "{count} sitting members of parliament who sat in {annee}",
     "tableCountRankedAnnee": "· {ranked} ranked, {unranked} without a score (presiding the chamber or a group).",
@@ -3070,7 +3088,11 @@
     "scoreCalcule": "Score computed {periodes}.",
     "joursComptes": "Days counted: {periodes}.",
     "badgeJoursEcartes": "Unranked: fewer than 180 counted days",
-    "badgeJoursEcartesTooltip": "Days in Government are not counted, and fewer than 180 days of mandate remain. The figures shown cover those remaining days only."
+    "badgeJoursEcartesTooltip": "Days in Government are not counted, and fewer than 180 days of mandate remain. The figures shown cover those remaining days only.",
+    "methodologyInterventionsCommission": "Committee contributions — They count towards the score in the Senate only, with a weight of 0.75 taken from committee attendance (0.5 instead of 1.25): the Examine bills function stays at 30%. A contribution is a paragraph of a committee record that opens with the member's name, longer than 20 words, excluding chairing the meeting: the same rule as speeches on the floor. Rapporteurs count like any other speaker. Scope: the committees and bodies whose attendance is counted, except friendship groups, study groups and joint committees, which almost never publish a record. A meeting whose proceedings are only published as video is not read. In the Senate, 86% to 96% of the meetings of each standing committee have a written record. In the Assembly, a quarter to a third of the meetings of the economic affairs, sustainable development and cultural affairs committees, and most delegation meetings, exist only as video: the figure is shown on each MP's page, but it does not count towards the score, which would rank members of those committees low for want of a written record. A senator who chaired at least a quarter of the records of a standing committee is not scored on this measure: their speaking there is mostly running the debate, which the count leaves out. The measure leaves their score along with its weight, like the participation of the President of the Senate.",
+    "colInterv": "Contributions",
+    "badgePresidentCommission": "Committee contributions not counted: committee chair",
+    "badgePresidentCommissionTooltip": "A senator who chaired at least a quarter of the meetings of a standing committee: their speaking there is mostly running the debate. Their committee contributions leave their score along with their weight; they stay ranked on their other measures."
   },
   "answerSuccesLegislatif": {
     "sectionAnswer": "The answer",
@@ -5452,7 +5474,8 @@
       "cpCommPres": "{n, plural, one {committee meeting} other {committee meetings}}",
       "cpRappCtrl": "{n, plural, one {government scrutiny report} other {government scrutiny reports}}",
       "cpQuestO": "{n, plural, one {oral question} other {oral questions}}",
-      "cpQuestE": "{n, plural, one {written question} other {written questions}}"
+      "cpQuestE": "{n, plural, one {written question} other {written questions}}",
+      "cpInterv": "{n, plural, one {committee contribution} other {committee contributions}}"
     },
     "mesureCourte": {
       "cpPart": "Voting turnout",
@@ -5465,7 +5488,8 @@
       "cpCommPres": "Committee",
       "cpRappCtrl": "Scrutiny",
       "cpQuestO": "Oral questions",
-      "cpQuestE": "Written questions"
+      "cpQuestE": "Written questions",
+      "cpInterv": "Committee contributions"
     },
     "toutTelecharger": "Download the {n} cards",
     "lienPartage": "Share",

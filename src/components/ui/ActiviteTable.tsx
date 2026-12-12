@@ -11,7 +11,7 @@ import { Link } from '@/i18n/navigation';
 import { ArrowUpDown, ArrowUp, ArrowDown, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ACTIVITE_FUNCTIONS, ACTIVITE_WEIGHTS, formatPoids, formatScore, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
+import { ACTIVITE_FUNCTIONS, formatPoids, formatScore, mesuresDeFonction, poidsMesure, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 
 export type ActiviteRow = {
   uid: string;
@@ -32,6 +32,7 @@ export type ActiviteRow = {
   nb_questions_ecrites: number;
   nb_prises_parole: number;
   nb_commission_presences: number | null;
+  nb_interventions_commission: number;
   score: number | null;
   cpPart: number | null;
   cpDoss: number | null;
@@ -44,6 +45,8 @@ export type ActiviteRow = {
   cpQuestE: number | null;
   cpPrisesParole: number | null;
   cpCommPres: number | null;
+  /** Sénat seulement ; null à l'Assemblée et chez un président de commission. */
+  cpInterv: number | null;
   joursActifs: number;
   // Sous-score et rang de chaque fonction, calculés par la vue (même convention
   // `RANK()` que `rang`, D-029) ; null hors classement.
@@ -59,6 +62,9 @@ export type ActiviteRow = {
   /** Des jours au Gouvernement sont retirés du mandat : un score absent se dit alors en jours
    *  comptés, présidence passée comprise, comme sur la fiche. */
   estAncienMembreGouvernement: boolean;
+  /** Sénateur qui préside une commission permanente au sens du score (colonne
+   *  `interv_non_applicable`) : classé, sans ses interventions en commission. */
+  intervNonApplicable: boolean;
   /** Pastille de la dernière fonction quittée (présidence de groupe ou Gouvernement),
    *  déjà traduite, avec son infobulle (date de fin, dates comptées) ; null sans aucune
    *  sur la période. */
@@ -99,6 +105,8 @@ interface ActiviteTableProps {
     badgePresidentChambreTooltip: string;
     badgePresidentGroupe: string;
     badgePresidentGroupeTooltip: string;
+    badgePresidentCommission: string;
+    badgePresidentCommissionTooltip: string;
     badgeAncienPresident: string;
     badgeAncienPresidentTooltip: string;
     badgeJoursEcartes: string;
@@ -118,6 +126,7 @@ interface ActiviteTableProps {
     colQuestE: string;
     colPrisesParole: string;
     colCommPres: string;
+    colInterv: string;
     viewLabelPrefix: string;
     viewScoreGlobal: string;
     fonctionLabelLegiferer: string;
@@ -387,6 +396,7 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                                   cpQuestE: labels.colQuestE,
                                   cpPrisesParole: labels.colPrisesParole,
                                   cpCommPres: labels.colCommPres,
+                                  cpInterv: labels.colInterv,
                                 };
                                 const metricValues: Record<MetricKey, number | null> = {
                                   cpPart: row.cpPart,
@@ -400,6 +410,7 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                                   cpQuestE: row.cpQuestE,
                                   cpPrisesParole: row.cpPrisesParole,
                                   cpCommPres: row.cpCommPres,
+                                  cpInterv: row.cpInterv,
                                 };
                                 return FONCTION_ORDER.map((fk) => {
                                   const f = ACTIVITE_FUNCTIONS[fk];
@@ -410,8 +421,8 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                                         <span className="text-[10px] text-muted-foreground tabular-nums">{f.percent}&nbsp;%</span>
                                       </div>
                                       <div className="space-y-1.5">
-                                        {f.metrics.map((m) => {
-                                          const w = ACTIVITE_WEIGHTS[m];
+                                        {mesuresDeFonction(fk, row.chambre).map((m) => {
+                                          const w = poidsMesure(m, row.chambre) ?? 0;
                                           const value = metricValues[m];
                                           return (
                                             <div key={m}>
@@ -492,6 +503,20 @@ export function ActiviteTable({ rows, color, labels, chambres = ['AN', 'SN'], li
                                   : row.estAncienMembreGouvernement ? labels.badgeJoursEcartesTooltip
                                   : row.estAncienPresidentGroupe ? labels.badgeAncienPresidentTooltip : labels.badgeNonClasseTooltip}
                               </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                        {/* Sénateur classé dont les interventions en commission ne comptent
+                            pas (LOI-124) : même style que le motif d'absence de score. */}
+                        {row.intervNonApplicable && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide cursor-help bg-muted text-foreground">
+                                {labels.badgePresidentCommission}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">
+                              <p>{labels.badgePresidentCommissionTooltip}</p>
                             </TooltipContent>
                           </Tooltip>
                         )}

@@ -29,13 +29,14 @@ from _db import connexion
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env.local")
 
-# Les dix compteurs que les deux vues partagent. La participation n'y est pas : c'est un
+# Les onze compteurs que les deux vues partagent. La participation n'y est pas : c'est un
 # taux, dont les termes par année sont vérifiés à l'écriture (`import_scrutins_cloud.py`,
 # `sync_senat.py`).
 COMPTEURS = (
     "nb_dossiers_inities", "nb_textes_cosignes", "nb_rapporteur", "nb_rapports_controle",
     "nb_amendements_auteur", "nb_amendements_cosignataire", "nb_questions_orales",
     "nb_questions_ecrites", "nb_prises_parole", "nb_commission_presences",
+    "nb_interventions_commission",
 )
 
 
@@ -56,7 +57,7 @@ def comparer_annees_au_cumul(cur) -> None:
     """)
     lignes = [r for r in cur.fetchall() if r[3]]
     if not lignes:
-        print("✅ Somme des années = cumul, pour les dix compteurs")
+        print(f"✅ Somme des années = cumul, pour les {len(COMPTEURS)} compteurs")
         return
     exemples = "; ".join(f"{p} {n} ({u}) : {', '.join(cols)}" for u, p, n, cols in lignes[:10])
     signaler_anomalie(

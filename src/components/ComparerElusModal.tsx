@@ -18,7 +18,7 @@ import { Link } from '@/i18n/navigation';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import PhotoEluVignette from '@/components/PhotoEluVignette';
 import { InfoBulle } from '@/components/InfoBulle';
-import { ACTIVITE_FUNCTIONS, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
+import { mesuresDeFonction, type FonctionKey, type MetricKey } from '@/lib/activite-weights';
 import { filterActeurs, loadActeurIndex, type ActeurIndex, type ActeurMeta } from '@/lib/search/acteur-index';
 import type { ComparerElusResponse, EluCompare } from '@/app/api/comparer-elus/route';
 
@@ -349,8 +349,10 @@ export default function ComparerElusModal({ elus, onRemplacer, onClose }: Props)
                       />
                       {/* Les mesures brutes, elles, restent chez un élu hors classement,
                           comme sur sa fiche. Le libellé est au pluriel : il sert aux deux
-                          comptes à la fois. */}
-                      {ACTIVITE_FUNCTIONS[f].metrics.map((m) => (
+                          comptes à la fois. Les mesures du Sénat, qui comptent les
+                          interventions en commission : à l'Assemblée elles restent un
+                          chiffre brut, hors score, comme sur la fiche (LOI-124). */}
+                      {mesuresDeFonction(f, 'SN').map((m) => (
                         <LigneChiffres
                           key={m}
                           libelle={m === 'cpPart' ? t('comparer.participation') : t(`activite.mesures.${m}` as Parameters<typeof t>[0], { count: 2 })}

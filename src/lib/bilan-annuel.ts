@@ -19,6 +19,8 @@ import {
   ACTIVITE_FUNCTIONS,
   ACTIVITE_WEIGHTS,
   SUFFIXE_COLONNE,
+  mesuresDeFonction,
+  type Chambre,
   type FonctionKey,
   type MetricKey,
 } from '@/lib/activite-weights'
@@ -41,11 +43,14 @@ export type BilanDonnees = {
     url_profil_officiel: string | null
     groupe: { uid: string; libelle: string | null; libelle_abrege: string | null } | null
   }
-  /** La ligne d'`activite_elus_annee_mv` au jour du gel ; seuls ces cinq champs sont lus.
+  /** La ligne d'`activite_elus_annee_mv` au jour du gel ; seuls ces six champs sont lus.
+   *  `chambre` choisit les mesures de chaque fonction (au Sénat, les interventions en
+   *  commission comptent ; LOI-124).
    *  `ancien_president_groupe` et `ancien_membre_gouvernement` : des jours de l'année sont
    *  écartés pour une présidence de groupe ou un Gouvernement quittés depuis ; absents d'un
    *  gel antérieur à la migration des vues du 2026-12-02. */
   activite: {
+    chambre?: Chambre
     date_debut_mandat?: string | null
     jours_actifs?: number | null
     ancien_president_groupe?: boolean
@@ -161,13 +166,18 @@ export type RecapBloc =
   | { type: 'forcePalier'; palier: Palier }
   | { type: 'chiffre'; item: MesureAffichee }
 
-/** Ordre d'affichage des chiffres bruts : par fonction, comme la méthodologie. */
-const ORDRE_MESURES: MetricKey[] = [
-  ...ACTIVITE_FUNCTIONS.deliberer.metrics,
-  ...ACTIVITE_FUNCTIONS.legiferer.metrics,
-  ...ACTIVITE_FUNCTIONS.commission.metrics,
-  ...ACTIVITE_FUNCTIONS.controler.metrics,
-]
+/** Chambre du bilan, lue dans la ligne figée. Repli sur l'Assemblée, dont les mesures
+ *  sont celles d'`ACTIVITE_FUNCTIONS`, pour une ligne qui ne la porterait pas. */
+function chambreDe(d: BilanDonnees): Chambre {
+  return d.activite.chambre === 'SN' ? 'SN' : 'AN'
+}
+
+/** Ordre d'affichage des chiffres bruts : par fonction, comme la méthodologie. Les
+ *  interventions en commission n'y sont qu'au Sénat : à l'Assemblée, hors score, elles
+ *  n'ont pas de rang, donc pas de palier (LOI-124). */
+function ordreMesures(chambre: Chambre): MetricKey[] {
+  return (['deliberer', 'legiferer', 'commission', 'controler'] as const).flatMap((f) => mesuresDeFonction(f, chambre))
+}
 
 /** Les cosignatures ne font pas une distinction : c'est le geste le moins coûteux du
  *  score (poids 0,2 et 0,3), et un élu qui cosigne beaucoup ne s'en distingue pas. Elles
@@ -187,7 +197,9 @@ function mesureAffichee(d: BilanDonnees, mesure: MetricKey): MesureAffichee | nu
 }
 
 /** Compare deux mesures à palier : meilleur palier, puis poids le plus fort, puis part
- *  la plus faible, puis clé (ordre stable). */
+ *  la plus faible, puis clé (ordre stable). Le départage lit `ACTIVITE_WEIGHTS`, sans
+ *  chambre : les poids du Sénat de LOI-124 (présence 0,5) réordonneraient les
+ *  distinctions des bilans déjà figés, qui ne doivent plus bouger. */
 function comparerMesures(d: BilanDonnees) {
   return (a: MesureAffichee, b: MesureAffichee) =>
     (a.palier ?? 100) - (b.palier ?? 100) ||
@@ -204,7 +216,7 @@ function comparerMesures(d: BilanDonnees) {
  *  commission, participation non établie) ne compte pas : elle sort aussi du score. */
 export function forceDe(d: BilanDonnees): { fonction: FonctionKey; palier: Palier } | null {
   const sansZero = (f: FonctionKey) =>
-    ACTIVITE_FUNCTIONS[f].metrics.every((m) => d.mesures[SUFFIXE_COLONNE[m]]?.valeur !== 0)
+    mesuresDeFonction(f, chambreDe(d)).every((m) => d.mesures[SUFFIXE_COLONNE[m]]?.valeur !== 0)
   const candidates = (Object.keys(ACTIVITE_FUNCTIONS) as FonctionKey[])
     .filter(sansZero)
     .map((fonction) => ({ fonction, palier: palierDe(d.fonctions[fonction]), part: partHonnete(d.fonctions[fonction]) }))
@@ -229,14 +241,14 @@ export function cartesDuBilan(d: BilanDonnees): CarteBilan[] {
 
   const force = forceDe(d)
   if (force) {
-    const mesures = ACTIVITE_FUNCTIONS[force.fonction].metrics
+    const mesures = mesuresDeFonction(force.fonction, chambreDe(d))
       .map((m) => mesureAffichee(d, m))
       .filter((m): m is MesureAffichee => m != null)
     mesures.forEach((m) => montrees.add(m.mesure))
     cartes.push({ type: 'force', fonction: force.fonction, palier: force.palier, mesures })
   }
 
-  const distinctions = ORDRE_MESURES
+  const distinctions = ordreMesures(chambreDe(d))
     .filter((m) => !montrees.has(m) && !HORS_DISTINCTIONS.has(m))
     .map((m) => mesureAffichee(d, m))
     .filter((m): m is MesureAffichee => m != null && m.palier != null)
@@ -256,7 +268,7 @@ export function cartesDuBilan(d: BilanDonnees): CarteBilan[] {
   // carte de chiffres.
   const chiffres = distinctions.length
     ? []
-    : ORDRE_MESURES
+    : ordreMesures(chambreDe(d))
         .filter((m) => !montrees.has(m))
         .map((m) => mesureAffichee(d, m))
         .filter((m): m is MesureAffichee => m != null)

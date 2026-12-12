@@ -112,6 +112,10 @@ interface Acteur {
   nb_questions_orales: number | null;
   nb_questions_ecrites: number | null;
   nb_prises_parole: number | null;
+  /** Interventions en commission sur le mandat (`recalc_nb_interventions_commission()`,
+   *  LOI-124), pour la section Prises de parole : lues sur `acteurs`, comme les prises de
+   *  parole en séance. La carte Activité lit le même compte dans la vue. */
+  nb_interventions_commission: number | null;
   qualite_actuelle: string | null;
   date_debut_mandat: string | null;
   roles_text: string | null;
@@ -144,6 +148,10 @@ interface Props {
    *  (`presidenceGroupe` dans `page.tsx`). `court` est le sigle du groupe, nommé
    *  dans la pastille ; `long` son nom complet, en infobulle. */
   presidenceGroupe?: { court: string; long: string } | null;
+  /** Présidence d'une commission permanente en cours (`presidenceCommission` dans
+   *  `page.tsx`, LOI-124) : libellé court dans la pastille, nom complet en infobulle
+   *  quand on le connaît (Assemblée seulement). */
+  presidenceCommission?: { court: string; long: string | null } | null;
   /** Dernière présidence de groupe close dans la fenêtre de la chambre, nulle chez un
    *  président en fonction (`presidencePassee`). */
   anciennePresidence?: AnciennePresidence | null;
@@ -292,6 +300,7 @@ export default function EluProfileClient({
   acteur,
   fonctionBureau = null,
   presidenceGroupe = null,
+  presidenceCommission = null,
   anciennePresidence = null,
   dateMandat = null,
   mandatTermine = null,
@@ -383,6 +392,16 @@ export default function EluProfileClient({
         // Sans sigle, la pastille nomme déjà le groupe en entier : pas d'infobulle
         // qui la répète.
         tooltip: presidenceGroupe.long !== presidenceGroupe.court ? presidenceGroupe.long : undefined,
+      });
+    }
+    // La présidence d'une commission permanente (LOI-124), même forme.
+    if (presidenceCommission) {
+      pills.push({
+        children: t('presidenceCommission', {
+          commission: presidenceCommission.court,
+          genre: acteur.civ?.trim() === 'Mme' ? 'F' : 'M',
+        }),
+        tooltip: presidenceCommission.long ?? undefined,
       });
     }
     // Ou la présidence quittée (LOI-108), les deux ne se cumulant pas.
@@ -500,6 +519,7 @@ export default function EluProfileClient({
     cpQuestE: activite?.cpQuestE ?? null,
     cpPrisesParole: activite?.cpPrisesParole ?? null,
     cpCommPres: activite?.cpCommPres ?? null,
+    cpInterv: activite?.cpInterv ?? null,
   }), [activite]);
 
   // Le compte de chaque mesure, qui accorde son libellé dans la carte (« 1 dossier
@@ -516,6 +536,7 @@ export default function EluProfileClient({
     cpQuestE: activite?.nb_questions_ecrites ?? null,
     cpPrisesParole: activite?.nb_prises_parole ?? null,
     cpCommPres: activite?.nb_commission_presences ?? null,
+    cpInterv: activite?.nb_interventions_commission ?? null,
   }), [activite]);
 
   const metricRaw = useMemo<Record<MetricKey, string | null>>(() => {
@@ -814,6 +835,7 @@ export default function EluProfileClient({
         nb_prises_parole: acteur.nb_prises_parole ?? 0,
       }
     : activiteScore;
+  const nbInterventionsCommission = acteur.nb_interventions_commission ?? 0;
   const questionsTotal = comptesMandat
     ? comptesMandat.nb_questions_orales + comptesMandat.nb_questions_ecrites
     : questions.length;
@@ -1171,7 +1193,7 @@ export default function EluProfileClient({
     activite: !activiteScore,
     votes: !aDesTaux && votesNominatifs.length === 0 && !activiteScore?.estPresidentChambre,
     affinites: affinites.groupes.length === 0,
-    paroles: dossierGroups.length === 0,
+    paroles: dossierGroups.length === 0 && nbInterventionsCommission === 0,
     textes: textesTotal === 0,
     amendements: !amendSorts && nbAmendCosignes === 0,
     questions: questions.length === 0,
@@ -1711,6 +1733,17 @@ export default function EluProfileClient({
               </div>
               {blocJours(activite)}
             </div>
+            {/* Un président de commission du Sénat reste classé, sans ses interventions
+                (LOI-124) : la pastille le dit avant la ligne sans barre. Même style que
+                celle des présidents de groupe ci-dessus. */}
+            {activite.intervNonApplicable && (
+              <p className="flex items-center gap-1.5" style={{ marginTop: '0.875rem' }}>
+                <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide bg-muted text-foreground">
+                  {tActivite('badgePresidentCommission')}
+                </span>
+                <InfoBulle ariaLabel={t('infoBulleAria')} texte={tActivite('badgePresidentCommissionTooltip')} couleurs={COULEURS_INFO} />
+              </p>
+            )}
             <div className="elu-fonctions">
               {FONCTION_ORDER.map((fk) => (
                 <FonctionRow
@@ -1881,25 +1914,35 @@ export default function EluProfileClient({
         cleStockage={CLE_PLI}
         cle="paroles"
         icone={<IconeSection cle="paroles" />}
-        titre={t('speechesInChamber')}
-        sousTitre={!vide.paroles ? t('speechesIntro', { count: dossierGroups.length }) : undefined}
+        titre={t('speechesTitle')}
+        sousTitre={dossierGroups.length > 0 ? t('speechesIntro', { count: dossierGroups.length }) : undefined}
         badge={titresTraduits.paroles ? <AIBadgeTitre pluriel /> : undefined}
       >
         {!vide.paroles ? (
           <>
             {/* Le total est compté sur tout le mandat (`comptesMandat`) : `interventions`
-                ne couvre que les cinq dossiers listés. */}
-            {comptesMandat && (
+                ne couvre que les cinq dossiers listés. Les interventions en commission
+                n'apparaissent qu'au-dessus de zéro : un compte rendu renvoyé à la vidéo
+                n'est pas lu, et un zéro affirmerait un silence qu'on ne sait pas vérifier. */}
+            {(comptesMandat || nbInterventionsCommission > 0) && (
               <div className="elu-chiffres">
-                <p className="elu-chiffres-bloc">{t.rich('chiffreParoles', { count: comptesMandat.nb_prises_parole, b: chiffre })}</p>
+                {comptesMandat && (
+                  <p className="elu-chiffres-bloc">{t.rich('chiffreParolesSeance', { count: comptesMandat.nb_prises_parole, b: chiffre })}</p>
+                )}
+                {nbInterventionsCommission > 0 && (
+                  <p className="elu-chiffres-bloc">{t.rich('chiffreInterventionsCommission', { count: nbInterventionsCommission, b: chiffre })}</p>
+                )}
               </div>
             )}
             {dossierGroups.slice(0, RESUME).map((g) => (
               <ParoleRow key={g.dossier?.uid ?? '__sans_dossier__'} group={g} />
             ))}
             {/* Pas de total sur le bouton, pour la même raison : le chiffre de
-                `interventions` contredisait celui de la ligne du haut. */}
-            <BoutonTiroir libelle={t('voirParoles')} onOuvrir={() => setTiroir('paroles')} />
+                `interventions` contredisait celui de la ligne du haut. Le tiroir ne
+                liste que la séance. */}
+            {dossierGroups.length > 0 && (
+              <BoutonTiroir libelle={t('voirParoles')} onOuvrir={() => setTiroir('paroles')} />
+            )}
           </>
         ) : (
           <p className="elu-absent">{t('emptyParoles')}</p>

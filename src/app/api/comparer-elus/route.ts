@@ -1,6 +1,7 @@
 // Score d'activité de deux élus, pour la modale « Comparer » (`ComparerElusModal`),
 // ouverte depuis /les-elus ou depuis la fiche d'un élu. Rend, pour chacun, le score, le rang dans la chambre, le
-// rang de chacune des quatre fonctions, les onze mesures brutes, la cohésion avec son
+// rang de chacune des quatre fonctions, les douze mesures brutes (interventions en
+// commission comprises, hors score à l'Assemblée), la cohésion avec son
 // groupe, le taux d'adoption de ses amendements, ses trois sujets de prédilection, la
 // fonction qu'il a quittée et les dates comptées quand des jours sont écartés, plus le
 // nombre d'élus classés de la chambre.
@@ -47,6 +48,7 @@ const COLONNE_BRUTE: Record<MetricKey, string> = {
   cpQuestE: 'nb_questions_ecrites',
   cpPrisesParole: 'nb_prises_parole',
   cpCommPres: 'nb_commission_presences',
+  cpInterv: 'nb_interventions_commission',
 };
 
 type ActiviteRow = {

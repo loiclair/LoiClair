@@ -770,7 +770,7 @@
         "legiferer": "Écrire la loi : initier des textes, rédiger et cosigner des amendements pour modifier le droit.",
         "deliberer": "Débattre et décider en séance publique : voter les textes et porter la parole en hémicycle.",
         "controler": "Surveiller l'action du Gouvernement : produire des rapports d'information et d'enquête, interroger les ministres par questions orales et écrites.",
-        "commission": "Examiner les textes en commission : rapporter un projet ou une proposition de loi, et siéger aux réunions d'examen."
+        "commission": "Examiner les textes en commission : rapporter un projet ou une proposition de loi, siéger aux réunions d'examen et, au Sénat, y prendre la parole."
       },
       "metrics": {
         "cpPart": "Votes finaux (tous scrutins)",
@@ -783,7 +783,8 @@
         "cpQuestO": "Questions orales",
         "cpQuestE": "Questions écrites",
         "cpPrisesParole": "Prises de parole",
-        "cpCommPres": "Présences en commission"
+        "cpCommPres": "Présences en commission",
+        "cpInterv": "Interventions en commission"
       },
       "mesures": {
         "cpDoss": "{count, plural, one {dossier déposé} other {dossiers déposés}}",
@@ -796,7 +797,12 @@
         "cpQuestO": "{count, plural, one {question orale} other {questions orales}}",
         "cpQuestE": "{count, plural, one {question écrite} other {questions écrites}}",
         "cpRapp": "{count, plural, one {texte rapporté} other {textes rapportés}}",
-        "cpCommPres": "{count, plural, one {présence en commission} other {présences en commission}}"
+        "cpCommPres": "{count, plural, one {présence en commission} other {présences en commission}}",
+        "cpInterv": "{count, plural, one {intervention en commission} other {interventions en commission}}"
+      },
+      "poidsChambre": {
+        "AN": "AN",
+        "SN": "Sénat"
       }
     },
     "metaMandat": "Mandat",
@@ -1022,7 +1028,7 @@
     "departementLabel": "Département",
     "circoOrdinal": "{num, select, 1 {1re} other {{num}e}} circonscription",
     "joursActifsTooltip": "Le décompte part de l'ouverture de la législature à l'Assemblée (18 juillet 2024) ou de l'installation des sénateurs élus en septembre 2023 (2 octobre 2023), réélus de 2026 compris, ou de la prise de fonction si elle est plus tardive. Les périodes ministérielles et de présidence de groupe en sont retirées. Il sert à rapporter l'activité à la durée du mandat.",
-    "activiteSectionDesc": "Onze mesures rapportées aux jours de mandat : le rang compare l'élu aux autres {chambre, select, AN {députés} other {sénateurs}}, le 1<sup>er</sup> étant le plus actif.",
+    "activiteSectionDesc": "{chambre, select, AN {Onze} other {Douze}} mesures rapportées aux jours de mandat : le rang compare l'élu aux autres {chambre, select, AN {députés} other {sénateurs}}, le 1<sup>er</sup> étant le plus actif.",
     "rangSuffixe": "{rang, selectordinal, one {er} other {e}}",
     "scoreSur100": "score {score, number}/100",
     "textesSectionDesc": "Les textes déposés par cet élu, puis ceux qu'il a cosignés ou rapportés.",
@@ -1101,7 +1107,6 @@
     "roleSenatrice": "Sénatrice",
     "permanenceLabel": "Permanence",
     "permanenceMapAria": "{adresse} : voir sur Google Maps (nouvel onglet)",
-    "chiffreParoles": "<b>{count, number}</b> {count, plural, one {prise de parole} other {prises de parole}} sur le mandat",
     "chiffreDeposes": "<b>{count, number}</b> {count, plural, one {dossier déposé} other {dossiers déposés}}",
     "chiffreCosignes": "<b>{count, number}</b> {count, plural, one {cosigné ou rapporté} other {cosignés ou rapportés}}",
     "chiffreQuestionsEcrites": "<b>{count, number}</b> {count, plural, one {question écrite} other {questions écrites}}",
@@ -1215,7 +1220,13 @@
     "joursComptesPhrase": "Jours comptés : {periodes}.",
     "classementPossiblePhrase": "Classement possible vers le {date}, si le mandat se poursuit.",
     "missionFlashTag": "Mission flash",
-    "missionFlashPdf": "Conclusions en PDF"
+    "missionFlashPdf": "Conclusions en PDF",
+    "speechesTitle": "Prises de parole",
+    "chiffreParolesSeance": "<b>{count, number}</b> {count, plural, one {prise de parole} other {prises de parole}} en séance sur le mandat",
+    "chiffreInterventionsCommission": "<b>{count, number}</b> {count, plural, one {intervention} other {interventions}} en commission sur le mandat",
+    "presidenceCommission": "{genre, select, F {Présidente} other {Président}} de commission : {commission}",
+    "intervHorsScoreAssemblee": "Hors score à l'Assemblée : un quart à un tiers des réunions de plusieurs commissions ne sont publiées qu'en vidéo, sans compte rendu écrit à lire. Le chiffre ne couvre donc pas toutes les interventions, et classer les députés dessus pénaliserait ceux de ces commissions.",
+    "intervNonApplicable": "Non comptées dans le score : cet élu a présidé au moins un quart des réunions d'une commission permanente, où sa parole est surtout la conduite des débats, que le compte écarte. La mesure quitte son score avec son poids."
   },
   "kpis": {
     "pageTitle": "Les faits",
@@ -2889,7 +2900,7 @@
     "concept2Etape3Titre": "Moyenne pondérée",
     "concept2Etape3Desc": "Les centiles sont moyennés selon les quatre fonctions du mandat, qui ne pèsent pas autant l'une que l'autre : Légiférer 25 %, Délibérer 20 %, Contrôler 25 %, Examiner les textes 30 %.",
     "concept2Etape4Titre": "Mesures retirées quand elles ne s'appliquent pas",
-    "concept2Etape4Desc": "La participation aux votes pour les élus dont elle n'est pas calculable, la présence en commission pour ceux qui ne siègent dans aucune. La mesure quitte le calcul avec son poids, et l'élu quitte le classement qui la produit pour ne pas décaler celui des autres. Le score repose donc sur 9, 10 ou 11 mesures selon le profil.",
+    "concept2Etape4Desc": "La participation aux votes pour les élus dont elle n'est pas calculable, la présence en commission pour ceux qui ne siègent dans aucune, les interventions en commission pour un président de commission du Sénat, dont la parole y est surtout la conduite des débats. La mesure quitte le calcul avec son poids, et l'élu quitte le classement qui la produit pour ne pas décaler celui des autres. Le score repose donc sur 9 à 11 mesures à l'Assemblée, 9 à 12 au Sénat, selon le profil.",
     "concept2Note": "Les élus qui totalisent moins de 180 jours de mandat actif ne sont pas classés. Ce seuil est celui de NosDéputés.fr.",
     "sectionInNumbers": "En chiffres",
     "tableTitle": "Classement des parlementaires en exercice",
@@ -2928,12 +2939,12 @@
     "methodologyTitle": "Méthodologie",
     "methodologyPerimetre": "Périmètre — {an} députés et {sn} sénateurs en exercice, 17ᵉ législature. Trois effectifs différents cohabitent donc sur cette page, et l'écart entre eux est voulu. Les ministres en fonction sortent du tableau : occuper un poste gouvernemental suspend l'activité parlementaire normale. Puis les élus de moins de 180 jours de mandat effectif restent affichés mais sans score, faute d'être comparables. Les présidents des deux chambres aussi : présider interdit l'essentiel de ce qui est mesuré, et le score le lisait comme de l'inactivité. Les présidents de groupe politique aussi : leur travail d'organisation et d'alignement du groupe n'entre dans aucun compteur. Et quand un élu quitte la présidence d'un groupe, les jours où il l'a présidé ne sont comptés ni dans sa durée de mandat ni dans ses mesures (cf. Normalisation). Le rang se lit donc sur les seuls élus classés, pas sur l'effectif de la chambre : {an} députés en exercice, {anTableau} dans le tableau, {anClasses} classés ; {sn} sénateurs, {snTableau} dans le tableau, {snClasses} classés. Les anciens ministres redevenus députés ou sénateurs restent inclus dans le classement, mais leur période ministérielle est déduite de leurs jours actifs (cf. Normalisation). Ce qu'ils ont fait comme ministres ne compte pas : les projets de loi de leur gouvernement ne sont ni des dossiers initiés ni des textes cosignés, et leurs interventions au banc du Gouvernement ne sont pas des prises de parole. Les données couvrent le mandat en cours, depuis le 18 juillet 2024 pour les députés et depuis le 2 octobre 2023 pour les sénateurs, à deux réserves près, toutes deux côté Assemblée : les comptes rendus de séance de l'AN publiés en open data commencent au 9 octobre 2024, et ses questions au 1ᵉʳ octobre 2024.",
     "methodologyCentile": "Centiles — Pour chaque métrique, la valeur de chaque élu est convertie en centile (0–100) par rapport aux parlementaires de sa propre chambre (AN ou Sénat séparément). Un centile 80 signifie donc « dans le top 20 % des députés » ou « dans le top 20 % des sénateurs », jamais un mélange des deux. Cette approche évite de pénaliser structurellement une chambre dont le calendrier ou la culture diffère. Quand de nombreux élus ont exactement la même valeur, ils reçoivent tous le centile du milieu de leur groupe : sur une métrique où la moitié de la chambre est à zéro, ce zéro vaut donc environ 25, et non 50. Conséquence voulue : la moyenne des scores d'une chambre se tient autour de 50, comme un score en centiles le veut. Deux conséquences à connaître. Le centile plafonne l'effet du volume : au Sénat, une élue qui a posé plusieurs centaines de questions écrites reçoit le centile maximal sur cette mesure et figure pourtant parmi les tout derniers du classement. Aussi haut que soit le volume, le centile ne dépasse pas 100, et cette mesure ne pèse que 0,25 point sur 10. À l'inverse, quand presque tous les élus ont des valeurs proches, un écart minime pèse lourd : au Sénat, où les taux de participation sont presque tous proches de 100 %, un seul vote manqué peut coûter des dizaines de places.",
-    "methodologyScore": "Score composite pondéré — Moyenne pondérée des centiles disponibles (9 à 11 selon l'élu), eux-mêmes calculés sur des taux journaliers (compteur ÷ jours actifs). Chaque mesure porte le poids de l'investissement qu'elle demande, pour un total de 10 pts : Légiférer (25 %) — dossier initié 1,25 ; amendement auteur 0,75 ; texte cosigné 0,3 ; amendement cosignataire 0,2 ; Délibérer (20 %) — votes finaux (tous scrutins) 1,25 ; prises de parole 0,75 ; Contrôler (25 %) — rapport de contrôle 1,75 ; questions orales 0,5 ; écrites 0,25 ; Examiner les textes (30 %) — rapporteur d'un texte 1,75 ; présences en commission 1,25. Le vote et la présence en commission pèsent pareil : le premier se délègue mais décide, la seconde coûte des heures chaque semaine, là où le texte se fabrique. Une métrique non calculable pour un élu est retirée du calcul avec son poids, et le dénominateur devient la somme des poids effectivement disponibles : la participation aux votes quand elle n'est pas établie, la présence en commission pour un élu qui n'y siège pas.",
+    "methodologyScore": "Score composite pondéré — Moyenne pondérée des centiles disponibles (9 à 12 selon l'élu), eux-mêmes calculés sur des taux journaliers (compteur ÷ jours actifs). Chaque mesure porte le poids de l'investissement qu'elle demande, pour un total de 10 pts : Légiférer (25 %) — dossier initié 1,25 ; amendement auteur 0,75 ; texte cosigné 0,3 ; amendement cosignataire 0,2 ; Délibérer (20 %) — votes finaux (tous scrutins) 1,25 ; prises de parole 0,75 ; Contrôler (25 %) — rapport de contrôle 1,75 ; questions orales 0,5 ; écrites 0,25 ; Examiner les textes (30 %) — rapporteur d'un texte 1,75 ; présences en commission 1,25 à l'Assemblée, 0,5 au Sénat ; interventions en commission 0,75, au Sénat seulement. À l'Assemblée, le vote et la présence en commission pèsent pareil : le premier se délègue mais décide, la seconde coûte des heures chaque semaine, là où le texte se fabrique. Au Sénat, la présence cède 0,75 à la parole prise en commission, dont les comptes rendus écrits y couvrent presque toutes les réunions. Une métrique non calculable pour un élu est retirée du calcul avec son poids, et le dénominateur devient la somme des poids effectivement disponibles : la participation aux votes quand elle n'est pas établie, la présence en commission pour un élu qui n'y siège pas, les interventions en commission pour un président de commission du Sénat.",
     "methodologyFenetre": "Fenêtre temporelle — Toutes les métriques sont calculées sur le mandat actuel de chaque élu, jamais sur l'historique antérieur. Pour les députés, la fenêtre commence le 18 juillet 2024 (début de la 17ᵉ législature), sauf sur deux mesures que l'Assemblée ne publie pas depuis cette date : les questions démarrent au 1ᵉʳ octobre 2024 et les prises de parole au 9 octobre 2024. Pour les sénateurs, elle commence le 2 octobre 2023 (élection sénatoriale de 2023) et vaut pour les onze mesures, le Sénat publiant tout son historique. Un sénateur réélu en septembre 2026 garde cette borne : son mandat se poursuit sans interruption, et son activité depuis 2023 continue de compter. C'est la seule raison pour laquelle les bornes diffèrent d'une mesure à l'autre côté Assemblée : elles suivent ce que chaque source met à disposition, jamais une règle propre au score. Concrètement : un dossier, un texte cosigné, un rapport ou un amendement n'est attribué à un élu que si son dépôt est postérieur à la borne de son mandat. Un sénateur réélu en 2023 ne récupère pas son activité des mandats précédents, même sur des dossiers toujours en navette aujourd'hui — la comparaison reste équitable avec les élus arrivés à la même date. Un élu qui change de chambre repart de zéro : un député élu sénateur en 2026 n'emporte ni son activité ni ses jours de député, et un sénateur devenu député pas davantage.",
     "methodologyNormalisation": "Normalisation par jours actifs — Chaque compteur (dossiers initiés, amendements, questions, prises de parole, présences en commission…) est divisé par le nombre de jours actifs depuis la prise de fonction effective de l'élu, ou depuis le début de la fenêtre temporelle quand celui-ci est postérieur (les périodes ministérielles et de présidence de groupe ne sont pas comptées dans le dénominateur). On obtient un taux journalier, comparé entre élus de la même chambre. Les chiffres bruts restent affichés partout — le nombre de jours actifs est exposé à côté du score pour transparence. Élus avec moins de 180 jours actifs : exclus du classement (score non disponible) avec un badge « Non classé — durée de mandat de moins de 6 mois », mais leurs chiffres bruts restent visibles. Les présidents des deux chambres portent le badge « Non classé : préside la chambre », selon la même règle. Les présidents de groupe politique portent le badge « Non classé : préside un groupe ». Ce seuil aligne LoiClair sur la pratique de NosDéputés.fr (6 mois pour leur synthèse). Anciens présidents de groupe : les dates de présidence viennent de l'open data de l'Assemblée. Les jours de présidence sont retirés des jours actifs, et chaque mesure ne retient que ce qui tombe en dehors, à la date du dépôt, de la question, de la séance, de la réunion, du scrutin ou de l'amendement ; une cosignature n'étant pas datée, c'est le dépôt du texte qui compte. Un intervalle terminé de moins de 7 jours, resté entre une présidence et le début ou la fin d'un mandat, ou entre deux présidences, compte aussi comme présidence. Le seuil de 180 jours s'applique aux jours restants. Les jours entre une nomination au Gouvernement et la perte du siège, environ un mois, sont retirés de la même façon ; ceux d'un ministre démissionnaire élu député à l'été 2024, entré au Gouvernement avant de siéger, restent comptés. Sur la fiche, les listes de textes, d'amendements, de questions et de prises de parole couvrent, elles, tout le mandat.",
     "methodologyLimites": "Limites — Le score est descriptif, pas normatif. Un faible score sur les cosignatures peut refléter un travail de fond en commission plutôt qu'une inactivité. Certaines mesures récompensent une manière de travailler autant que le volume de travail : cosigner en groupe des textes et des amendements, être nommé rapporteur d'un texte, produire un rapport de contrôle. Être nommé rapporteur ne dépend d'ailleurs pas que de soi : c'est la commission qui désigne. Rapportée à leur part de sièges, la part des rapports obtenus sépare les groupes de plusieurs fois, quand leur présence en commission tient dans un écart bien plus resserré. Ce n'est donc pas une différence d'effort : les groupes le plus souvent rapporteurs ne sont pas les plus présents, ni l'inverse. Un groupe tenu à l'écart des responsabilités part avec un handicap sur une mesure qui pèse 17,5 % du score. Le classement doit être lu comme un outil d'exploration, pas comme un verdict. Participation, pas présence — le chiffre mesure si une position a été enregistrée pour l'élu, pas s'il était physiquement dans l'hémicycle. Les votes par délégation comptent, et ils sont nombreux : un tiers des suffrages exprimés lors d'un scrutin solennel à l'AN. Au Sénat, seuls les scrutins publics solennels publient les délégations nominatives. Sur les autres, rien ne distingue le présent du représenté. C'est aussi ce qui explique l'écart entre les deux chambres, qui tient au type de scrutin bien plus qu'à l'assiduité : un scrutin solennel à l'AN réunit bien plus de députés qu'un scrutin ordinaire, et un vote sur l'ensemble au Sénat enregistre presque tous les sénateurs. Votes finaux, pas votes solennels : la mesure du score compte tous les votes finaux, scrutins ordinaires compris, et non les seuls votes solennels, dont la fiche d'un député affiche aussi le taux. La plupart des votes solennels sont aussi des votes finaux, mais leur participation se resserre entre 85 et 100 % pour la plupart des députés : une ou deux absences y feraient perdre des dizaines de places, le défaut qu'on observe au Sénat. Absences non suivies — congé parental, arrêt maladie et missions officielles ne sont pas publiés en open data. Une élue en congé maternité de trois mois verra mécaniquement son taux journalier baisser sans que cela reflète son engagement. Les périodes ministérielles, en revanche, sont bien exclues du calcul des jours actifs. Volume sans pondération qualité — un amendement adopté pèse autant qu'un amendement rejeté ; une proposition de loi devenue loi pèse autant qu'une qui n'est jamais venue en séance. C'est un choix : pondérer par le succès reviendrait à avantager mécaniquement la majorité du moment et pénaliser les positions principielles de l'opposition.",
     "pageMetaTitle": "Quels parlementaires sont les plus actifs ? — LoiClair",
-    "pageMetaDesc": "Classement composite des parlementaires en exercice sur 11 métriques (votes, dossiers initiés, textes cosignés, rapports législatifs et de contrôle, amendements, questions, prises de parole, présence en commission), normalisé par jours actifs.",
+    "pageMetaDesc": "Classement composite des parlementaires en exercice sur 11 métriques, 12 au Sénat (votes, dossiers initiés, textes cosignés, rapports législatifs et de contrôle, amendements, questions, prises de parole, présence en commission, interventions en commission au Sénat), normalisé par jours actifs.",
     "searchTitle": "Trouver un parlementaire",
     "searchPlaceholder": "Rechercher par nom…",
     "searchNoResult": "Aucun parlementaire trouvé",
@@ -3027,6 +3038,13 @@
         "fenetre": "Députés depuis le 18 juillet 2024, sénateurs depuis le 2 octobre 2023, réélus de 2026 compris.",
         "compte": "Les présences nominatives aux réunions des commissions permanentes, spéciales, d'enquête, européennes, des missions, des commissions mixtes paritaires, des délégations, des groupes d'amitié et des groupes d'études. Une suppléance compte comme une présence.",
         "exclut": "Les auditions de rapporteur et les déplacements, qui ne sont pas documentés de la même façon dans les deux chambres. La séance publique aussi : l'Assemblée ne publie aucune feuille de présence pour l'hémicycle, contrairement au Sénat."
+      },
+      "cpInterv": {
+        "quoi": "La parole prise en commission, là où les textes s'amendent avant la séance : questions aux rapporteurs et aux personnes auditionnées, défense d'amendements, explications de vote. Comme en séance, il faut plus de vingt mots.",
+        "source": "Comptes rendus de commission publiés en ligne par les deux chambres : une page par réunion à l'Assemblée, une page par semaine et par commission au Sénat.",
+        "fenetre": "Députés depuis le 18 juillet 2024, sénateurs depuis le 2 octobre 2023, réélus de 2026 compris.",
+        "compte": "Les paragraphes de plus de vingt mots ouverts par le nom de l'élu, rapporteurs compris, dans les comptes rendus des commissions et organes dont les présences sont comptées. Un paragraphe publié par deux commissions, pour une réunion conjointe, compte une fois. Au Sénat seulement : à l'Assemblée, le chiffre s'affiche mais n'entre pas dans le score.",
+        "exclut": "La présidence de la réunion ; les groupes d'amitié, les groupes d'études et les commissions mixtes paritaires, qui ne publient presque jamais de compte rendu ; les réunions publiées seulement en vidéo. Un sénateur qui a présidé au moins un quart des réunions d'une commission permanente n'est pas noté sur cette mesure."
       }
     },
     "mesureLabels": {
@@ -3038,10 +3056,10 @@
       "colFonction": "Fonction",
       "colPoids": "Poids",
       "recapTitle": "Ce que contient chaque mesure",
-      "recapDesc": "Onze mesures et leur poids dans le score. Ouvrez une mesure pour voir sa source, la période qu'elle couvre, ce qu'elle compte et ce qu'elle laisse de côté.",
+      "recapDesc": "Douze mesures et leur poids dans le score ; à l'Assemblée, les interventions en commission restent hors score. Ouvrez une mesure pour voir sa source, la période qu'elle couvre, ce qu'elle compte et ce qu'elle laisse de côté.",
       "quoi": "Ce que c'est"
     },
-    "methodologyMaj": "Dernière modification : la méthode décrite ici a été arrêtée le {date}. Les onze pondérations sont écrites dans <github>un seul fichier du code source</github>, que la vue Postgres qui produit le score recopie à l'identique.",
+    "methodologyMaj": "Dernière modification : la méthode décrite ici a été arrêtée le {date}. Les pondérations, avec les deux qui diffèrent au Sénat, sont écrites dans <github>un seul fichier du code source</github>, que la vue Postgres qui produit le score recopie à l'identique.",
     "chartTitleContribAN": "Ce qui fait le score de chaque groupe à l'Assemblée nationale",
     "chartTitleContribSN": "Ce qui fait le score de chaque groupe au Sénat",
     "chartDescContrib": "Points apportés en moyenne par chaque fonction : la barre entière est le score moyen du groupe.",
@@ -3054,7 +3072,7 @@
     "anneeSansAN": "L'Assemblée nationale n'a pas de données pour {annee} : la 17ᵉ législature a commencé le 18 juillet 2024.",
     "podiumVide": "Aucun parlementaire de cette chambre n'est classé en {annee}.",
     "pageMetaTitleAnnee": "Quels parlementaires ont été les plus actifs en {annee} ? — LoiClair",
-    "pageMetaDescAnnee": "Classement des parlementaires en exercice sur leur activité de {annee} : 11 mesures (votes, dossiers, rapports, amendements, questions, prises de parole, commissions), rapportées aux jours de mandat dans l'année.",
+    "pageMetaDescAnnee": "Classement des parlementaires en exercice sur leur activité de {annee} : 11 mesures, 12 au Sénat (votes, dossiers, rapports, amendements, questions, prises de parole, commissions), rapportées aux jours de mandat dans l'année.",
     "tableTitleAnnee": "Classement des parlementaires en exercice, année {annee}",
     "tableCountAnnee": "{count} parlementaires en exercice qui ont siégé en {annee}",
     "tableCountRankedAnnee": "· {ranked} classés, {unranked} sans score (présidence de la chambre ou d'un groupe).",
@@ -3075,7 +3093,11 @@
     "scoreCalcule": "Score calculé {periodes}.",
     "joursComptes": "Jours comptés : {periodes}.",
     "badgeJoursEcartes": "Non classé : moins de 180 jours comptés",
-    "badgeJoursEcartesTooltip": "Des jours au Gouvernement ne sont pas comptés, et il reste moins de 180 jours de mandat. Les chiffres affichés portent sur ces seuls jours."
+    "badgeJoursEcartesTooltip": "Des jours au Gouvernement ne sont pas comptés, et il reste moins de 180 jours de mandat. Les chiffres affichés portent sur ces seuls jours.",
+    "methodologyInterventionsCommission": "Interventions en commission — Elles comptent dans le score au Sénat seulement, avec un poids de 0,75 pris sur la présence en commission (0,5 au lieu de 1,25) : la fonction Examiner les textes reste à 30 %. Une intervention est un paragraphe de compte rendu de commission ouvert par le nom de l'élu, de plus de 20 mots, hors présidence de la réunion : la règle des prises de parole en séance. Les rapporteurs comptent comme les autres orateurs. Périmètre : les commissions et organes dont les présences sont comptées, sauf les groupes d'amitié, les groupes d'études et les commissions mixtes paritaires, qui ne publient presque jamais de compte rendu. Une réunion dont les débats ne sont publiés qu'en vidéo n'est pas lue. Au Sénat, 86 à 96 % des réunions de chaque commission permanente ont un compte rendu écrit. À l'Assemblée, un quart à un tiers des réunions des affaires économiques, du développement durable et des affaires culturelles, et la plupart de celles des délégations, n'existent qu'en vidéo : le chiffre s'affiche sur la fiche de chaque député, mais il n'entre pas dans le score, qui classerait bas les membres de ces commissions faute d'écrit. Un sénateur qui a présidé au moins un quart des comptes rendus d'une commission permanente n'est pas noté sur cette mesure : sa parole y est surtout la conduite des débats, que le compte écarte. La mesure quitte son score avec son poids, comme la participation du président du Sénat.",
+    "colInterv": "Interventions",
+    "badgePresidentCommission": "Interventions non comptées : préside une commission",
+    "badgePresidentCommissionTooltip": "Sénateur qui a présidé au moins un quart des réunions d'une commission permanente : sa parole y est surtout la conduite des débats. Ses interventions en commission quittent son score avec leur poids ; il reste classé sur ses autres mesures."
   },
   "answerSuccesLegislatif": {
     "sectionAnswer": "La réponse",
@@ -5457,7 +5479,8 @@
       "cpCommPres": "{n, plural, one {réunion de commission} other {réunions de commission}}",
       "cpRappCtrl": "{n, plural, one {rapport de contrôle du Gouvernement} other {rapports de contrôle du Gouvernement}}",
       "cpQuestO": "{n, plural, one {question orale} other {questions orales}}",
-      "cpQuestE": "{n, plural, one {question écrite} other {questions écrites}}"
+      "cpQuestE": "{n, plural, one {question écrite} other {questions écrites}}",
+      "cpInterv": "{n, plural, one {intervention en commission} other {interventions en commission}}"
     },
     "mesureCourte": {
       "cpPart": "Participation aux votes",
@@ -5470,7 +5493,8 @@
       "cpCommPres": "Commission",
       "cpRappCtrl": "Contrôle",
       "cpQuestO": "Questions orales",
-      "cpQuestE": "Questions écrites"
+      "cpQuestE": "Questions écrites",
+      "cpInterv": "Parole en commission"
     },
     "toutTelecharger": "Télécharger les {n} cartes",
     "lienPartage": "Partager",
