@@ -330,9 +330,12 @@ function Force({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
   const feed = x.format === 'feed';
   const elus = x.t('chambreElus', { chambre: x.bilan.chambre });
   const genre = genreElu(x.bilan.donnees);
-  // En 4:5, quatre mesures et la note d'une année incomplète dépassaient la hauteur : le
-  // titre passait sur la définition.
-  const serre = feed && carte.mesures.length > 2 && mandatPartiel(x.bilan) !== null;
+  // En 4:5, dès trois mesures (deux rangées), le contenu dépasse la hauteur et Satori écrase
+  // les blocs les uns sur les autres : le titre passait sur la définition, la définition sur
+  // la pilule. Constaté d'abord avec la note d'une année incomplète, puis sans elle sur 91
+  // des 300 premiers emails du bilan, qui utilisent ce format : 51 sénateurs « Examiner les
+  // textes » (3 mesures depuis les interventions en commission, LOI-124) et 40 « Contrôler ».
+  const serre = feed && carte.mesures.length > 2;
   return (
     <Cadre x={x} fond={C.fond.force}>
       <Surtitre x={x}>{x.t('surtitreForce')}</Surtitre>
