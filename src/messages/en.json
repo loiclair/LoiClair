@@ -639,6 +639,17 @@
       "moyenneSenat": "Senate average: {valeur}",
       "etLeVotre": "And yours?",
       "trouverMonDepute": "Find my MP"
+    },
+    "bilanAccueil": {
+      "badge": "New · {annee} review",
+      "titre": "Their <an>{annee}</an> in Parliament",
+      "sousTitre": "Highlights, topics and bills of the year, for every sitting MP and senator. As cards to share.",
+      "trouver": "Find my representatives",
+      "classement": "{annee} ranking",
+      "fictif": "Fictional example · every representative has their own",
+      "prenom": "First",
+      "nom": "Last",
+      "departement": "Your département"
     }
   },
   "dossiers": {

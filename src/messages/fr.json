@@ -644,6 +644,17 @@
       "moyenneSenat": "Moyenne du Sénat : {valeur}",
       "etLeVotre": "Et le vôtre ?",
       "trouverMonDepute": "Trouver mon député"
+    },
+    "bilanAccueil": {
+      "badge": "Nouveau · Bilan {annee}",
+      "titre": "Leur année <an>{annee}</an> au Parlement",
+      "sousTitre": "Points forts, sujets et textes de l'année, pour chaque député et sénateur en exercice. En cartes à partager.",
+      "trouver": "Trouver mes élus",
+      "classement": "Classement {annee}",
+      "fictif": "Exemple fictif · chaque élu a le sien",
+      "prenom": "Prénom",
+      "nom": "Nom",
+      "departement": "Votre département"
     }
   },
   "dossiers": {

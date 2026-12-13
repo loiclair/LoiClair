@@ -1072,3 +1072,33 @@
   .elu-jour-bouton, .elu-jour-bouton svg, .elu-jour-fait, .elu-jour-pastille, .elu-jour-fleche { transition: none; }
   .elu-jour-bouton:hover, .elu-jour-bouton:hover svg, .elu-jour-fait:hover .elu-jour-fleche { transform: none; }
 }
+
+/* Section « Leur année 2026 au Parlement » de l'accueil (`(landing)/components/BilanAccueil.tsx`) :
+   le texte au-dessus de l'éventail sur téléphone, à gauche dès 900 px. L'éventail pose les six
+   cartes 4:5 en escalier (`--i` : place, `--r` : rotation, posées en ligne par le composant),
+   le récap devant. Les cartes se déplient à l'arrivée depuis la place du récap ; au survol,
+   une carte monte sans changer de plan ni d'inclinaison (choix d'Alex : elle ne passe pas devant) ; rien de tout ça quand le système demande moins d'animations. */
+.bilan-accueil { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-items: center; }
+.bilan-accueil-eventail { --w: 50%; position: relative; aspect-ratio: 1 / 0.74; }
+.bilan-accueil-carte {
+  position: absolute; top: 6%; width: var(--w);
+  left: calc((100% - var(--w)) * var(--i) / 5);
+  transform: rotate(var(--r)); transform-origin: 50% 100%;
+  border-radius: 14px; overflow: hidden; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6);
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: bilan-accueil-deplier 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i) * 70ms + 150ms);
+}
+@keyframes bilan-accueil-deplier {
+  from { left: calc(100% - var(--w)); transform: rotate(0deg) translateY(8%); opacity: 0; }
+}
+@media (min-width: 900px) {
+  .bilan-accueil { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px; }
+  .bilan-accueil-eventail { --w: 47%; aspect-ratio: 16 / 10.5; }
+}
+@media (hover: hover) {
+  .bilan-accueil-carte:hover { transform: translateY(-6%) rotate(var(--r)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bilan-accueil-carte { animation: none; transition: none; }
+}
