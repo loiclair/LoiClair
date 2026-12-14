@@ -74,7 +74,7 @@ export const TRADUCTIONS_PAR_ROUTE: Record<string, string[]> = {
   '(app)/Month': ['month'],
   '(app)/newsletter': ['newsletter'],
   '(app)/processus-legislatif': ['definitions', 'textTypes'],
-  '(app)/Quiz': ['quiz', 'quizProcessus', 'themesDossiers'],
+  '(app)/Quiz': ['quiz', 'quizProcessus', 'quizQuiVote', 'themesDossiers'],
 };
 
 /** Copie dans `dest` la valeur de `src` au chemin pointé `chemin`, si elle existe. */

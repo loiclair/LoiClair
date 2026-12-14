@@ -58,6 +58,7 @@ const PAGES_NOCTURNES = [
   '/processus-legislatif',
   '/Quiz',
   '/Quiz/affinite',
+  '/Quiz/qui-vote-comme-ca',
   '/Facts',
   '/Facts/alliances',
   '/Facts/amendements',

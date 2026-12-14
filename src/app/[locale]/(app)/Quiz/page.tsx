@@ -7,6 +7,8 @@ import { computeQuestionSetFingerprint } from '@/lib/quiz-utils';
 import QuizHubCard from './QuizHubCard';
 import { QUIZ_PROCESSUS_POOL_FINGERPRINT } from '@/lib/quiz-processus-selection';
 import QuizProcessusHubCard from './QuizProcessusHubCard';
+import { QUIZ_QUI_VOTE_EMPREINTE } from '@/lib/quiz-qui-vote-reserve';
+import QuizQuiVoteHubCard from './QuizQuiVoteHubCard';
 import { Lock } from 'lucide-react';
 import type { Metadata } from 'next';
 import { buildAlternates, buildOpenGraph } from '@/lib/og-metadata';
@@ -40,9 +42,12 @@ export default async function QuizHubPage({ params }: { params: Promise<{ locale
         <Lock className="h-4 w-4 shrink-0" />
         <p>{t('hubPrivacyNote')}</p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 items-start">
+      {/* Lignes de même hauteur (`1fr`) : les trois cartes ont la taille de la plus haute,
+          en colonne sur téléphone comme côte à côte (demande d'Alex du 2026-12-13). */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" style={{ gridAutoRows: '1fr' }}>
         <QuizHubCard groupes={groupes} currentFingerprint={currentFingerprint} />
         <QuizProcessusHubCard poolFingerprint={QUIZ_PROCESSUS_POOL_FINGERPRINT} />
+        <QuizQuiVoteHubCard empreinte={QUIZ_QUI_VOTE_EMPREINTE} />
       </div>
     </div>
   );

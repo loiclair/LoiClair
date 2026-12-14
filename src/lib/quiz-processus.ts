@@ -99,7 +99,7 @@ export type QuizProcessusTier = {
 // Paliers de score de la plaque de résultat — couleurs reprises de la palette
 // de marque (--muted-foreground, --primary, --gold, --foreground, cf.
 // globals.css) plutôt que des couleurs neuves, du plus neutre au plus valorisant.
-const QUIZ_PROCESSUS_TIERS: (QuizProcessusTier & { minScore: number })[] = [
+export const QUIZ_PROCESSUS_TIERS: (QuizProcessusTier & { minScore: number })[] = [
   { key: 'debutant', color: '#A8A29E', minScore: 0 },
   { key: 'eclaire', color: '#06B6D4', minScore: 8 },
   { key: 'expert', color: '#D4A54A', minScore: 14 },

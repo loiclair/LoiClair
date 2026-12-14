@@ -25,7 +25,7 @@ Le site est édité par l'association LoiClair, association loi 1901 sans but lu
 - **Activité** : le classement de l'activité des parlementaires, avec une méthode publiée (au Sénat, la parole prise en commission y compte), depuis le début du mandat ou sur une seule année (`/Activite/[annee]`), la même période se choisissant sur la fiche de chaque élu ; depuis l'annuaire des élus ou la fiche d'un élu, deux élus de la même chambre se comparent face à face, score, quatre fonctions et leurs mesures, jours de mandat, cohésion avec le groupe, taux d'adoption des amendements et sujets de prédilection
 - **Mon année au Parlement** : le bilan annuel de chaque parlementaire (`/les-elus/[uid]/[annee]`), en cartes à faire défiler et à partager en image (story, publication, aperçu de lien) : sa fonction la plus forte, ses distinctions par paliers (top 1 à 50 % de sa chambre), ses sujets et les textes qui l'ont le plus mobilisé ; données figées à une date écrite sur chaque carte. Après la publication, l'accueil le met en avant pendant quelques semaines, avec les cartes d'un élu fictif.
 - **Faits** : des articles chiffrés sur la promulgation et l'application des lois, les délais, la représentativité, la loyauté aux groupes, le budget de l'Assemblée et du Sénat
-- **Quiz** : un quiz d'affinité politique fondé sur de vrais scrutins, et un quiz sur le processus législatif
+- **Quiz** : un quiz d'affinité politique fondé sur de vrais scrutins, un quiz sur le processus législatif, et « Qui vote comme ça ? », où l'on reconnaît un député connu à son profil de vote (ses affinités de vote, calculées comme sur sa fiche)
 - **Processus législatif** — comprendre comment une loi est fabriquée, étape par étape
 - **Newsletter** : le récapitulatif hebdomadaire de l'activité législative, par email
 - **Recherche globale** : depuis le menu de chaque page (ou ⌘K), une seule recherche dans les textes, les élus et les pages du site, exécutée dans le navigateur sans que la requête parte au serveur
@@ -67,7 +67,7 @@ src/
 │       │   ├── ce-qui-me-concerne/ # Articles et amendements classés par situation de lecteur
 │       │   ├── les-elus/       # Annuaire et fiches des parlementaires ; [uid]/[annee]/ bilan annuel
 │       │   ├── Activite/       # Classement d'activité parlementaire, cumulé ; [annee]/ par année
-│       │   ├── Quiz/           # Quiz affinité + processus législatif
+│       │   ├── Quiz/           # Quiz affinité + processus législatif + qui vote comme ça
 │       │   ├── processus-legislatif/ # Page pédagogique (organes + parcours + types)
 │       │   ├── newsletter/     # Inscription, confirmation, désabonnement
 │       │   ├── about/

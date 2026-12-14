@@ -96,7 +96,7 @@ export async function BilanAccueil({ locale }: { locale: string }) {
             <p className="text-muted-foreground" style={{ marginTop: 16, maxWidth: "34rem", fontSize: "clamp(1.05rem, 0.4vw + 0.95rem, 1.25rem)", lineHeight: 1.5 }}>
               {t("sousTitre")}
             </p>
-            <BoutonsBilanAccueil annee={BILAN_ACCUEIL_ANNEE} trouver={t("trouver")} classement={t("classement", { annee: BILAN_ACCUEIL_ANNEE })} />
+            <BoutonsBilanAccueil annee={BILAN_ACCUEIL_ANNEE} trouver={t("trouver")} classement={t("classement", { annee: BILAN_ACCUEIL_ANNEE })} tousLesElus={t("tousLesElus")} />
           </div>
           <div style={{ minWidth: 0 }}>
             {/* Décoratif : les cartes ne disent rien d'un élu réel. La mention, elle, se lit. */}
