@@ -1,8 +1,8 @@
 // src/lib/search/amendement-index.ts
 // Client uniquement : l'index des amendements de la page Textes (LOI-83). Charge les
-// métadonnées (/api/search-index/amendements), puis le dispositif et les résumés
-// (/api/search-index/amendements/textes), les garde dans IndexedDB par version et
-// construit l'index MiniSearch. Calqué sur `chargerIndexDossiers` (`dossier-index.ts`).
+// métadonnées (/api/search-index/amendements), puis le dispositif, les résumés et le
+// début de l'exposé des motifs (/api/search-index/amendements/textes), les garde dans
+// IndexedDB par version et construit l'index MiniSearch. Calqué sur `chargerIndexDossiers` (`dossier-index.ts`).
 // Appelé par la liste des textes (`DossiersResultsClient`) à la première requête tapée,
 // jamais avant : un visiteur qui ne cherche rien ne télécharge rien.
 //
@@ -148,9 +148,10 @@ export type ElementAmendement =
   | { genre: 'amendement'; meta: AmendementMeta }
   | { genre: 'vote'; meta: VoteAmendementMeta };
 
-/** Ce qu'une ligne montre sous l'en-tête d'un amendement : le début du dispositif, et
- *  le résumé de l'IA dans chaque langue quand l'amendement est classé. */
-export type ExtraitAmendement = { dispositif: string; resume_fr: string; resume_en: string };
+/** Ce qu'une ligne montre sous l'en-tête d'un amendement : le résumé de l'IA dans la
+ *  langue du lecteur quand l'amendement est classé, sinon le début de l'exposé, sinon
+ *  celui du dispositif (`AmendementsTrouves.tsx`). */
+export type ExtraitAmendement = { dispositif: string; resume_fr: string; resume_en: string; expose: string };
 
 export type AmendementIndex = {
   minisearch: MiniSearch;
@@ -181,34 +182,35 @@ const GENRE_VOTE = 'amendement amendment scrutin vote';
 /** Un document de l'index. `ligne` : sa ligne des textes, découpée seulement quand
  *  MiniSearch en lit un champ (`champ`), donc au fil de l’indexation et non
  *  d'un seul tenant avant. */
-type Doc = { uid: string; ligne?: string; champs?: [string, string, string, string]; [champ: string]: string | string[] | undefined };
+type Doc = { uid: string; ligne?: string; champs?: [string, string, string, string, string]; [champ: string]: string | string[] | undefined };
 
-/** Construit l'index. Avec les textes, chaque amendement porte aussi son dispositif et
- *  ses résumés ; sans, les mêmes champs sont indexés vides. Mêmes réglages que l'index
- *  des dossiers : normalisation, mots vides, fautes tolérées, début de mot, tous les mots. */
+/** Construit l'index. Avec les textes, chaque amendement porte aussi son dispositif, ses
+ *  résumés et le début de son exposé ; sans, les mêmes champs sont indexés vides. Mêmes
+ *  réglages que l'index des dossiers : normalisation, mots vides, fautes tolérées, début
+ *  de mot, tous les mots. */
 async function construire(liste: Liste, textes: TextesLocaux | null): Promise<AmendementIndex> {
   const elements = new Map<string, ElementAmendement>();
   const extraits = new Map<string, ExtraitAmendement>();
 
   // Le champ d'un document. Lire le dispositif enregistre aussi l'extrait de la ligne.
-  const RANG = { dispositif: 1, resume_fr: 2, resume_en: 3 } as const;
+  const RANG = { dispositif: 1, resume_fr: 2, resume_en: 3, expose: 4 } as const;
   const champ = (doc: Doc, field: string): string => {
     const rang = RANG[field as keyof typeof RANG];
     if (!rang) return (doc[field] as string | undefined) ?? '';
     if (!doc.ligne) return '';
     if (!doc.champs) {
       doc.champs = decouperLigne(doc.ligne);
-      const [, dispositif, fr, en] = doc.champs;
+      const [, dispositif, fr, en, expose] = doc.champs;
       // Sans copie forcée des extraits (`JSON.parse(JSON.stringify(…))`) : essayée le
       // 2026-11-20, elle faisait monter le tas de 123 à 136 Mo au lieu de le baisser.
-      extraits.set(doc.uid, { dispositif: dispositif.slice(0, DEBUT_DISPOSITIF), resume_fr: fr, resume_en: en });
+      extraits.set(doc.uid, { dispositif: dispositif.slice(0, DEBUT_DISPOSITIF), resume_fr: fr, resume_en: en, expose });
     }
     return doc.champs[rang];
   };
 
   const mini = new MiniSearch<Doc>({
     idField: 'uid',
-    fields: ['numero', 'article', 'auteur', 'titre', 'titre_en', 'dispositif', 'resume_fr', 'resume_en', 'genre'],
+    fields: ['numero', 'article', 'auteur', 'titre', 'titre_en', 'dispositif', 'resume_fr', 'resume_en', 'expose', 'genre'],
     storeFields: [],
     processTerm: (term) => processTermDossiers(term) ?? '',
     extractField: champ,

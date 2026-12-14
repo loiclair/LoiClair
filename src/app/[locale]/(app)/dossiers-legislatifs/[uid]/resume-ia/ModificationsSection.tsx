@@ -18,11 +18,13 @@
 //   (`AmendementSheet`), pour garder le lecteur dans la fiche. La carte s'arrête à dix auteurs et dix amendements par
 //   auteur, et page.tsx n'envoie que cela ; le reste vit dans un panneau latéral, qui
 //   charge la liste entière à sa première ouverture (`/api/dossiers/[uid]/amendements`) :
-//   la loi de finances en compte plus de 3 000. Le groupe affiché
+//   la loi de finances en compte plus de 3 000. Au-delà de dix amendements adoptés, un
+//   champ en tête du bloc cherche dans tous, par sujet, article ou nom
+//   (`RechercheAmendements`), sans avoir à connaître l'auteur. Le groupe affiché
 //   sous un élu est son groupe d'aujourd'hui, qui peut différer de celui du graphique
 //   pour un élu qui en a changé depuis.
 
-import { memo, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ChevronDown, Landmark, Users, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -34,6 +36,7 @@ import type { AuteurAmendement } from '@/lib/ce-qui-me-concerne';
 import { ANCRE_AMENDEMENTS, CLE_PLI, IconeSection } from './SectionsDossier';
 import { AMENDEMENTS_VISIBLES, AUTEURS_VISIBLES } from './amendements-carte';
 import AmendementSheet from './AmendementSheet';
+import RechercheAmendements, { type AmendementCherchable } from './RechercheAmendements';
 import { Badge, BadgeRole, Bloc, BoutonVoirTout, CARTE, Panneau } from './SourcesSection';
 
 /** Un amendement adopté, tel que la ligne de lien l'affiche. `uid` sert de clé de
@@ -216,18 +219,30 @@ function LigneGraphique({ ligne: l, max }: { ligne: LigneRepartition; max: numbe
   );
 }
 
+/** Le nom d'un auteur tel que ses lignes l'affichent. Sans élu ni libellé (député absent
+ *  d'`acteurs`), il ne peut dire que la chambre. `libelles` : les mots traduits. */
+function nomAuteur(auteur: AuteurAmendements, libelles: { gouvernement: string; senat: string; assemblee: string }): string {
+  return auteur.elu ? `${auteur.elu.prenom ?? ''} ${auteur.elu.nom ?? ''}`.trim()
+    : auteur.type === 'gouvernement' ? libelles.gouvernement
+    : auteur.libelle ?? (auteur.amendements[0]?.chambre === 'SN' ? libelles.senat : libelles.assemblee);
+}
+
 /** Bloc « Amendements adoptés par auteur » de la carte. La carte garde une hauteur bornée
  *  quel que soit le dossier (une loi promulguée compte souvent plus de cent
  *  auteurs) : dix auteurs au plus, et dix amendements au plus par auteur ouvert.
  *  Au-delà, « Voir les N » ouvre le panneau, qui porte la liste entière ; ouvert
- *  depuis un auteur, il s'ouvre sur lui, liste dépliée.
+ *  depuis un auteur, il s'ouvre sur lui, liste dépliée. Au-delà de
+ *  `AMENDEMENTS_VISIBLES` amendements adoptés, un champ de recherche précède la liste
+ *  (`RechercheAmendements`).
  *  `auteurs` ne porte que la carte : la liste entière est chargée à la première
- *  ouverture du panneau, puis gardée pour les suivantes. Un panneau refermé avant la
- *  réponse la garde quand même : la réponse pèse jusqu'à 845 Ko, et la jeter obligeait
- *  à la retélécharger à la réouverture. Seul un échec relance la demande, à la
- *  réouverture suivante. */
+ *  ouverture du panneau ou à la première frappe dans le champ, puis gardée pour la
+ *  suite. Un panneau refermé avant la réponse la garde quand même : la réponse pèse
+ *  jusqu'à 845 Ko, et la jeter obligeait à la retélécharger à la réouverture. Seul un
+ *  échec relance la demande, à la réouverture suivante ou à la prochaine requête tapée
+ *  dans un champ vidé. */
 function BlocAmendements({ uid, auteurs, nbAuteurs }: { uid: string; auteurs: AuteurAmendements[]; nbAuteurs: number }) {
   const t = useTranslations('resumeIA');
+  const tElus = useTranslations('elus');
   const [panneau, setPanneau] = useState<{ ouvert: boolean; cle: string | null }>({ ouvert: false, cle: null });
   const [tous, setTous] = useState<AuteurAmendements[] | null>(null);
   const [echec, setEchec] = useState(false);
@@ -238,23 +253,40 @@ function BlocAmendements({ uid, auteurs, nbAuteurs }: { uid: string; auteurs: Au
   // le contenu doit encore s'afficher pendant l'animation.
   const [tiroir, setTiroir] = useState<{ amendement: AmendementAdopte | null; ouvert: boolean }>({ amendement: null, ouvert: false });
   const ouvrirAmendement = (amendement: AmendementAdopte) => setTiroir({ amendement, ouvert: true });
-  const ouvrir = (cle: string | null) => {
-    setEchec(false);
-    setPanneau({ ouvert: true, cle });
-  };
 
-  useEffect(() => {
-    if (!panneau.ouvert || tous || enCours.current) return;
+  /** Lance le chargement de la liste entière, sauf si elle est là ou déjà demandée. */
+  const chargerTous = () => {
+    if (tous || enCours.current) return;
     enCours.current = true;
+    setEchec(false);
     fetch(`/api/dossiers/${encodeURIComponent(uid)}/amendements`)
       .then((r) => (r.ok ? r.json() as Promise<{ auteurs: AuteurAmendements[] }> : Promise.reject(new Error(String(r.status)))))
       .then((d) => setTous(d.auteurs))
       .catch(() => setEchec(true))
       .finally(() => { enCours.current = false; });
-  }, [panneau.ouvert, tous, uid]);
+  };
+  const ouvrir = (cle: string | null) => {
+    setPanneau({ ouvert: true, cle });
+    chargerTous();
+  };
 
-  return (
-    <Bloc titre={t('sourcesAmendements')} id={ANCRE_AMENDEMENTS}>
+  // Ce que la recherche parcourt : chaque amendement de la liste entière, avec le nom de
+  // son auteur.
+  const gouvernement = tElus('roleGouvernement');
+  const senat = t('senat');
+  const assemblee = t('assemblee');
+  const cherchables = useMemo<AmendementCherchable[] | null>(
+    () => tous?.flatMap((a) => {
+      const auteur = nomAuteur(a, { gouvernement, senat, assemblee });
+      return a.amendements.map((amendement) => ({ amendement, auteur }));
+    }) ?? null,
+    [tous, gouvernement, senat, assemblee],
+  );
+  // Dix auteurs de plus : au moins onze amendements, plus que la carte n'en déplie.
+  const cherchable = nbAuteurs > AUTEURS_VISIBLES || auteurs.reduce((n, a) => n + a.nb, 0) > AMENDEMENTS_VISIBLES;
+
+  const liste = (
+    <>
       <ul>
         {auteurs.slice(0, AUTEURS_VISIBLES).map((a) => (
           <LigneAuteurAmendements key={a.cle} auteur={a} onVoirTout={() => ouvrir(a.cle)} onOuvrirAmendement={ouvrirAmendement} />
@@ -263,6 +295,22 @@ function BlocAmendements({ uid, auteurs, nbAuteurs }: { uid: string; auteurs: Au
       {nbAuteurs > AUTEURS_VISIBLES && (
         <BoutonVoirTout onClick={() => ouvrir(null)}>{t('sourcesVoirTout', { count: nbAuteurs })}</BoutonVoirTout>
       )}
+    </>
+  );
+
+  return (
+    <Bloc titre={t('sourcesAmendements')} id={ANCRE_AMENDEMENTS}>
+      {cherchable ? (
+        <RechercheAmendements
+          uid={uid}
+          tous={cherchables}
+          etatListe={tous ? null : echec ? 'echec' : 'chargement'}
+          onPremiereFrappe={chargerTous}
+          rendreLigne={(a, dessous) => <LigneAmendement key={a.uid} amendement={a} onOuvrir={ouvrirAmendement}>{dessous}</LigneAmendement>}
+        >
+          {liste}
+        </RechercheAmendements>
+      ) : liste}
       <PanneauAmendements
         auteurs={tous ?? auteurs}
         etat={tous ? null : echec ? 'echec' : 'chargement'}
@@ -339,10 +387,7 @@ function LigneAuteurAmendements({ auteur, onVoirTout, ouvertAuDepart = false, on
   }, [ouvertAuDepart]);
 
   const nb = auteur.nb;
-  // Sans élu ni libellé (député absent d'`acteurs`), la ligne ne peut dire que la chambre.
-  const nom = auteur.elu ? `${auteur.elu.prenom ?? ''} ${auteur.elu.nom ?? ''}`.trim()
-    : auteur.type === 'gouvernement' ? tElus('roleGouvernement')
-    : auteur.libelle ?? t(auteur.amendements[0]?.chambre === 'SN' ? 'senat' : 'assemblee');
+  const nom = nomAuteur(auteur, { gouvernement: tElus('roleGouvernement'), senat: t('senat'), assemblee: t('assemblee') });
   const coupe = onVoirTout && nb > AMENDEMENTS_VISIBLES;
   const amendements = coupe ? auteur.amendements.slice(0, AMENDEMENTS_VISIBLES) : auteur.amendements;
   // Sous le nom : la liste démarre là où le texte de la ligne commence.
@@ -442,8 +487,9 @@ function VignetteIcone({ icone: Icone }: { icone: LucideIcon }) {
 
 /** Un amendement : « Amendement CF31 · Art. 2 », puis le lieu et la chambre en gris.
  *  Un vrai lien vers sa page, pour les robots et le cmd-clic ; seul le clic simple ouvre
- *  le tiroir. `prefetch` coupé : le panneau du budget en monte 3 306. */
-function LigneAmendement({ amendement: a, onOuvrir }: { amendement: AmendementAdopte; onOuvrir: (a: AmendementAdopte) => void }) {
+ *  le tiroir. `prefetch` coupé : le panneau du budget en monte 3 306. `children` : ce
+ *  que la recherche ajoute dessous (auteur, début de l'exposé). */
+function LigneAmendement({ amendement: a, onOuvrir, children }: { amendement: AmendementAdopte; onOuvrir: (a: AmendementAdopte) => void; children?: ReactNode }) {
   const t = useTranslations('resumeIA');
   const tAmendement = useTranslations('amendementPage');
   const surClic = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -468,6 +514,7 @@ function LigneAmendement({ amendement: a, onOuvrir }: { amendement: AmendementAd
       <span className="block text-muted-foreground" style={{ fontSize: '0.75rem', marginTop: '-2px', lineHeight: 1.4 }}>
         {tAmendement(a.lieu === 'seance' ? 'adopteSeance' : 'adopteCommission', { chambre: t(a.chambre === 'AN' ? 'assemblee' : 'senat') })}{a.avecVote && ` · ${tAmendement('avecVote')}`}
       </span>
+      {children}
     </li>
   );
 }

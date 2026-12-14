@@ -8,9 +8,10 @@
 // vote (`Scrutins/[uid]/AutresVotes.tsx`) : point vert adopté, rouge rejeté, intitulé en
 // couleur au survol.
 //   - un amendement, adopté ou rejeté par scrutin public : numéro et article, auteur,
-//     chambre et séance ou commission, sort, puis le résumé de l'IA (badge IA) ou le début
-//     du dispositif ; il mène à sa page. Sous l'en-tête, où en est l'amendement : dans quel
-//     texte voté il se trouve, ou que le vote sur l'ensemble du texte n'a pas encore eu lieu
+//     chambre et séance ou commission, sort, puis le résumé de l'IA (badge IA), sinon le
+//     début de l'exposé des motifs, sinon celui du dispositif (l'exposé dit le sujet, là
+//     où le dispositif d'une suppression ne dit que « Supprimer ces alinéas ») ; il mène
+//     à sa page. Sous l'en-tête, où en est l'amendement : dans quel texte voté il se trouve, ou que le vote sur l'ensemble du texte n'a pas encore eu lieu
 //     (`etat`, même règle que la page : `lib/etat-amendement.ts`). Rejeté par scrutin public,
 //     il ne figure dans aucun texte, et la ligne le dit. « Réduire » replie la liste dépliée ;
 //   - un vote sur un amendement que la base n'a pas (texte de la 16e législature, ou
@@ -146,7 +147,7 @@ export default function AmendementsTrouves({ uids, index }: { uids: string[]; in
         {etat(a) && (
           <p className="text-xs m-0" style={{ marginTop: '2px', lineHeight: 1.5, color: 'var(--foreground)' }}>{etat(a)}</p>
         )}
-        {(resume || extrait?.dispositif) && (
+        {(resume || extrait?.expose || extrait?.dispositif) && (
           <p className="text-xs text-muted-foreground m-0" style={{ ...DEUX_LIGNES, marginTop: '4px', lineHeight: 1.5 }}>
             {resume && (
               // Au-dessus du lien étiré de la ligne : le badge mène aux instructions de l'IA.
@@ -154,7 +155,7 @@ export default function AmendementsTrouves({ uids, index }: { uids: string[]; in
                 <AIBadge usage="concerne" court />
               </span>
             )}
-            {resume ?? extrait?.dispositif}
+            {resume ?? (extrait?.expose || extrait?.dispositif)}
           </p>
         )}
       </Ligne>

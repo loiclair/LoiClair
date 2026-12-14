@@ -2057,7 +2057,13 @@
     "adoptedWithChanges": "Adopted with amendments",
     "prochaineEtapeCmp": "The two chambers passed different versions: a joint committee of 7 deputies and 7 senators can now be convened to propose a common text.",
     "prochaineEtapeRetourAN": "The amended text goes back to the National Assembly for a second reading.",
-    "prochaineEtapeRetourSN": "The amended text goes back to the Senate for a second reading."
+    "prochaineEtapeRetourSN": "The amended text goes back to the Senate for a second reading.",
+    "rechercheAmendementsLabel": "Search adopted amendments",
+    "rechercheAmendementsPlaceholder": "Topic, article, number, author…",
+    "rechercheAmendementsChargement": "Loading amendments…",
+    "rechercheAmendementsNombre": "{count, plural, one {# adopted amendment} other {# adopted amendments}}",
+    "rechercheAmendementsAucun": "No adopted amendment matches this search.",
+    "rechercheAmendementsVoirPlus": "Show more"
   },
   "errors": {
     "notFoundBadge": "404 · Element not found",
