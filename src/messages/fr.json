@@ -1237,7 +1237,9 @@
     "chiffreInterventionsCommission": "<b>{count, number}</b> {count, plural, one {intervention} other {interventions}} en commission sur le mandat",
     "presidenceCommission": "{genre, select, F {Présidente} other {Président}} de commission : {commission}",
     "intervHorsScoreAssemblee": "Hors score à l'Assemblée : un quart à un tiers des réunions de plusieurs commissions ne sont publiées qu'en vidéo, sans compte rendu écrit à lire. Le chiffre ne couvre donc pas toutes les interventions, et classer les députés dessus pénaliserait ceux de ces commissions.",
-    "intervNonApplicable": "Non comptées dans le score : cet élu a présidé au moins un quart des réunions d'une commission permanente, où sa parole est surtout la conduite des débats, que le compte écarte. La mesure quitte son score avec son poids."
+    "intervNonApplicable": "Non comptées dans le score : cet élu a présidé au moins un quart des réunions d'une commission permanente, où sa parole est surtout la conduite des débats, que le compte écarte. La mesure quitte son score avec son poids.",
+    "lienBilan": "Bilan {annee}",
+    "lienBilanMot": "Bilan"
   },
   "kpis": {
     "pageTitle": "Les faits",

@@ -460,6 +460,10 @@ export default function ElusResultsClient({ filterLabels }: Props) {
               // complète n'a pas besoin de cas : la modale s'ouvre et couvre la liste.
               const bloque = !coche && (chambreDe(a) === null
                 || (chambreChoisie !== null && chambreDe(a) !== chambreChoisie));
+              // Carte « Bilan 2026 » (LOI-135), à droite de la ligne. Sur téléphone, elle
+              // prend la place du rôle et du département, sinon le nom tombait à trois
+              // lettres. Hors mode comparaison, où toute la ligne sert à cocher.
+              const avecBilan = !comparaison && !!a.bilan_annee;
               const contenu = (
                     <div className="flex items-center gap-3" style={{ padding: '12px 16px' }}>
                       {comparaison && (
@@ -500,7 +504,7 @@ export default function ElusResultsClient({ filterLabels }: Props) {
                           </span>
                         )}
                         {badgeRole(a) && (
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0${avecBilan ? ' max-sm:hidden' : ''}`}>
                             {badgeRole(a)}
                           </span>
                         )}
@@ -529,14 +533,49 @@ export default function ElusResultsClient({ filterLabels }: Props) {
                             <span className="text-xs text-muted-foreground min-w-0 truncate">{subtitle}</span>
                           )}
                           {subtitle && a.departement_election && (
-                            <span className="text-border shrink-0 text-xs">·</span>
+                            <span className={`text-border shrink-0 text-xs${avecBilan ? ' max-sm:hidden' : ''}`}>·</span>
                           )}
                           {a.departement_election && (
-                            <span className="text-xs text-muted-foreground shrink-0">{a.departement_election}</span>
+                            <span className={`text-xs text-muted-foreground shrink-0${avecBilan ? ' max-sm:hidden' : ''}`}>{a.departement_election}</span>
                           )}
                         </div>
                       )}
                       </div>
+                      {/* Carte du bilan, en réduction de l'encart de la fiche
+                          (`EncartBilanAnnuel` : même teal, même vague). Sur téléphone, collée
+                          à droite sur la hauteur des deux lignes (« Bilan » sur « 2026 ») ;
+                          sur ordinateur, sur une seule ligne et plus longue, calée en haut
+                          contre le logo et le rôle de la première ligne. Les tailles qui
+                          changent avec la largeur passent par des classes, qu'un style en
+                          ligne écraserait. Au-dessus du lien de la fiche, qui couvre la
+                          ligne (`zIndex`) : un lien ne peut pas en contenir un autre. */}
+                      {avecBilan && (
+                        <Link
+                          href={`/les-elus/${a.uid}/${a.bilan_annee}`}
+                          prefetch={false}
+                          aria-label={t('lienBilan', { annee: String(a.bilan_annee) })}
+                          className="shrink-0 flex flex-col items-center px-[9px] py-[5px] sm:flex-row sm:items-baseline sm:gap-1.5 sm:self-start sm:px-4 sm:py-[3px]"
+                          style={{
+                            position: 'relative',
+                            zIndex: 1,
+                            overflow: 'hidden',
+                            borderRadius: 10,
+                            backgroundColor: '#00babb',
+                            color: '#fff',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          <svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.7, pointerEvents: 'none' }}>
+                            <path d="M-6,40 C10,40 20,24 34,22 C46,20 52,26 66,18" fill="none" stroke="#00787d" strokeWidth="5" strokeLinecap="round" />
+                          </svg>
+                          <span aria-hidden className="text-[0.625rem] sm:text-xs" style={{ position: 'relative', fontWeight: 600, lineHeight: 1.2 }}>
+                            {t('lienBilanMot')}
+                          </span>
+                          <span aria-hidden className="text-[1.0625rem] sm:text-[0.9375rem]" style={{ position: 'relative', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1 }}>
+                            {a.bilan_annee}
+                          </span>
+                        </Link>
+                      )}
                     </div>
               );
               return (
@@ -569,9 +608,19 @@ export default function ElusResultsClient({ filterLabels }: Props) {
                       />
                     </div>
                   ) : (
-                    <Link href={`/les-elus/${a.uid}`} prefetch={false} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
+                    // Même montage que le mode comparaison : le lien de la fiche se pose
+                    // par-dessus la ligne au lieu de l'envelopper, pour que la pastille
+                    // « Bilan », lien elle aussi, puisse vivre dans la ligne sans être
+                    // imbriquée dans un autre lien.
+                    <div style={{ position: 'relative' }}>
                       {contenu}
-                    </Link>
+                      <Link
+                        href={`/les-elus/${a.uid}`}
+                        prefetch={false}
+                        aria-label={`${civPrefix}${a.prenom ?? ''} ${a.nom ?? ''}`.trim()}
+                        style={{ position: 'absolute', inset: 0 }}
+                      />
+                    </div>
                   )}
                 </li>
               );

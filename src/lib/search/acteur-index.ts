@@ -38,6 +38,10 @@ export type ActeurMeta = {
   /** Fiche officielle, renseignée pour les seuls sénateurs : `photoElu` en
    *  dérive l'URL de leur portrait, là où l'`uid` suffit côté Assemblée. */
   url_profil_officiel: string | null;
+  /** Dernière année de bilan annuel gelée pour l'élu (LOI-135), qui mène de la liste
+   *  `/les-elus` à `/les-elus/{uid}/{annee}`. Absent sans bilan, et d'un index mis en
+   *  cache avant l'ajout du champ : pas de lien dans les deux cas. */
+  bilan_annee?: number;
 };
 
 export type ActeurIndex = {

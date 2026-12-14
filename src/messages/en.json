@@ -1232,7 +1232,9 @@
     "chiffreInterventionsCommission": "<b>{count, number}</b> {count, plural, one {intervention} other {interventions}} in committee this term",
     "presidenceCommission": "Committee chair: {commission}",
     "intervHorsScoreAssemblee": "Not scored in the Assembly: a quarter to a third of the meetings of several committees are only published as video, with no written record to read. The figure therefore misses some contributions, and ranking MPs on it would penalise members of those committees.",
-    "intervNonApplicable": "Not counted in the score: this member chaired at least a quarter of the meetings of a standing committee, where their speaking is mostly running the debate, which the count leaves out. The measure leaves their score along with its weight."
+    "intervNonApplicable": "Not counted in the score: this member chaired at least a quarter of the meetings of a standing committee, where their speaking is mostly running the debate, which the count leaves out. The measure leaves their score along with its weight.",
+    "lienBilan": "{annee} review",
+    "lienBilanMot": "Review"
   },
   "kpis": {
     "pageTitle": "The facts",

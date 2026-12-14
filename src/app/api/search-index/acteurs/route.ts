@@ -30,6 +30,7 @@ type ActeurRow = {
   periodes_president_groupe: PeriodePresidence[] | null;
   periodes_gouvernement: PeriodeGouvernement[] | null;
   ancien_membre_gouvernement: boolean;
+  bilan_annee: number | null;
 };
 
 export async function GET() {
@@ -44,6 +45,8 @@ export async function GET() {
     // `ancien_membre_gouvernement` vient de la vue, par `to_jsonb` pour qu'une base sans
     // la colonne rende `false` au lieu de lever ; comme sur la fiche, un président de
     // groupe ou de chambre n'en porte pas la pastille.
+    // `bilan_annee` est la dernière année gelée dans `bilans_annuels` pour l'élu
+    // (LOI-135) : le lien « Bilan » de la carte n'apparaît que s'il en a une.
     rows = await sql<ActeurRow[]>`
       select a.uid, a.prenom, a.nom, a.civ, a.en_exercice, a.est_depute_actuel, a.est_senateur_actuel,
         a.est_ministre_actuel, a.qualite_actuelle, a.departement_election, a.libelle_profession,
@@ -61,7 +64,8 @@ export async function GET() {
             and m->'infosQualite'->>'codeQualite' = 'Président'
             and m->>'dateFin' is null
             and m->'organes'->>'organeRef' = a.groupe
-        ) as est_president_groupe
+        ) as est_president_groupe,
+        (select max(b.annee) from bilans_annuels b where b.uid = a.uid) as bilan_annee
       from acteurs a
       where a.en_exercice = true
       order by a.uid`;
@@ -126,6 +130,9 @@ export async function GET() {
       // porté que par les sénateurs : côté Assemblée l'`uid` suffit, et
       // embarquer 577 URL de fiches gonflerait l'index pour rien.
       url_profil_officiel: a.est_senateur_actuel ? a.url_profil_officiel ?? null : null,
+      // Dernier bilan annuel gelé (LOI-135), porté seulement quand il existe : un élu
+      // entré après le gel n'en a pas, et la carte n'affiche alors aucun lien.
+      ...(a.bilan_annee ? { bilan_annee: Number(a.bilan_annee) } : {}),
     };
   });
 
