@@ -17,6 +17,9 @@ name: CI
 on:
   push:
     branches: [main]
+    # L'app iOS (`ios/`) ne touche ni au lint, ni aux types, ni à la compilation du site :
+    # un push qui ne change qu'elle ne relance pas ce job.
+    paths-ignore: ['ios/**']
   workflow_dispatch:
 
 # Un second push coup sur coup annule le run précédent, qui ne valide plus rien

@@ -263,6 +263,17 @@ export const feedbackRateLimit = limiteur(3, '24 h', 'feedback')
 // les appels répétés, l'usage réel est donc très loin de ce plafond.
 export const mcpRateLimit = limiteur(60, '1 m', 'mcp')
 
+// Inscriptions de l'app iOS aux alertes (`/api/alertes/appareil`). Un seul seau pour tout
+// le monde, appelé avec la clé 'global' comme le MCP : D-396 interdit de lire l'IP sur
+// cette route, même hachée. Le plafond borne les écritures en base si quelqu'un rejoue la
+// route en boucle, au prix d'un refus passager pour tous ; l'app renvoie son état complet
+// au prochain envoi, rien ne se perd, sauf pour qui quitte l'app aussitôt et ne la rouvre
+// jamais (iOS la suspend avant le nouvel essai). 600 par minute rendent ce refus quasi
+// impossible pour de vrais lecteurs (un envoi par changement de suivis, plus un par semaine) ;
+// les faux appareils d'un abus s'effacent après six mois (`/api/alertes/envoyer`). La route
+// refuse quand Redis ne répond pas : ce plafond est la seule borne des écritures.
+export const alertesRateLimit = limiteur(600, '1 m', 'alertes')
+
 // Cloudflare ajoute la vraie adresse *derrière* celle que le client a envoyée dans
 // x-forwarded-for : son premier élément est donc une valeur choisie par le visiteur,
 // et la faire tourner annulerait tous les limiteurs. cf-connecting-ip est posé par

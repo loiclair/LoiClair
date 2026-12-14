@@ -32,6 +32,7 @@ Le site est édité par l'association LoiClair, association loi 1901 sans but lu
 - **Signalement citoyen** — signaler une erreur ou un problème directement depuis chaque page
 - **Bilingue FR/EN** — interface disponible en français et en anglais, avec toggle instantané ; sur la version anglaise, le titre de chaque dossier, des lois publiées et des scrutins affichés est traduit chaque nuit par Claude Haiku 5.5, avec la mention IA et le titre officiel français sur la fiche du dossier ; le résumé des décisions du Conseil constitutionnel est écrit dans les deux langues
 - **Serveur MCP** : les données du site interrogeables depuis un assistant IA (Claude, ChatGPT…), en lecture seule et sans compte, avec dix outils et un lien LoiClair dans chaque réponse
+- **App iOS** (`ios/`, SwiftUI, en test sur TestFlight) : chercher un texte ou un élu sur le téléphone, lire sa fiche, le suivre et recevoir une notification par nuit quand il bouge, en choisissant de quoi être prévenu. Ni compte, ni email, ni IP : le serveur ne garde qu'un jeton de notification anonyme, la liste des suivis et le jour du dernier échange avec l'app ; un bouton efface tout, et un appareil muet depuis six mois est effacé
 - **Documentation** : glossaire, choix du modèle IA et son banc d'essai, prompts IA publiés, conformité IA, journal des corrections et branchement d'un assistant IA
 - **Nous aider** : l'appel aux fondations et mécènes, et l'engagement de refuser tout financement politique
 
@@ -95,6 +96,8 @@ src/
 │   ├── feedback/, view-dossier/, view-elu/ # Avis des lecteurs et compteurs de vues
 │   ├── mcp/                    # Serveur MCP : dix outils en lecture seule pour les assistants IA
 │   ├── revalidate/             # Rafraîchissement des pages figées, appelé à la fin du run de nuit
+│   ├── app/v1/                 # Fiches d'un dossier et d'un élu pour l'app iOS (`dossiers/[uid]`, `elus/[uid]`)
+│   ├── alertes/                # App iOS : inscription d'un appareil et de ses suivis (`appareil`), passe de nuit qui détecte les nouveautés et envoie les notifications par APNs (`envoyer`)
 │   └── health/                 # Sondes de disponibilité et de fraîcheur des données
 ├── components/
 │   ├── ui/                     # shadcn/ui + graphiques du projet
@@ -107,9 +110,12 @@ src/
 │   ├── activite-weights.ts     # Poids et date de méthode du score d'activité
 │   ├── facts-registry.ts       # Catalogue des articles Faits
 │   ├── mcp/                    # Outils, enveloppe de réponse, cache et codes stables du serveur MCP
+│   ├── app-api/                # Lectures des fiches de l'app iOS
+│   ├── alertes/                # Catégories d'alerte, détection des nouveautés par instantané de clés, envoi APNs (HTTP/2, sans dépendance)
 │   ├── search/                 # Recherche par mots-clés, exécutée dans le navigateur
 │   └── utils.ts                # Utilitaires (cn, etc.)
 pipeline/                       # Pipeline d'import des données
+ios/                            # App iOS (SwiftUI) : projet décrit par `project.yml`, généré par xcodegen
 .github/workflows/              # GitHub Actions (17 workflows)
 ```
 
@@ -121,7 +127,7 @@ Les données sont importées automatiquement depuis l'[open data de l'Assemblée
 
 | Workflow | Fréquence | Description |
 |---|---|---|
-| `sync-data-nightly.yml` | Quotidien | Vingt-sept étapes d'import, listées et lancées dans l'ordre par `pipeline/nightly.py` : acteurs et organes, articles Wikipédia, dossiers, textes, actes, scrutins, réunions de commission, Sénat, rattachement des parlementaires à leur élection, interventions en commission, traduction anglaise des titres des dossiers, des lois et des scrutins (seuls les titres nouveaux ou modifiés), amendements, questions, débats, Légifrance, application des lois, découpage des textes en articles et leur classement par situation de lecteur (« Ce qui me concerne »), exposés des motifs des textes déposés, articles de presse, déclarations d'intérêts (HATVP), transparence de l'Assemblée et du Sénat, missions flash de l'Assemblée, score d'activité, décisions du Conseil constitutionnel, fiches courtes des dossiers (résumé et thèmes). Le lundi, les liens morts et les lois consolidées sont en plus revérifiés. Une étape rend le verdict, alerte par email et inscrit la date de fraîcheur du site, puis la dernière rafraîchit les pages du site. Une étape tombée se relance seule : `gh workflow run sync-data-nightly.yml -f etapes=senat` (l'email d'échec donne la commande) |
+| `sync-data-nightly.yml` | Quotidien | Vingt-sept étapes d'import, listées et lancées dans l'ordre par `pipeline/nightly.py` : acteurs et organes, articles Wikipédia, dossiers, textes, actes, scrutins, réunions de commission, Sénat, rattachement des parlementaires à leur élection, interventions en commission, traduction anglaise des titres des dossiers, des lois et des scrutins (seuls les titres nouveaux ou modifiés), amendements, questions, débats, Légifrance, application des lois, découpage des textes en articles et leur classement par situation de lecteur (« Ce qui me concerne »), exposés des motifs des textes déposés, articles de presse, déclarations d'intérêts (HATVP), transparence de l'Assemblée et du Sénat, missions flash de l'Assemblée, score d'activité, décisions du Conseil constitutionnel, fiches courtes des dossiers (résumé et thèmes). Le lundi, les liens morts et les lois consolidées sont en plus revérifiés. Une étape rend le verdict, alerte par email et inscrit la date de fraîcheur du site, puis la dernière rafraîchit les pages du site. Un job suivant envoie les alertes de l'app iOS (`/api/alertes/envoyer`), une fois la variable de dépôt `ALERTES_APP_ACTIVES` posée. Une étape tombée se relance seule : `gh workflow run sync-data-nightly.yml -f etapes=senat` (l'email d'échec donne la commande) |
 | `sync-rne-weekly.yml` | Hebdomadaire | Import des mandats locaux des parlementaires (Répertoire national des élus). Le registre retardant de plusieurs mois, `pipeline/corrections_rne.json`, tenu à la main après chaque vérification au cas par cas, y ajoute ce qui a changé depuis (fonction ou siège quitté, erreur du registre) et les recours en cours contre une élection, chacun avec une source qui n'est jamais le site d'une assemblée ; relancer le workflow après l'avoir modifié |
 | `select-quiz-scrutins-monthly.yml` | Mensuel | Rotation des scrutins du quiz d'affinité politique |
 | `reset-popular-dossiers-monthly.yml` | Mensuel | Remise à zéro du compteur des dossiers les plus consultés |

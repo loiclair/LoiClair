@@ -1,0 +1,956 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "%@ (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ (%@), %@ᵉ circonscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@), constituency %3$@"
+          }
+        }
+      }
+    },
+    "%@ (%@), 1ʳᵉ circonscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@), constituency 1"
+          }
+        }
+      }
+    },
+    "%@, %@ᵉ circonscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, constituency %2$@"
+          }
+        }
+      }
+    },
+    "%@, 1ʳᵉ circonscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, constituency 1"
+          }
+        }
+      }
+    },
+    "Abstention" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abstain"
+          }
+        }
+      }
+    },
+    "Abstention %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abstain %lld"
+          }
+        }
+      }
+    },
+    "Amendements adoptés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amendments adopted"
+          }
+        }
+      }
+    },
+    "Ancien parlementaire" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Former member of Parliament"
+          }
+        }
+      }
+    },
+    "Annuler" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Aucun suivi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing followed yet"
+          }
+        }
+      }
+    },
+    "Aucun vote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No vote"
+          }
+        }
+      }
+    },
+    "Aucun vote nominatif publié sur son mandat en cours." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recorded vote published for their current term."
+          }
+        }
+      }
+    },
+    "Aucune commune pour ce code postal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No municipality for this postcode."
+          }
+        }
+      }
+    },
+    "Bienvenue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome"
+          }
+        }
+      }
+    },
+    "Cherchez un texte ou un élu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for a bill or a representative"
+          }
+        }
+      }
+    },
+    "Code postal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postcode"
+          }
+        }
+      }
+    },
+    "Continuer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "Contre" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Against"
+          }
+        }
+      }
+    },
+    "Contre %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Against %lld"
+          }
+        }
+      }
+    },
+    "Derniers votes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest votes"
+          }
+        }
+      }
+    },
+    "Décrets d'application" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Implementing decrees"
+          }
+        }
+      }
+    },
+    "Député" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deputy"
+          }
+        }
+      }
+    },
+    "Députée" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deputy"
+          }
+        }
+      }
+    },
+    "Effacement impossible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not erase"
+          }
+        }
+      }
+    },
+    "Effacer vos suivis et vos alertes, ici et sur le serveur ?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase what you follow and your alerts, here and on the server?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer vos suivis et vos alertes, ici et sur le serveur ?"
+          }
+        }
+      }
+    },
+    "Enregistrer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "Fiche indisponible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page unavailable"
+          }
+        }
+      }
+    },
+    "Index indisponible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search unavailable"
+          }
+        }
+      }
+    },
+    "Institutionnel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Institutional"
+          }
+        }
+      }
+    },
+    "Intitulés traduits par IA" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titles translated by AI"
+          }
+        }
+      }
+    },
+    "La recherche se fait sur votre téléphone : rien de ce que vous tapez n'est envoyé." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search runs on your phone: nothing you type is sent."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche se fait sur votre téléphone : rien de ce que vous tapez n'est envoyé."
+          }
+        }
+      }
+    },
+    "Le serveur n'a pas répondu. Rien n'a été effacé ; réessayez quand vous serez connecté." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server did not respond. Nothing was erased; try again once you are online."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n'a pas répondu. Rien n'a été effacé ; réessayez quand vous serez connecté."
+          }
+        }
+      }
+    },
+    "Les notifications sont coupées : les autoriser dans Réglages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are off: allow them in Settings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications sont coupées : les autoriser dans Réglages"
+          }
+        }
+      }
+    },
+    "Lire le résumé sur loiclair.fr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the summary on loiclair.fr"
+          }
+        }
+      }
+    },
+    "Liste des élus indisponible. Vérifiez votre connexion, ou cherchez-les plus tard dans l'onglet Recherche." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Representatives list unavailable. Check your connection, or look them up later in the Search tab."
+          }
+        }
+      }
+    },
+    "LoiClair" : {
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "LoiClair ne demande aucun compte : pour les alertes, le serveur garde seulement un identifiant de notification anonyme, la liste de vos suivis et le jour du dernier échange avec l'app (au plus une fois par semaine), sans adresse email, adresse IP ni heure. Il efface l'appareil après six mois sans ouverture de l'app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LoiClair asks for no account: for alerts, the server keeps only an anonymous notification identifier, the list of what you follow and the day of the last exchange with the app (at most once a week), with no email address, IP address or time of day. It erases the device after six months without the app being opened."
+          }
+        }
+      }
+    },
+    "Mes suivis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Following"
+          }
+        }
+      }
+    },
+    "Ne plus suivre" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unfollow"
+          }
+        }
+      }
+    },
+    "Non recensé" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not recorded"
+          }
+        }
+      }
+    },
+    "Non-votant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non-voter"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Ouvrez la fiche d'un texte ou d'un élu, puis touchez la cloche." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a bill or a representative, then tap the bell."
+          }
+        }
+      }
+    },
+    "Parcours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progress"
+          }
+        }
+      }
+    },
+    "Passer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
+    "Politique de confidentialité" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy"
+          }
+        }
+      }
+    },
+    "Pour" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For"
+          }
+        }
+      }
+    },
+    "Pour %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For %lld"
+          }
+        }
+      }
+    },
+    "Recherche" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
+    "Réessayer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        }
+      }
+    },
+    "Réglages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
+    "Résumé" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary"
+          }
+        }
+      }
+    },
+    "Résumé généré par IA à partir du texte officiel. Il peut contenir des erreurs : le texte officiel fait foi." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI-generated summary of the official text. It may contain errors: the official text prevails."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé généré par IA à partir du texte officiel. Il peut contenir des erreurs : le texte officiel fait foi."
+          }
+        }
+      }
+    },
+    "Scrutins publics, dont le détail nom par nom est publié, du plus récent au plus ancien." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public votes with a published name-by-name breakdown, most recent first."
+          }
+        }
+      }
+    },
+    "Ses amendements déposés ou adoptés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their amendments, tabled or adopted"
+          }
+        }
+      }
+    },
+    "Ses interventions en séance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their speeches in the chamber"
+          }
+        }
+      }
+    },
+    "Ses propositions de loi et ses rapports" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their bills and reports"
+          }
+        }
+      }
+    },
+    "Ses questions au Gouvernement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their questions to the Government"
+          }
+        }
+      }
+    },
+    "Ses votes sur chaque amendement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their votes on each amendment"
+          }
+        }
+      }
+    },
+    "Ses votes sur l'ensemble d'un texte et les scrutins solennels" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their votes on whole bills and formal votes"
+          }
+        }
+      }
+    },
+    "Suivi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Following"
+          }
+        }
+      }
+    },
+    "Suivre" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow"
+          }
+        }
+      }
+    },
+    "Suivre mes élus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow my representatives"
+          }
+        }
+      }
+    },
+    "Sénateur" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senator"
+          }
+        }
+      }
+    },
+    "Sénatrice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senator"
+          }
+        }
+      }
+    },
+    "Textes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bills"
+          }
+        }
+      }
+    },
+    "Titre traduit par IA" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title translated by AI"
+          }
+        }
+      }
+    },
+    "Tout a été effacé, ici et sur le serveur." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything was erased, here and on the server."
+          }
+        }
+      }
+    },
+    "Tout effacer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase everything"
+          }
+        }
+      }
+    },
+    "Un nom, un groupe, un département" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A name, a group, a département"
+          }
+        }
+      }
+    },
+    "Un texte, un mot-clé" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bill, a keyword"
+          }
+        }
+      }
+    },
+    "Une seule notification par nuit, qui regroupe tout ce qui a bougé. Le serveur ne relie vos suivis qu'à un identifiant de notification anonyme, sans compte ni email." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A single notification per night, grouping everything that changed. The server ties what you follow only to an anonymous notification identifier, with no account or email."
+          }
+        }
+      }
+    },
+    "Voir sur loiclair.fr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See on loiclair.fr"
+          }
+        }
+      }
+    },
+    "Vos données" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your data"
+          }
+        }
+      }
+    },
+    "Vos élus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your representatives"
+          }
+        }
+      }
+    },
+    "Votes sur l'ensemble" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votes on the whole bill"
+          }
+        }
+      }
+    },
+    "Votes sur l'ensemble du texte" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votes on the whole bill"
+          }
+        }
+      }
+    },
+    "Votre code postal reste sur votre téléphone : la recherche se fait ici, à partir d'une liste publique." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your postcode stays on your phone: the lookup happens here, from a public list."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre code postal reste sur votre téléphone : la recherche se fait ici, à partir d'une liste publique."
+          }
+        }
+      }
+    },
+    "Votre commune" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your municipality"
+          }
+        }
+      }
+    },
+    "Vérifiez votre connexion, puis réessayez." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection, then try again."
+          }
+        }
+      }
+    },
+    "^[%lld catégorie d'alerte](inflect: true)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld alert category](inflect: true)"
+          }
+        }
+      }
+    },
+    "loiclair.fr" : {
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Élus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Representatives"
+          }
+        }
+      }
+    },
+    "Étapes du parcours (adoption, promulgation…)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps (adoption, enactment…)"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -38,6 +38,8 @@ const SOUS_TRAITANTS = [
   // Absent de la liste jusqu'en septembre 2026 alors que `lib/rate-limit.ts` lui
   // envoie l'adresse IP de chaque appel aux formulaires et à plusieurs routes d'API.
   { cle: 'Upstash', nom: 'Upstash', lien: 'https://upstash.com/trust/privacy.pdf' },
+  // APNs : seul passage obligé d'une notification vers un iPhone (`lib/alertes/apns.ts`).
+  { cle: 'Apple', nom: 'Apple', lien: 'https://www.apple.com/legal/privacy/' },
   { cle: 'Github', nom: 'GitHub', lien: 'https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement' },
   { cle: 'Mammouth', nom: 'Mammouth AI', lien: 'https://info.mammouth.ai/docs/privacy-with-model-providers/' },
   // Les trois usages hors Mammouth : la fiche courte des dossiers
@@ -94,6 +96,13 @@ export default async function ConfidentialitePage({ params }: { params: Promise<
                 <p className="font-medium mb-1">{t('section2SignalementTitle')}</p>
                 <p>{t('section2SignalementBody')}</p>
               </div>
+              {/* App iOS (LOI-138, D-396) : ce que garde `alertes_appareils` et
+                  `alertes_suivis`, rien d'autre ; la limite de débit de
+                  `/api/alertes/appareil` ne lit pas l'adresse IP. */}
+              <div>
+                <p className="font-medium mb-1">{t('section2AppTitle')}</p>
+                <p>{t('section2AppBody')}</p>
+              </div>
               {/* La demande part du client mail du visiteur (lien de /nous-aider), et
                   peut révéler une fonction politique : donnée sensible (article 9 du
                   RGPD), d'où le consentement explicite écrit dans le brouillon. */}
@@ -149,6 +158,7 @@ export default async function ConfidentialitePage({ params }: { params: Promise<
             <p className="text-sm leading-relaxed mt-2">{t('section3Elus')}</p>
             <p className="text-sm leading-relaxed mt-2">{t('section3Bilan')}</p>
             <p className="text-sm leading-relaxed mt-2">{t('section3Signalement')}</p>
+            <p className="text-sm leading-relaxed mt-2">{t('section3App')}</p>
             <p className="text-sm leading-relaxed mt-2">{t('section3Adhesion')}</p>
           </section>
 

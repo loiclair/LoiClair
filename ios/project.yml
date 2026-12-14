@@ -1,0 +1,53 @@
+# LoiClair iOS (LOI-138) : description du projet Xcode pour xcodegen.
+# Le .xcodeproj est généré et ignoré par git : lancer `xcodegen generate` dans `ios/` après
+# avoir changé ce fichier ou ajouté, retiré un fichier source.
+# Debug : build Xcode, notifications par le bac à sable d'APNs (`aps-environment`
+# development ; `#if DEBUG` fait envoyer `bac_a_sable` au serveur avec le jeton). Release : archive
+# pour TestFlight et l'App Store, APNs de production.
+name: LoiClair
+options:
+  createIntermediateGroups: true
+  developmentLanguage: fr
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: SK6NMQUBCA
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: LoiClair
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+    INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    PRODUCT_NAME: LoiClair
+    PRODUCT_BUNDLE_IDENTIFIER: fr.loiclair.ios
+    TARGETED_DEVICE_FAMILY: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    CODE_SIGN_ENTITLEMENTS: Config/LoiClair.entitlements
+  configs:
+    Debug:
+      LOICLAIR_APS_ENVIRONMENT: development
+    Release:
+      LOICLAIR_APS_ENVIRONMENT: production
+targets:
+  LoiClair:
+    type: application
+    platform: iOS
+    sources: [LoiClair]
+schemes:
+  LoiClair:
+    build:
+      targets:
+        LoiClair: all
+    run:
+      config: Debug
+    archive:
+      config: Release

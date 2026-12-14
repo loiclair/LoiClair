@@ -49,3 +49,6 @@ __pycache__/
 
 # Banc d'essai des modèles : résultats bruts, régénérables (voir scripts/banc-modeles/README.md)
 /scripts/banc-modeles/resultats/
+
+# App iOS : le projet Xcode est généré par `xcodegen generate` dans `ios/` (project.yml)
+/ios/*.xcodeproj/

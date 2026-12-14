@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- development pour un build Xcode (bac à sable APNs), production pour l'archive
+	     envoyée à TestFlight : valeur posée par la configuration dans project.yml. -->
+	<key>aps-environment</key>
+	<string>$(LOICLAIR_APS_ENVIRONMENT)</string>
+</dict>
+</plist>

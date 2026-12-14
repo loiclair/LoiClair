@@ -154,3 +154,30 @@ jobs:
       CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
       CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+
+  # Alertes de l'app iOS (LOI-138) : détecte les nouveautés de la nuit et envoie une
+  # notification par appareil (`/api/alertes/envoyer`). Après `update-data`, donc après
+  # l'import et le rafraîchissement, avec la même règle `!cancelled()`. Un job à part et
+  # non une étape, pour qu'un échec parte par email (`alerte-echec.yml`) : le Bilan, qui
+  # alerte pour le cron, a déjà rendu son verdict. Ne tourne que si la variable de dépôt
+  # `ALERTES_APP_ACTIVES` vaut `true` : la route n'existe en production qu'après
+  # `/release`, et sans ce garde chaque nuit d'ici là enverrait un email d'échec.
+  alertes-app:
+    needs: update-data
+    if: ${{ !cancelled() && vars.ALERTES_APP_ACTIVES == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Envoyer les alertes de l'app
+        run: |
+          curl -L --fail-with-body -X POST "${{ secrets.SITE_URL }}/api/alertes/envoyer" \
+            -H "Authorization: Bearer ${{ secrets.ALERTES_SEND_SECRET }}"
+
+  alerte-alertes-app:
+    needs: alertes-app
+    if: ${{ failure() }}
+    uses: ./.github/workflows/alerte-echec.yml
+    with:
+      quoi: Alertes de l'app iOS
+    secrets:
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
