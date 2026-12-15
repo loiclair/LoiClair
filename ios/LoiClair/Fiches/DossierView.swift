@@ -5,7 +5,7 @@
 import SwiftUI
 
 /// Écran d'un dossier : charge la fiche par `uid`, affiche `Contenu` ou l'erreur avec
-/// « Réessayer », et ouvre `SuivreSheet`. Atteint depuis la recherche et « Mes suivis ».
+/// « Réessayer », et ouvre `SuivreSheet`. Atteint depuis la recherche, l'onglet Textes et « Mes suivis ».
 struct DossierView: View {
     let uid: String
     @State private var fiche: DossierFiche?

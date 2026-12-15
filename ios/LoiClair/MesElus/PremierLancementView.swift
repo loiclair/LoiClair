@@ -1,19 +1,26 @@
 // Accueil du premier lancement : code postal, puis le député et les sénateurs proposés
 // au suivi (recherche faite sur l'appareil, `MesElusModel`), puis la demande d'autorisation
-// des notifications (par `SuivisStore.enregistrer`). Peut être passé.
+// des notifications (par `SuivisStore.enregistrer`). Peut être passé. Rouvert depuis
+// l'onglet Élus (« Trouver mes élus »), sans rien cocher d'avance. Les élus trouvés sont
+// retenus (`MesElusMemoire`).
 
 import SwiftUI
 
-/// Accueil du premier lancement, présenté en plein écran par `LoiClairApp` ; `terminer`
-/// le ferme (« Passer » ou après le suivi des élus cochés).
+/// Saisie du code postal : en plein écran au premier lancement (`LoiClairApp`, `accueil`), en
+/// feuille depuis `ElusView`. `terminer` la ferme (bouton de sortie, ou après le suivi des
+/// élus cochés).
 struct PremierLancementView: View {
+    var accueil = true
     let terminer: () -> Void
+    /// Appelé à chaque recherche qui trouve des élus.
+    var surElus: (Set<String>) -> Void = { _ in }
     @Environment(SuivisStore.self) private var suivis
     @State private var modele = MesElusModel()
     @State private var codePostal = ""
     @State private var resultat: ResultatElus?
     @State private var introuvable = false
     @State private var choisis: Set<String> = []
+    @AppStorage(MesElusMemoire.cle) private var memoire = ""
 
     var body: some View {
         NavigationStack {
@@ -68,18 +75,20 @@ struct PremierLancementView: View {
                     }
                 }
             }
-            .navigationTitle("Bienvenue")
+            .navigationTitle(accueil ? "Bienvenue" : "Mes élus")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Passer") { terminer() }
+                    Button(accueil ? "Passer" : "Fermer") { terminer() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(choisis.isEmpty ? "Continuer" : "Suivre") { suivre() }
+                    if accueil || !choisis.isEmpty {
+                        Button(choisis.isEmpty ? "Continuer" : "Suivre") { suivre() }
+                    }
                 }
             }
             .task { await modele.charger(); chercher() }
         }
-        .interactiveDismissDisabled()
+        .interactiveDismissDisabled(accueil)
     }
 
     private func ligne(_ e: EluContact, fonction: LocalizedStringResource) -> some View {
@@ -114,10 +123,16 @@ struct PremierLancementView: View {
         toutCocher()
     }
 
-    /// Coche le député et les sénateurs trouvés ; rien tant qu'une commune reste à choisir.
+    /// Retient les élus trouvés et, au premier lancement, les coche ; rien tant qu'une
+    /// commune reste à choisir.
     private func toutCocher() {
         guard let r = resultat, r.choix.isEmpty else { choisis = []; return }
-        choisis = Set(([r.depute].compactMap { $0 } + r.senateurs).map(\.uid))
+        let uids = ([r.depute].compactMap { $0 } + r.senateurs).map(\.uid)
+        if !uids.isEmpty {
+            memoire = uids.joined(separator: ",")
+            surElus(Set(uids))
+        }
+        choisis = accueil ? Set(uids) : []
     }
 
     /// Enregistre un suivi par élu coché (catégories par défaut), puis ferme l'accueil.

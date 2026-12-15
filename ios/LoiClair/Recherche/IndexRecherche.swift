@@ -3,25 +3,37 @@
 // l'appareil : rien de ce que tape le lecteur ne part au serveur (D-020).
 // Chaque index est gardé sur le disque (Caches) avec sa `version` : au lancement, la copie
 // locale sert tout de suite, puis l'index frais la remplace si sa version a changé (sinon rien n'est réinstallé).
-// Appelé par `RechercheView` ; possédé par `LoiClairApp`.
+// Lu par `RechercheView`, `TextesView`, `ElusView` et `SuivisView` ; possédé par `LoiClairApp`.
 
 import Foundation
 import Observation
 
-/// Métadonnées d'un dossier dans l'index de recherche (titre FR et EN, thèmes, initiateur).
+/// Métadonnées d'un dossier dans l'index de recherche : les champs de `DossierMeta` du site.
+/// Les dates sont des chaînes AAAA-MM-JJ, comparables telles quelles.
 nonisolated struct DossierMeta: Codable, Equatable, Sendable, Identifiable {
     let uid: String
     let titre: String
     let titreEn: String?
     let themes: [String]?
+    let procedureLibelle: String?
+    let dateDepot: String?
+    let statutFinal: String?
     let initiateurNom: String?
+    let initiateurGroupe: String?
+    let hasTexte: Bool
+    /// Numéro de dépôt officiel, préfixé à l'écran selon `chambre`.
+    let numero: String?
+    let chambre: String?
+    /// Date du dernier acte parlementaire, parfois dans le futur (séance programmée).
     let derniereActivite: String?
+    let dernierActeCode: String?
     var id: String { uid }
 
     func titre(en langue: Langue) -> String { langue == .en ? (titreEn ?? titre) : titre }
 }
 
 /// Métadonnées d'un élu dans l'index de recherche (identité, groupe, département, mandat).
+/// Les trois pastilles de fonction et `groupeAbrege` sont absents du JSON quand ils sont faux.
 nonisolated struct ActeurMeta: Codable, Equatable, Sendable, Identifiable {
     let uid: String
     let prenom: String?
@@ -33,6 +45,15 @@ nonisolated struct ActeurMeta: Codable, Equatable, Sendable, Identifiable {
     let enExercice: Bool
     let estDeputeActuel: Bool
     let estSenateurActuel: Bool
+    let estMinistreActuel: Bool
+    let qualiteActuelle: String?
+    let ministereLibelle: String?
+    let estPresidentGroupe: Bool?
+    let ancienPresidentGroupe: Bool?
+    let ancienMembreGouvernement: Bool?
+    let groupeAbrege: String?
+    /// Renseignée pour les seuls sénateurs : l'URL de leur portrait en dérive (`Portrait`).
+    let urlProfilOfficiel: String?
     var id: String { uid }
 
     var nomComplet: String { [prenom, nom].compactMap { $0 }.joined(separator: " ") }
@@ -72,6 +93,10 @@ private nonisolated struct Installation: Sendable {
     let acteurs: [String: ActeurMeta]
     let docsDossiers: [Document]
     let docsActeurs: [Document]
+    /// Ordres par défaut des listes, triés ici une fois : filtrer les conserve.
+    let dossiersParActivite: [DossierMeta]
+    let dossiersParDepot: [DossierMeta]
+    let annuaire: [ActeurMeta]
 
     /// Normalise les titres et les noms (plusieurs milliers) : le travail coûteux du chargement.
     init(_ d: ListeDossiers, _ a: ListeActeurs) {
@@ -87,12 +112,21 @@ private nonisolated struct Installation: Sendable {
                 (Normalisation.termes((m.themes ?? []).joined(separator: " "), dossiers: true), 1),
             ])
         }
+        dossiersParActivite = TriDossiers.parActivite(d.dossiers)
+        dossiersParDepot = TriDossiers.parDepot(d.dossiers)
+        annuaire = FiltresElus.annuaire(a.acteurs)
         docsActeurs = a.acteurs.map { m in
-            Document(uid: m.uid, champs: [
+            // Comme le site : « 1 » trouve aussi le département « 01 ».
+            var code = m.departementElection.flatMap { Departements.codes[$0] } ?? ""
+            if code.count == 2, code.hasPrefix("0") { code += " " + code.dropFirst() }
+            return Document(uid: m.uid, champs: [
                 (Normalisation.termes(m.nom ?? ""), 3),
                 (Normalisation.termes(m.prenom ?? ""), 3),
                 (Normalisation.termes(m.groupeLibelle ?? ""), 2),
                 (Normalisation.termes(m.departementElection ?? ""), 1),
+                (Normalisation.termes(code), 1),
+                (Normalisation.termes(m.ministereLibelle ?? ""), 1),
+                (Normalisation.termes(m.qualiteActuelle ?? ""), 1),
             ])
         }
     }
@@ -109,14 +143,17 @@ final class IndexRecherche {
     private(set) var etat: Etat = .chargement
     private(set) var dossiers: [String: DossierMeta] = [:]
     private(set) var acteurs: [String: ActeurMeta] = [:]
+    private(set) var dossiersParActivite: [DossierMeta] = []
+    private(set) var dossiersParDepot: [DossierMeta] = []
+    /// Élus listés dans l'onglet Élus (un mandat ou une fonction en cours), par nom.
+    private(set) var annuaire: [ActeurMeta] = []
+    /// Change à chaque index installé : les listes recalculent alors leurs lignes.
+    private(set) var revision = 0
     @ObservationIgnored private var docsDossiers: [Document] = []
     @ObservationIgnored private var docsActeurs: [Document] = []
     /// Versions de l'index installé, pour ne pas réinstaller une version identique.
     @ObservationIgnored private var versions: (dossiers: String, acteurs: String)?
     @ObservationIgnored private var chargementEnCours = false
-
-    /// Résultats au-delà desquels la liste ne s'allonge plus : l'écran n'en montre pas plus.
-    static let limite = 50
 
     /// Charge la copie locale puis l'index frais. Sans effet si un chargement est en cours.
     func charger() async {
@@ -140,6 +177,10 @@ final class IndexRecherche {
         acteurs = i.acteurs
         docsDossiers = i.docsDossiers
         docsActeurs = i.docsActeurs
+        dossiersParActivite = i.dossiersParActivite
+        dossiersParDepot = i.dossiersParDepot
+        annuaire = i.annuaire
+        revision += 1
         versions = (i.versionDossiers, i.versionActeurs)
         etat = .pret
     }
@@ -152,7 +193,6 @@ final class IndexRecherche {
             .compactMap { doc in doc.score(termes).map { (doc.uid, $0) } }
             .compactMap { uid, s in dossiers[uid].map { ($0, s) } }
             .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : ($0.0.derniereActivite ?? "", $0.0.uid) > ($1.0.derniereActivite ?? "", $1.0.uid) }
-            .prefix(Self.limite)
             .map(\.0)
     }
 
@@ -168,7 +208,6 @@ final class IndexRecherche {
                 if $0.1 != $1.1 { return $0.1 > $1.1 }
                 return ($0.0.nom ?? "", $0.0.uid) < ($1.0.nom ?? "", $1.0.uid)
             }
-            .prefix(Self.limite)
             .map(\.0)
     }
 
@@ -177,7 +216,7 @@ final class IndexRecherche {
     /// Lit et construit l'index gardé dans Caches ; `nil` s'il manque ou est illisible.
     @concurrent
     private static func copieLocale() async -> Installation? {
-        guard let d: ListeDossiers = lireCache("dossiers"), let a: ListeActeurs = lireCache("acteurs") else { return nil }
+        guard let d: ListeDossiers = lireCache("dossiers-v2"), let a: ListeActeurs = lireCache("acteurs-v2") else { return nil }
         return Installation(d, a)
     }
 
@@ -189,11 +228,13 @@ final class IndexRecherche {
         async let a: ListeActeurs = API.lire("api/search-index/acteurs")
         let (ld, la) = try await (d, a)
         if let installees, installees.dossiers == ld.version, installees.acteurs == la.version { return nil }
-        ecrireCache("dossiers", ld)
-        ecrireCache("acteurs", la)
+        ecrireCache("dossiers-v2", ld)
+        ecrireCache("acteurs-v2", la)
         return Installation(ld, la)
     }
 
+    /// Le suffixe `-v2` des noms change quand un champ s'ajoute aux métadonnées : une copie
+    /// plus ancienne serait sinon gardée tant que la version du serveur ne bouge pas.
     private nonisolated static func fichier(_ nom: String) -> URL {
         URL.cachesDirectory.appending(path: "index-\(nom).json")
     }

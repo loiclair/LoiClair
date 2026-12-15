@@ -50,6 +50,13 @@ struct ResultatElus: Equatable {
     var choix: [ChoixCommune]
 }
 
+/// Élus trouvés par code postal, retenus sur le téléphone pour le filtre « Mes élus » : leurs
+/// identifiants seulement, jamais le code. Écrit par `PremierLancementView`, lu par `ElusView`.
+nonisolated enum MesElusMemoire {
+    static let cle = "mesElus"
+    static func uids(_ memoire: String) -> Set<String> { Set(memoire.split(separator: ",").map(String.init)) }
+}
+
 /// Listes publiques (codes postaux, élus) et recherche d'élus par code postal, sur l'appareil.
 /// Possédé par `PremierLancementView`.
 @MainActor

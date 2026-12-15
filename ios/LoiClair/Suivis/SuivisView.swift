@@ -1,5 +1,6 @@
 // Onglet « Mes suivis » : la liste gardée sur l'appareil, qui mène aux fiches. Balayer
-// une ligne ne suit plus le sujet. Avertit quand les notifications sont refusées.
+// une ligne ne suit plus le sujet. La roue dentée ouvre les Réglages. Avertit quand les
+// notifications sont refusées.
 
 import SwiftUI
 
@@ -40,12 +41,14 @@ struct SuivisView: View {
                 }
             }
             .navigationTitle("Mes suivis")
-            .navigationDestination(for: RouteFiche.self) { route in
-                switch route {
-                case .dossier(let uid): DossierView(uid: uid)
-                case .elu(let uid): EluView(uid: uid)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: RouteFiche.reglages) {
+                        Label("Réglages", systemImage: "gearshape")
+                    }
                 }
             }
+            .destinationsFiches()
         }
     }
 

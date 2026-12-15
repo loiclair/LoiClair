@@ -41,20 +41,17 @@ struct RechercheView: View {
                 Text("Textes").tag(Portee.textes)
                 Text("Élus").tag(Portee.elus)
             }
-            .navigationDestination(for: RouteFiche.self) { route in
-                switch route {
-                case .dossier(let uid): DossierView(uid: uid)
-                case .elu(let uid): EluView(uid: uid)
-                }
-            }
+            .destinationsFiches()
         }
     }
 }
 
-/// Destination d'une ligne de résultat ou de « Mes suivis ».
+/// Destination d'une ligne de résultat ou de « Mes suivis ». `reglages` y figure pour que
+/// l'écran soit dans la pile de « Mes suivis » : une alerte touchée le referme.
 enum RouteFiche: Hashable {
     case dossier(String)
     case elu(String)
+    case reglages
 }
 
 /// Liste des résultats (ou message vide) pour la requête et la portée courantes.
@@ -71,7 +68,15 @@ private struct Resultats: View {
                 .listRowSeparator(.hidden)
         } else if portee == .textes {
             let resultats = index.chercherDossiers(requete)
-            if resultats.isEmpty { ContentUnavailableView.search(text: requete) }
+            if resultats.isEmpty {
+                ContentUnavailableView.search(text: requete)
+            } else if langue == .en {
+                // Une mention pour toute la liste (D-002) : les titres anglais sont traduits par IA.
+                Label("Titres traduits par IA", systemImage: "sparkles")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .listRowSeparator(.hidden)
+            }
             ForEach(resultats) { d in
                 NavigationLink(value: RouteFiche.dossier(d.uid)) {
                     LigneDossier(titre: d.titre(en: langue), auteur: d.initiateurNom)

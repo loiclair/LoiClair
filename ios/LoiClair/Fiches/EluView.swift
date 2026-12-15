@@ -1,11 +1,10 @@
-// Fiche d'un élu : portrait officiel (un lien vers le site de sa chambre, jamais une copie ;
-// initiales quand il manque), groupe, circonscription, derniers votes, bouton Suivre.
+// Fiche d'un élu : portrait officiel (`Portrait`), groupe, circonscription, derniers votes, bouton Suivre.
 // Données : `GET /api/app/v1/elus/[uid]`.
 
 import SwiftUI
 
 /// Écran d'un élu : charge la fiche par `uid`, affiche `ContenuElu` ou l'erreur avec
-/// « Réessayer », et ouvre `SuivreSheet`. Atteint depuis la recherche et « Mes suivis ».
+/// « Réessayer », et ouvre `SuivreSheet`. Atteint depuis la recherche, l'onglet Élus et « Mes suivis ».
 struct EluView: View {
     let uid: String
     @State private var fiche: EluFiche?
@@ -136,26 +135,5 @@ private struct Position {
         case "contre": Color(red: 0xE7 / 255, green: 0x4C / 255, blue: 0x3C / 255)
         default: .secondary
         }
-    }
-}
-
-/// Portrait officiel chargé chez la chambre, ou les initiales en repli.
-private struct Portrait: View {
-    let url: URL?
-    let initiales: String
-
-    var body: some View {
-        AsyncImage(url: url) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFill()
-            } else {
-                Text(initiales).font(.title2.weight(.semibold)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.fill.tertiary)
-            }
-        }
-        .frame(width: 72, height: 72)
-        .clipShape(.circle)
-        .accessibilityHidden(true)
     }
 }

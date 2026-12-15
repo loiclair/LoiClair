@@ -82,8 +82,12 @@ nonisolated struct EluFiche: Decodable, Equatable, Sendable {
 enum DateServeur {
     static func affichee(_ s: String?) -> String? {
         guard let s, s.count >= 10 else { return nil }
-        let jour = String(s.prefix(10))
-        guard let d = try? Date(jour + "T12:00:00Z", strategy: .iso8601) else { return jour }
+        guard let d = date(s) else { return String(s.prefix(10)) }
         return d.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    /// Midi UTC du jour écrit : le même jour du calendrier en France comme en Amérique.
+    nonisolated static func date(_ s: String) -> Date? {
+        try? Date(String(s.prefix(10)) + "T12:00:00Z", strategy: .iso8601)
     }
 }

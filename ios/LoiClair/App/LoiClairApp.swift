@@ -1,5 +1,5 @@
-// Point d'entrée de l'app LoiClair (LOI-138) : trois onglets (Recherche, Mes suivis,
-// Réglages), l'accueil du premier lancement, le relais du jeton APNs vers `SuivisStore`, et
+// Point d'entrée de l'app LoiClair (LOI-138) : les quatre onglets (Textes, Élus, Mes suivis
+// et Recherche), l'accueil du premier lancement, le relais du jeton APNs vers `SuivisStore`, et
 // l'ouverture de l'onglet « Mes suivis » (sur la fiche du sujet, s'il est seul) quand on touche
 // une alerte.
 
@@ -69,24 +69,28 @@ struct LoiClairApp: App {
     @State private var suivis = SuivisStore()
     @AppStorage("premierLancementFait") private var premierLancementFait = false
     @Environment(\.scenePhase) private var phase
-    @State private var onglet = Onglet.recherche
+    @State private var onglet = Onglet.textes
     /// Pile de « Mes suivis », pilotée ici pour qu'une alerte touchée y ouvre une fiche.
     @State private var cheminSuivis: [RouteFiche] = []
 
     /// Onglets de la barre, pour la sélection programmée.
-    enum Onglet: Hashable { case recherche, suivis, reglages }
+    enum Onglet: Hashable { case textes, elus, recherche, suivis }
 
     var body: some Scene {
         WindowGroup {
             TabView(selection: $onglet) {
-                Tab("Recherche", systemImage: "magnifyingglass", value: .recherche) {
-                    RechercheView(index: index)
+                Tab("Textes", systemImage: "doc.text", value: .textes) {
+                    TextesView(index: index)
+                }
+                Tab("Élus", systemImage: "person.2", value: .elus) {
+                    ElusView(index: index)
                 }
                 Tab("Mes suivis", systemImage: "bell", value: .suivis) {
                     SuivisView(index: index, chemin: $cheminSuivis)
                 }
-                Tab("Réglages", systemImage: "gearshape", value: .reglages) {
-                    ReglagesView()
+                // Rôle « recherche » : la loupe à part des autres onglets.
+                Tab("Recherche", systemImage: "magnifyingglass", value: .recherche, role: .search) {
+                    RechercheView(index: index)
                 }
             }
             .environment(suivis)

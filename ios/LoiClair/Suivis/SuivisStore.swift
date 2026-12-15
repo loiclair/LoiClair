@@ -189,6 +189,8 @@ final class SuivisStore {
         langueEnvoyee = nil
         dernierEnvoi = nil
         try? FileManager.default.removeItem(at: Self.fichier)
+        // Les élus retenus par code postal disent où habite le lecteur : ils partent aussi.
+        UserDefaults.standard.removeObject(forKey: MesElusMemoire.cle)
         UIApplication.shared.unregisterForRemoteNotifications()
         effacementEnCours = false
     }
