@@ -111,9 +111,40 @@ jobs:
           key: ${{ secrets.VPS_TUNNEL_KEY }}
           known_hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
 
+      # Diagnostic temporaire (enquête du 2026-12-17) : depuis le 18 novembre, un run sur
+      # deux perd `www.senat.fr` pour toute sa durée (« Errno 101 Network is unreachable »),
+      # alors que le site répond depuis un poste normal en IPv4 comme en IPv6. Cette sonde
+      # tourne au début et à la fin du job : si le début est sain et la fin cassée, la
+      # panne vient en cours de route ; si le début est déjà cassé, le runner est mauvais
+      # d'emblée. Elle compare IPv4, IPv6 et deux hôtes. Sans effet sur le verdict.
+      # À retirer une fois la cause connue.
+      - name: Sonde réseau Sénat (début)
+        continue-on-error: true
+        run: |
+          echo "IP publique du runner : $(curl -s -m 10 https://api.ipify.org || echo inconnue)"
+          echo "Route IPv6 : $(ip -6 route show default 2>&1 | head -1)"
+          for hote in www.senat.fr data.senat.fr; do
+            for v in 4 6; do
+              echo "--- $hote IPv$v"
+              curl -"$v" -s -o /dev/null -m 15 -w "code=%{http_code} ip=%{remote_ip} t=%{time_total}s\n" "https://$hote/" 2>&1 || echo "échec curl (code $?)"
+            done
+          done
+
       # Sort toujours en 0 : le verdict appartient à l'étape suivante.
       - name: Imports
         run: python pipeline/nightly.py
+
+      - name: Sonde réseau Sénat (fin)
+        if: always()
+        continue-on-error: true
+        run: |
+          echo "IP publique du runner : $(curl -s -m 10 https://api.ipify.org || echo inconnue)"
+          for hote in www.senat.fr data.senat.fr; do
+            for v in 4 6; do
+              echo "--- $hote IPv$v"
+              curl -"$v" -s -o /dev/null -m 15 -w "code=%{http_code} ip=%{remote_ip} t=%{time_total}s\n" "https://$hote/" 2>&1 || echo "échec curl (code $?)"
+            done
+          done
 
       # Étape à part, et `always()`, pour tourner même quand le job a été tué par son
       # timeout : les étapes qui n'ont rien déposé comptent alors comme échouées. C'est
