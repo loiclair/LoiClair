@@ -204,9 +204,13 @@ jobs:
           curl -L --fail-with-body -X POST "${{ secrets.SITE_URL }}/api/alertes/envoyer" \
             -H "Authorization: Bearer ${{ secrets.ALERTES_SEND_SECRET }}"
 
+  # `result` et non `failure()` : `failure()` est vrai dès qu'un job en amont de la
+  # chaîne a échoué, ici `update-data` (une nuit sur deux). Constaté le 2026-12-17 :
+  # l'email « Alertes de l'app iOS a échoué » est parti alors qu'`alertes-app` avait
+  # réussi (`envoyes: 1`, `echecs: 0`).
   alerte-alertes-app:
     needs: alertes-app
-    if: ${{ failure() }}
+    if: ${{ needs.alertes-app.result == 'failure' }}
     uses: ./.github/workflows/alerte-echec.yml
     with:
       quoi: Alertes de l'app iOS
