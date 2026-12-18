@@ -118,6 +118,15 @@ export async function anneeFigee(annee: number): Promise<boolean> {
   return ligne?.existe ?? false
 }
 
+/** Jour du gel d'une année (`YYYY-MM-DD`), ou `null` si elle n'est pas figée. Lu par
+ *  `/Activite/[annee]`, qui le dit sous le classement : celui du jour peut s'écarter du
+ *  palier des cartes figées (Henno, 3ᵉ en direct et « top 5 % » au gel du 12 décembre 2026). */
+export async function dateGelAnnee(annee: number): Promise<string | null> {
+  const [ligne] = await sql<{ fige_le: string | null }[]>`
+    select to_char(max(fige_le), 'YYYY-MM-DD') as fige_le from bilans_annuels where annee = ${annee}`
+  return ligne?.fige_le ?? null
+}
+
 // ─── Paliers ───────────────────────────────────────────────────────────────────
 
 export const PALIERS = [1, 5, 10, 25, 50] as const

@@ -87,5 +87,5 @@ export function bilanExemple(noms: { prenom: string; nom: string; departement: s
       },
     ],
   };
-  return { uid: 'exemple', annee: 2026, chambre: 'AN', figeLe: '2026-12-15', donnees };
+  return { uid: 'exemple', annee: 2026, chambre: 'AN', figeLe: '2026-12-12', donnees };
 }

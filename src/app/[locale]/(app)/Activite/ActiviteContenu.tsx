@@ -6,7 +6,8 @@
 // composants client du tableau et de la recherche. `annees` alimente le sélecteur de
 // période (`getActiviteAnnees`).
 
-import { anneeFigee } from '@/lib/bilan-annuel';
+import { dateGelAnnee } from '@/lib/bilan-annuel';
+import { formatDateGel } from '@/components/bilan/BilanCarte';
 import { Link } from '@/i18n/navigation';
 import { getTranslations, getMessages } from 'next-intl/server';
 import { sql } from '@/lib/db';
@@ -134,8 +135,10 @@ export async function ActiviteContenu({ locale, annee, annees }: {
     : (annees.find((a) => a.annee === annee)?.chambres ?? ['AN', 'SN']);
   const anneeEnCours = annee !== null && annee === Math.max(...annees.map((a) => a.annee));
 
-  // Lien « Son année » de chaque ligne (LOI-96), si l'année a été figée.
-  const lienBilan = annee !== null && await anneeFigee(annee)
+  // Lien « Son année » de chaque ligne (LOI-96), si l'année a été figée. La note du tableau
+  // dit alors la date du gel : le bilan ne suit plus le classement du jour (D-379).
+  const gel = annee !== null ? await dateGelAnnee(annee) : null;
+  const lienBilan = annee !== null && gel
     ? { annee, libelle: (await getTranslations({ locale, namespace: 'bilan' }))('lienSonAnnee') }
     : null;
 
@@ -718,7 +721,9 @@ export async function ActiviteContenu({ locale, annee, annees }: {
             labels={{
               tableTitle: annee === null ? t('tableTitle') : t('tableTitleAnnee', { annee: String(annee) }),
               tableDesc: t('tableDesc'),
-              tableNote: annee === null ? t('tableNote') : t('tableNoteAnnee'),
+              tableNote: annee === null
+                ? t('tableNote')
+                : gel ? `${t('tableNoteAnnee')} ${t('tableNoteGel', { date: formatDateGel(gel, locale) })}` : t('tableNoteAnnee'),
               tableCount: tableCountTemplate,
               tableCountWithMinisters: tableCountWithMinistersTemplate,
               tableCountRanked: tableCountRankedTemplate,

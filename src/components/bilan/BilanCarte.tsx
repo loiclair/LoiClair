@@ -583,12 +583,18 @@ function Recap({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
   // 34 % en story (40 % avant le bloc du texte n° 1, qui manquait alors de place).
   // 34 % aussi en 4:5 avec la ligne des jours écartés, qui poussait le nom contre le bord.
   const tete = (feed && !ecartes ? 0.3 : 0.34) * HAUTEUR_U[x.format];
+  // Quatre lignes à gauche (trois distinctions et la participation aux votes) : en story,
+  // le corps dépassait jusqu'à 55 px une fois les pastilles remises sur leur ligne (mesuré
+  // le 2026-12-17 sur les 922 bilans 2026). Les espacements se resserrent, pas les textes.
+  // La liste passe aussi en 3,3 et la pastille en 2,5 en story (3,6 et 2,8 avant) : à la
+  // taille d'avant, « Amendements » et sa pastille ne tenaient pas sur une ligne.
+  const serre = !feed && carte.gauche.items.length >= 4;
   // `flex: 1` : sans lui, la liste prend sa largeur minimale dans sa colonne, et chaque
   // mot passe à la ligne (constaté en 4:5).
   const liste = (titre: string, lignes: ReactNode[]) => (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
       <span style={{ fontSize: p(feed ? 2.9 : 3.4), fontWeight: 500, color: C.gris, marginBottom: p(feed ? 1.4 : 2) }}>{titre}</span>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: p(feed ? 0.8 : 1.4), fontSize: p(feed ? 3 : 3.6), fontWeight: 600, lineHeight: 1.3 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: p(feed ? 0.8 : serre ? 1 : 1.4), fontSize: p(feed ? 3 : 3.3), fontWeight: 600, lineHeight: 1.3 }}>
         {lignes.map((ligne, i) => (
           <div key={i} style={{ display: 'flex', gap: p(1.6), alignItems: 'flex-start' }}>
             <span style={{ color: C.grisClair, flex: 'none' }}>{String(i + 1)}</span>
@@ -606,9 +612,12 @@ function Recap({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
   );
   const gauche = carte.gauche.type === 'distinctions'
     ? liste(x.t('recapDistinctions'), carte.gauche.items.map((m) => (
-        <div key={m.mesure} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: p(1.6), rowGap: p(0.6), minWidth: 0 }}>
+        // `flex: 1` : sans largeur définie, Satori renvoyait la pastille à la ligne même
+        // derrière un libellé court (« Speeches », 2026-12-17) ; en story, 59 récaps sur 922
+        // dépassaient ainsi du corps et perdaient le texte n° 1 (Thibault Bazin).
+        <div key={m.mesure} style={{ display: 'flex', flex: 1, alignItems: 'center', flexWrap: 'wrap', columnGap: p(1.6), rowGap: p(0.6), minWidth: 0 }}>
           <span style={{ flex: '0 1 auto', minWidth: 0 }}>{x.t(`mesureCourte.${m.mesure}`, { genre })}</span>
-          {m.palier != null && pilule(m.palier, feed ? 2.4 : 2.8)}
+          {m.palier != null && pilule(m.palier, feed ? 2.4 : 2.5)}
         </div>
       )))
     // Lignes courtes (« 37 % · Participation aux votes ») : les libellés longs des
@@ -649,8 +658,10 @@ function Recap({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
       </div>,
       // Le corps tient entre le bandeau et le pied, les grands blocs collés en bas ; ce qui
       // dépasserait est coupé plutôt que de passer sous le pied.
-      <div key="corps" style={{ position: 'absolute', top: p(tete + (feed ? 4 : 6)), bottom: p(feed ? 14 : 18), left: p(7), right: p(7), display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: p(feed ? 4 : 6), color: C.encre, overflow: 'hidden' }}>
-        {/* Listes et blocs gardent leur taille ; le corps coupe en bas ce qui dépasserait. */}
+      <div key="corps" style={{ position: 'absolute', top: p(tete + (feed ? 4 : 6)), bottom: p(feed ? 14 : 18), left: p(7), right: p(7), display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: p(feed || serre ? 4 : 6), color: C.encre, overflow: 'hidden' }}>
+        {/* Rien ne rapetisse pour tenir : le corps est centré, donc ce qui dépasse est coupé en
+            haut comme en bas, sans erreur. Une taille ou un espacement changé ici se remesure sur
+            tous les bilans de l'année (hauteur du corps rendu, au format story et 4:5). */}
         {/* Une colonne vide (élu sans thème, ou sans aucun chiffre) laissait son titre seul. */}
         {(carte.gauche.items.length > 0 || x.bilan.donnees.themes.length > 0) && (
           <div style={{ display: 'flex', gap: p(5), flexShrink: 0 }}>
@@ -670,7 +681,7 @@ function Recap({ x, carte }: { x: ContexteCarte; carte: Extract<CarteBilan, { ty
           const titre = x.locale === 'en' && t.titre_en ? t.titre_en : t.titre;
           const role = t.rapporteur ? x.t('roleRapporteur', { genre }) : t.auteur ? x.t('roleAuteur', { genre }) : null;
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, paddingTop: p(feed ? 3 : 5), borderTop: `1px solid ${C.grisClair}` }}>
+            <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, paddingTop: p(feed ? 3 : serre ? 3.5 : 5), borderTop: `1px solid ${C.grisClair}` }}>
               <span style={{ fontSize: p(feed ? 2.9 : 3.4), fontWeight: 500, color: C.gris, marginBottom: p(feed ? 1 : 1.6) }}>{x.t('recapTexte', { genre })}</span>
               <span style={{ fontSize: p(feed ? 3.4 : 4.2), fontWeight: 700, lineHeight: 1.25 }}>{couper(titre, feed ? 60 : 75)}</span>
               {role && <span style={{ fontSize: p(feed ? 2.8 : 3.3), color: C.gris, marginTop: p(0.8) }}>{role}</span>}
