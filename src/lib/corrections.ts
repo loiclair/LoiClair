@@ -122,4 +122,27 @@ export const CORRECTIONS: Correction[] = [
         'They are now read on the Assembly’s website and counted as oversight reports. Some scores and ranks change, including downward for deputies who did not lead one. The 2026 annual reviews have been recomputed.',
     },
   },
+  {
+    id: 'themes-senateurs-amendements-anciens',
+    // Corrigé par une colonne nouvelle et une vue recréée : le correctif est leur
+    // application en base, à dater du jour où elle est faite.
+    date: '2026-12-19',
+    status: 'corrige',
+    scope: 'fiche-elu',
+    href: '/les-elus',
+    fr: {
+      title: 'Sujets de prédilection : des amendements trop anciens',
+      before:
+        'Les sujets de prédilection d’un sénateur pouvaient compter des amendements déposés avant son mandat en cours, quand le texte était encore examiné ensuite.',
+      after:
+        'Un texte ne compte au titre des amendements que si le sénateur en a déposé au moins un depuis le début de son mandat. Les sujets affichés, ou leur ordre, changent pour 34 sénateurs. Aucun député n’est concerné.',
+    },
+    en: {
+      title: 'Favourite topics: amendments that were too old',
+      before:
+        'A senator’s favourite topics could count amendments tabled before their current term, when the bill was still being examined afterwards.',
+      after:
+        'A bill now counts towards amendments only if they tabled at least one on it since the start of their term. The topics shown, or their order, change for 34 senators. No deputy is affected.',
+    },
+  },
 ]

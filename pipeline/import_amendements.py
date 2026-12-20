@@ -10,9 +10,10 @@
 # « Modifications du texte » de la fiche dossier. Chaque ligne porte aussi le dispositif
 # de l'amendement et son exposé des motifs en texte brut : tous deux servent au
 # classement par profil de lecteur. Remplit enfin `dossier_amendements_elus` (amendements déposés
-# par chaque élu sur chaque dossier, auteur principal seul, et leur détail par année de
-# dépôt `deposes_par_annee`), lue par la section « Les plus actifs dans ce dossier » de la
-# fiche dossier et, par année, par `figer_bilan_annuel.py`. Rattache aussi à leur dossier les
+# par chaque élu sur chaque dossier, auteur principal seul, leur détail par année de
+# dépôt `deposes_par_annee` et le jour du dernier `dernier_depot`), lue par la section
+# « Les plus actifs dans ce dossier » de la fiche dossier, par année par
+# `figer_bilan_annuel.py`, et par date par `themes_elus_mv`. Rattache aussi à leur dossier les
 # scrutins sur amendement de l'Assemblée (`scrutins.dossier_uid`, lu par l'index de
 # recherche des amendements de la page Textes), avec le dump des amendements qu'il a
 # déjà en main (`ecrire_dossiers_des_votes`).
@@ -520,8 +521,8 @@ def _dates_textes_an() -> dict[str, str]:
 
 
 def _jour_depot_an(cycle: dict, parts: list[str], dates_textes: dict[str, str]) -> str | None:
-    """Jour de dépôt (« YYYY-MM-DD ») d'un amendement de l'Assemblée, pour `EluCounts` :
-    son année et le test des jours retirés.
+    """Jour de dépôt (« YYYY-MM-DD ») d'un amendement de l'Assemblée, pour `EluCounts`
+    (son année et le test des jours retirés) et le `dernier_depot` de `_resume_depots`.
 
     `cycleDeVie.dateDepot`, puis `datePublication`, puis `dateSort` : une date absente
     est un objet `xsi:nil`, jamais une chaîne vide. Au 2026-11-29, 10 amendements sur
@@ -669,7 +670,7 @@ def process_an(known_dossier_uids: set, elu_counts: dict, dossier_counts: dict, 
         # Sénateurs en exercice compris : sur un texte, un amendement déposé comme
         # député reste le sien (voir `ecrire_amendements_elus`).
         if acteur_ref:
-            par_elu[(dossier_uid, "AN", acteur_ref)][annee] += 1
+            par_elu[(dossier_uid, "AN", acteur_ref)][jour or annee] += 1
 
         # Cosignataires
         cosign_data = signataires.get("cosignataires", None)
@@ -1000,13 +1001,13 @@ def _amendements_par_elu_senat(cur, txtid_to_dossier: dict, matricules: dict, pa
     disparaîtrait sinon de ses propres textes. Sans borne de date, pour la même
     raison : sur un texte, tout ce qui a été déposé compte. Un signataire dont le
     matricule n'est pas dans `acteurs` est laissé de côté, la page ne sachant pas
-    l'afficher. L'année est celle de `amd.datdep`, None quand le dump ne la donne pas
-    (voir `ecrire_amendements_elus`).
+    l'afficher. Le jour est celui de `amd.datdep`, None quand le dump ne le donne pas
+    (voir `_resume_depots`).
     """
     known = list(txtid_to_dossier)
     marques = ",".join("?" for _ in known)
     cur.execute(f"""
-        SELECT amd.txtid, amdsen.rng, sen_ameli.mat, substr(amd.datdep, 1, 4) AS annee
+        SELECT amd.txtid, amdsen.rng, sen_ameli.mat, substr(amd.datdep, 1, 10) AS jour
         FROM amdsen
         JOIN amd ON amd."id" = amdsen.amdid
         LEFT JOIN sen_ameli ON sen_ameli.entid = amdsen.senid
@@ -1020,8 +1021,8 @@ def _amendements_par_elu_senat(cur, txtid_to_dossier: dict, matricules: dict, pa
         if not uid:
             inconnus += 1
             continue
-        annee = r["annee"] if (r["annee"] or "").isdigit() else None
-        par_elu[(txtid_to_dossier[r["txtid"]], "SN", uid)][annee] += 1
+        jour = r["jour"] if (r["jour"] or "")[:4].isdigit() else None
+        par_elu[(txtid_to_dossier[r["txtid"]], "SN", uid)][jour] += 1
         comptes += 1
     print(f"   👤 {comptes} amendements d'auteur rattachés à un sénateur par dossier"
           + (f" ({inconnus} sans matricule connu)" if inconnus else ""))
@@ -1531,15 +1532,32 @@ def _reconcilier_amendements(lignes: list[dict]) -> tuple[int, int, int]:
 TAILLE_LOT_ELUS = 500
 
 
+def _resume_depots(par_jour: Counter) -> tuple[int, dict[str, int] | None, str | None]:
+    """(nb_deposes, deposes_par_annee, dernier_depot) d'un élu sur un dossier.
+
+    `par_jour` : Counter {jour de dépôt: amendements}. La clé est « YYYY-MM-DD », l'année
+    seule quand `process_an` range un amendement sans date dans l'année en cours, ou None
+    (amendement du Sénat sans `datdep`). Une année seule compte dans le détail par année
+    mais ne donne pas de `dernier_depot` ; None ne compte que dans le total.
+    """
+    par_annee: Counter = Counter()
+    for jour, n in par_jour.items():
+        if jour:
+            par_annee[jour[:4]] += n
+    dernier = max((jour for jour in par_jour if jour and len(jour) == 10), default=None)
+    return sum(par_jour.values()), dict(sorted(par_annee.items())) or None, dernier
+
+
 def ecrire_amendements_elus(par_elu: dict) -> None:
     """Réconcilie `dossier_amendements_elus` avec le comptage de la nuit.
 
-    `par_elu` : (dossier_uid, chambre, acteur_uid) → Counter {année de dépôt: amendements
-    déposés comme auteur principal}. `nb_deposes` en est la somme, lue par la section
-    « Les plus actifs dans ce dossier » de la fiche dossier ; `deposes_par_annee`
-    (`{"2026": n}`) le détail, lu par `figer_bilan_annuel.py` pour le bilan d'une année.
-    Une année inconnue (clé None : amendement du Sénat sans `datdep`) compte dans
-    `nb_deposes` mais pas dans le détail, dont la somme peut donc être inférieure.
+    `par_elu` : (dossier_uid, chambre, acteur_uid) → Counter {jour de dépôt: amendements
+    déposés comme auteur principal}, résumé par `_resume_depots`. `nb_deposes` en est la
+    somme, lue par la section « Les plus actifs dans ce dossier » de la fiche dossier ;
+    `deposes_par_annee` (`{"2026": n}`) le détail, lu par `figer_bilan_annuel.py` pour le
+    bilan d'une année, dont la somme peut être inférieure (amendements sans date) ;
+    `dernier_depot` le jour du dernier, lu par `themes_elus_mv` pour ne compter que le
+    mandat en cours.
 
     La table est lue en base (environ 1 Mo) et comparée en local : seules les lignes
     nouvelles, changées ou disparues partent, par lots de `TAILLE_LOT_ELUS`, une
@@ -1554,17 +1572,13 @@ def ecrire_amendements_elus(par_elu: dict) -> None:
     print("=" * 60)
 
     with connexion() as conn, conn.cursor() as cur:
-        cur.execute("SELECT dossier_uid, chambre, acteur_uid, nb_deposes, deposes_par_annee"
-                    " FROM dossier_amendements_elus")
-        en_base = {(d, c, a): (n, par_annee) for d, c, a, n, par_annee in cur.fetchall()}
+        cur.execute("SELECT dossier_uid, chambre, acteur_uid, nb_deposes, deposes_par_annee,"
+                    " dernier_depot::text FROM dossier_amendements_elus")
+        en_base = {(d, c, a): tuple(valeurs) for d, c, a, *valeurs in cur.fetchall()}
 
-    # (nb_deposes, deposes_par_annee) de chaque ligne, sous la forme lue en base (psycopg
-    # rend le jsonb en dict) pour que la comparaison n'écrive que ce qui change.
-    valeurs = {
-        cle: (sum(par_annee.values()),
-              {a: n for a, n in sorted(par_annee.items(), key=lambda x: x[0] or "") if a} or None)
-        for cle, par_annee in par_elu.items()
-    }
+    # Sous la forme lue en base (psycopg rend le jsonb en dict, la date est lue en texte)
+    # pour que la comparaison n'écrive que ce qui change.
+    valeurs = {cle: _resume_depots(par_jour) for cle, par_jour in par_elu.items()}
 
     for chambre in ("AN", "SN"):
         n_base = sum(1 for k in en_base if k[1] == chambre)
@@ -1576,8 +1590,10 @@ def ecrire_amendements_elus(par_elu: dict) -> None:
             )
 
     a_ecrire = [
-        {"dossier_uid": d, "chambre": c, "acteur_uid": a, "nb_deposes": n, "deposes_par_annee": par_annee}
-        for (d, c, a), (n, par_annee) in sorted(valeurs.items()) if en_base.get((d, c, a)) != (n, par_annee)
+        {"dossier_uid": d, "chambre": c, "acteur_uid": a, "nb_deposes": n, "deposes_par_annee": par_annee,
+         "dernier_depot": dernier}
+        for (d, c, a), (n, par_annee, dernier) in sorted(valeurs.items())
+        if en_base.get((d, c, a)) != (n, par_annee, dernier)
     ]
     a_supprimer = [
         {"dossier_uid": d, "chambre": c, "acteur_uid": a}
@@ -1599,12 +1615,15 @@ def ecrire_amendements_elus(par_elu: dict) -> None:
                     print(f"   ⚠️  Lot {i // TAILLE_LOT_ELUS + 1} en échec (essai {essai}) : {e}")
 
     par_lots(a_ecrire, """
-        INSERT INTO dossier_amendements_elus (dossier_uid, chambre, acteur_uid, nb_deposes, deposes_par_annee)
-        SELECT dossier_uid, chambre, acteur_uid, nb_deposes, deposes_par_annee
+        INSERT INTO dossier_amendements_elus (dossier_uid, chambre, acteur_uid, nb_deposes, deposes_par_annee,
+                                              dernier_depot)
+        SELECT dossier_uid, chambre, acteur_uid, nb_deposes, deposes_par_annee, dernier_depot
         FROM jsonb_to_recordset(%s::jsonb)
-          AS v(dossier_uid text, chambre text, acteur_uid text, nb_deposes int, deposes_par_annee jsonb)
+          AS v(dossier_uid text, chambre text, acteur_uid text, nb_deposes int, deposes_par_annee jsonb,
+               dernier_depot date)
         ON CONFLICT (dossier_uid, chambre, acteur_uid) DO UPDATE
-          SET nb_deposes = excluded.nb_deposes, deposes_par_annee = excluded.deposes_par_annee
+          SET nb_deposes = excluded.nb_deposes, deposes_par_annee = excluded.deposes_par_annee,
+              dernier_depot = excluded.dernier_depot
     """)
     par_lots(a_supprimer, """
         DELETE FROM dossier_amendements_elus t
