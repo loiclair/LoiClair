@@ -189,4 +189,26 @@ export const CORRECTIONS: Correction[] = [
         'These votes and withdrawals are now read from the Senate’s data. The bills are shown as “Rejected” or “Withdrawn”, and these amendments state whether the Senate adopted or rejected the bill.',
     },
   },
+  {
+    id: 'debats-resolutions-senat',
+    // Corrigé par l'import des séances en base, le même jour.
+    date: '2026-12-19',
+    status: 'corrige',
+    scope: 'score',
+    href: '/Activite',
+    fr: {
+      title: 'Résolutions du Sénat : des votes et des débats manquants',
+      before:
+        'Huit propositions de résolution votées en séance au Sénat n’affichaient ni leur vote ni leur débat, et les prises de parole des sénateurs sur ces textes n’étaient pas comptées.',
+      after:
+        'Le vote et le débat figurent sur la fiche de chaque texte, et ces prises de parole comptent dans l’activité des sénateurs. Le score d’une quarantaine d’entre eux change, de moins d’un demi-point.',
+    },
+    en: {
+      title: 'Senate resolutions: missing votes and debates',
+      before:
+        'Eight motions for a resolution voted on in the Senate chamber showed neither their vote nor their debate, and what senators said on these texts was not counted.',
+      after:
+        'The vote and the debate now appear on each text’s page, and these contributions count towards senators’ activity. The scores of about 40 senators change, by less than half a point.',
+    },
+  },
 ]

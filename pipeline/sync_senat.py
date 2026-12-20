@@ -814,11 +814,19 @@ def _get_code_acte_dec(prefix: str) -> str:
     return f"{prefix}-DEBATS-DEC"
 
 
+# Étape des dossiers d'`import_resolutions_senat`. Le dump range leurs votes en première
+# lecture (`S` / `1`), mais leur seul acte racine est `SNLUNI` : une résolution n'a qu'une
+# lecture, dans une seule chambre.
+PREFIXE_LECTURE_RESOLUTION = "SNLUNI"
+
+
 # Tous les codes de décision que `import_scrutins_senat` peut rattacher, donc recréer.
 # Sert à reconnaître, parmi les actes à suffixe `SUFFIXE_UID_VOTE_RECONSTITUE`, ceux qui
 # sont à ce script : les votes de motion de censure portent le même suffixe et
 # appartiennent à import_actes_legislatifs_cloud.py.
-CODES_ACTE_DEC_SENAT = tuple(_get_code_acte_dec(p) for p in ("SN1", "SN2", "CMP", "SNNLEC", "SNDEF"))
+CODES_ACTE_DEC_SENAT = tuple(
+    _get_code_acte_dec(p) for p in ("SN1", "SN2", "CMP", "SNNLEC", "SNDEF", PREFIXE_LECTURE_RESOLUTION)
+)
 
 # Retrait d'un texte par son auteur en 1re lecture au Sénat : le code que l'Assemblée
 # emploie chez elle (`AN1-RTRINI`), transposé. Elle n'en publie aucun pour le Sénat.
@@ -850,12 +858,12 @@ def _codes_acte_parent(code_acte_dec: str) -> tuple[str, ...]:
     `-DEC` (loi d'orientation agricole, DLR5L16N49726). À défaut, l'acte racine `CMP`,
     quel que soit le dossier : les dossiers d'`import_lois_senat` n'ont que `CMP` et
     `CMP-DEC` (12 votes de CMP du Sénat sans acte au 2026-11-07, aucun dossier de
-    l'Assemblée dans ce cas ce jour-là). L'acte racine de la lecture sinon (`SN1`…) : une
-    proposition de loi rejetée par le Sénat en 1re lecture s'arrête dans le dump à
-    `SN1-COM-FOND-*`, sans étape `SN1-DEBATS` où se ranger, et les dossiers
-    d'`import_lois_senat` n'ont pas d'étape `-DEBATS` du tout. Le site ne lit
-    `parent_uid` que pour reconnaître les actes racines : le parent choisi ne change
-    donc rien à l'affichage, seulement à la cohérence de l'arbre.
+    l'Assemblée dans ce cas ce jour-là). L'acte racine de la lecture sinon (`SN1`…,
+    `SNLUNI` pour une résolution) : une proposition de loi rejetée par le Sénat en 1re
+    lecture s'arrête dans le dump à `SN1-COM-FOND-*`, sans étape `SN1-DEBATS` où se
+    ranger, et les dossiers d'`import_lois_senat` n'ont pas d'étape `-DEBATS` du tout.
+    Le site ne lit `parent_uid` que pour reconnaître les actes racines : le parent
+    choisi ne change donc rien à l'affichage, seulement à la cohérence de l'arbre.
     """
     if code_acte_dec == "CMP-DEBATS-SN-DEC":
         return ("CMP-DEBATS-SN", "CMP")
@@ -877,7 +885,7 @@ def _lire_issues_senat(
     Comparée le 2026-12-19 aux décisions que l'Assemblée publie aussi : jamais de
     désaccord entre adopté et rejeté. Deux textes pour une même lecture : le dernier en
     date l'emporte, `texcod` départageant. `borne` : celle des scrutins
-    (`SENAT_DERNIERE_ELECTION`). Un texte sans dossier en base est ignoré. Lève si le dump
+    (`SENAT_DERNIERE_ELECTION`). Un texte sans dossier en base, ou une résolution, est ignoré. Lève si le dump
     n'a aucun texte depuis `borne`. Appelée par `import_scrutins_senat`.
     """
     lignes = conn.execute(
@@ -912,7 +920,9 @@ def _lire_issues_senat(
         else:
             continue
         dossier_uid = dossier_du_signet(signet_map, t["signet"], t["jour"])
-        if dossier_uid:
+        # Les résolutions (`PREFIXE_LECTURE_RESOLUTION`) n'ont pas d'acte `SN1` où ranger
+        # cette issue : leur décision vient du scrutin, leur statut d'`import_resolutions_senat`.
+        if dossier_uid and not dossier_uid.startswith("DSNRES"):
             issues[(dossier_uid, code_acte)] = (t["jour"], conclusion)
     return issues
 
@@ -928,8 +938,8 @@ def import_scrutins_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     """
 
     # 1. Construire le mapping signet → dossier_uid
-    signet_map = charger_signets(pg)
-    print(f"   Dossiers avec lien_senat : {len(signet_map)}")
+    signet_map = charger_signets(pg, resolutions=True)
+    print(f"   Dossiers retrouvés par leur signet : {len(signet_map)}")
 
     # 2. Récupérer les votes finaux depuis SQLite, avec le chemin complet vers le
     #    dossier : les scrutins sur l'ensemble (`_est_vote_sur_ensemble`), et les motions
@@ -983,7 +993,10 @@ def import_scrutins_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
         dossier_uid = dossier_du_signet(signet_map, signet, row["scrdat"])
         if not dossier_uid:
             sans_dossier += 1
-        prefix = _get_lecture_prefix(row["codass"], row["typleccod"])
+        if (dossier_uid or "").startswith("DSNRES"):
+            prefix = PREFIXE_LECTURE_RESOLUTION
+        else:
+            prefix = _get_lecture_prefix(row["codass"], row["typleccod"])
         # Déduire la legislature depuis le dossier_uid (DLR5L17N... → 17)
         leg_match = re.search(r"DLR5L(\d+)N", dossier_uid or "")
         legislature = int(leg_match.group(1)) if leg_match else 17
@@ -1195,7 +1208,9 @@ def _decisions_a_recreer(
       2026-11-03, dont DLR5L17N53258) ;
     - une CMP dont `CMP-DEBATS-SN` n'a pas d'enfant `-DEC` (DLR5L16N49726) ;
     - tout dossier d'`import_lois_senat`, que l'Assemblée ne publie pas (43 actes au
-      2026-11-07). Le vrai n'y arrive jamais : l'acte recréé y reste.
+      2026-11-07). Le vrai n'y arrive jamais : l'acte recréé y reste ;
+    - toute résolution d'`import_resolutions_senat`, pour la même raison (8 actes au
+      2026-12-19).
     Sans l'acte, le vote n'apparaît pas sur la fiche, et le texte rejeté reste
     « Déposé ». L'acte recréé reprend la forme d'un vrai `SN1-DEBATS-DEC` de rejet
     (L17-VD230780DEC). Il n'est voulu que tant que le vrai manque : quand l'Assemblée

@@ -1808,7 +1808,8 @@
       "SNNLEC": "Senate new",
       "ANLDEF": "Assembly final",
       "CC": "Constitutional Council",
-      "PROM": "Enactment"
+      "PROM": "Enactment",
+      "SNLUNI": "Senate single"
     },
     "friseNom": {
       "AN1": "Assembly, 1st reading",
@@ -1822,7 +1823,8 @@
       "ANNLEC": "Assembly, new reading",
       "SNNLEC": "Senate, new reading",
       "ANLDEF": "Assembly, final reading",
-      "CC": "Constitutional Council"
+      "CC": "Constitutional Council",
+      "SNLUNI": "Senate, single reading"
     },
     "pageMetaTexte": "Bill"
   },
@@ -1858,7 +1860,8 @@
     "decretApplication": "Implementing decree",
     "texteRejete": "Text rejected in session",
     "aucunDecretAnnonce": "No implementing decree announced",
-    "retireLe": "Withdrawn by its author on {date}"
+    "retireLe": "Withdrawn by its author on {date}",
+    "SNLUNI": "Senate — single reading"
   },
   "resumeIA": {
     "metaTitleFallback": "Legislative bill — LoiClair",

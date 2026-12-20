@@ -1813,7 +1813,8 @@
       "SNNLEC": "Sénat nouvelle",
       "ANLDEF": "Assemblée définitive",
       "CC": "Conseil constitutionnel",
-      "PROM": "Promulgation"
+      "PROM": "Promulgation",
+      "SNLUNI": "Sénat unique"
     },
     "friseNom": {
       "AN1": "Assemblée, 1ʳᵉ lecture",
@@ -1827,7 +1828,8 @@
       "ANNLEC": "Assemblée, nouvelle lecture",
       "SNNLEC": "Sénat, nouvelle lecture",
       "ANLDEF": "Assemblée, lecture définitive",
-      "CC": "Conseil constitutionnel"
+      "CC": "Conseil constitutionnel",
+      "SNLUNI": "Sénat, lecture unique"
     },
     "pageMetaTexte": "Texte"
   },
@@ -1863,7 +1865,8 @@
     "decretApplication": "Décret d'application",
     "texteRejete": "Texte rejeté en séance",
     "aucunDecretAnnonce": "Aucun décret d'application annoncé",
-    "retireLe": "Retiré par son auteur le {date}"
+    "retireLe": "Retiré par son auteur le {date}",
+    "SNLUNI": "Sénat — lecture unique"
   },
   "resumeIA": {
     "metaTitleFallback": "Dossier législatif — LoiClair",

@@ -10,6 +10,9 @@ export const STEP_CONFIG: Record<string, { labelKey: string; priority: number }>
   'MOTION':   { labelKey: 'MOTION',   priority: 15 },
   'SN1':      { labelKey: 'SN1',      priority: 20 },
   'ANLUNI':   { labelKey: 'ANLUNI',   priority: 10 },
+  // Les propositions de résolution du Sénat (`import_resolutions_senat`), qui ne vont
+  // jamais à l'Assemblée.
+  'SNLUNI':   { labelKey: 'SNLUNI',   priority: 20 },
   'CMP':      { labelKey: 'CMP',      priority: 25 },
   'AN2':      { labelKey: 'AN2',      priority: 30 },
   'SN2':      { labelKey: 'SN2',      priority: 40 },
@@ -34,6 +37,7 @@ export const LECTURE_KEY_BY_MILESTONE: Record<string, string> = {
   AN2: 'lectureSecond',
   SN2: 'lectureSecond',
   ANLUNI: 'lectureUnique',
+  SNLUNI: 'lectureUnique',
   ANNLEC: 'lectureNouvelle',
   SNNLEC: 'lectureNouvelle',
   ANLDEF: 'lectureDefinitive',
@@ -72,9 +76,9 @@ export const KPI_ACTE_CODES = [
   'AN1-DEPOT', 'AN2-DEPOT', 'ANLDEF-DEPOT', 'ANLUNI-DEPOT', 'ANNLEC-DEPOT',
   'AN1-DEBATS-DEC', 'AN2-DEBATS-DEC', 'ANLDEF-DEBATS-DEC', 'ANLUNI-DEBATS-DEC', 'ANNLEC-DEBATS-DEC',
   'CMP-DEBATS-AN-DEC', 'CMP-SAISIE', 'CMP-DEC',
-  'SN1-DEPOT', 'SN2-DEPOT', 'SNNLEC-DEPOT',
+  'SN1-DEPOT', 'SN2-DEPOT', 'SNLUNI-DEPOT', 'SNNLEC-DEPOT',
   'PROM-PUB',
-  'SN1-DEBATS-DEC', 'SN2-DEBATS-DEC', 'SNNLEC-DEBATS-DEC',
+  'SN1-DEBATS-DEC', 'SN2-DEBATS-DEC', 'SNLUNI-DEBATS-DEC', 'SNNLEC-DEBATS-DEC',
   'CMP-DEBATS-SN-DEC',
   'CC-SAISIE-PM', 'CC-SAISIE-AN', 'CC-SAISIE-SN', 'CC-SAISIE-DROIT', 'CC-CONCLUSION',
   'DECAPP-PUB', 'AN-APPLI-RAPPORT', 'AN-APPLI-DIRECTE', 'AN-APPLI-COMPLETE',
@@ -295,7 +299,8 @@ export function parcoursDuDossier(
   const isSansEcheancier = isProm && !isAppDirecte && !isAppAppliquee && !allActesCodes.has('DECAPP')
     && statutApplication === 'sans_objet';
 
-  const isLectureUnique = actesCodes.has('ANLUNI');
+  // Une lecture unique se tient dans une seule chambre : l'autre n'a pas d'étape à venir.
+  const isLectureUnique = actesCodes.has('ANLUNI') || actesCodes.has('SNLUNI');
   const hasANSteps = [...actesCodes].some(c => c.startsWith('AN'));
   const hasSNSteps = [...actesCodes].some(c => c.startsWith('SN'));
   const bothChambersPresent = (hasANSteps || isLectureUnique) && (hasSNSteps || isLectureUnique);
@@ -318,7 +323,7 @@ export function parcoursDuDossier(
       if (code === 'DECAPP') return isProm && !isAppDirecte && !isSansEcheancier;
       if (code === 'AN-APPLI') return isProm && !isAppDirecte && !isSansEcheancier;
       if (code === 'SN1' && !actesCodes.has('SN1')) return !estClos && hasANSteps && !hasSNSteps && !isLectureUnique;
-      if (code === 'AN1' && !actesCodes.has('AN1')) return !estClos && hasSNSteps && !hasANSteps;
+      if (code === 'AN1' && !actesCodes.has('AN1')) return !estClos && hasSNSteps && !hasANSteps && !isLectureUnique;
       return actesCodes.has(code);
     })
     .sort((a, b) => {

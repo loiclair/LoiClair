@@ -610,7 +610,7 @@ def import_senat(local_zip_path: str | None = None, since: str | None = None) ->
         xml_files.sort(key=lambda n: re.search(r"d(\d{8})", n).group(1) if re.search(r"d(\d{8})", n) else "0", reverse=True)
 
         print("  Chargement du mapping signet → dossier…")
-        signet_to_dossier = _retry(lambda: charger_signets(_connexion()), what="signet")
+        signet_to_dossier = _retry(lambda: charger_signets(_connexion(), resolutions=True), what="signet")
         print(f"   → {len(signet_to_dossier)} correspondances.")
 
         print("  Chargement du mapping matricule_senat → acteur…")

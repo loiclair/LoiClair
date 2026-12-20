@@ -1,9 +1,9 @@
 """Rattachement d'un signet du Sénat à un dossier en base.
 
 Le signet (`pjl25-801`) nomme un dossier sur senat.fr ; nos dossiers le portent dans
-`lien_senat`. Appelé par `sync_senat.py` (scrutins, avis et rapports) et par
-`debats/import_debats.py` (séances), pour qu'un même signet range tout sous le même
-dossier.
+`lien_senat`, sauf les résolutions du Sénat, dont l'uid le donne (`signet_resolution`).
+Appelé par `sync_senat.py` (scrutins, avis et rapports) et par `debats/import_debats.py`
+(séances), pour qu'un même signet range tout sous le même dossier.
 
 L'Assemblée donne parfois le même lien Sénat à deux dossiers (au 2026-11-05 :
 `pjl25-801`, `pjl24-869`, `ppl25-170`). Le dernier uid l'emportait, et tombait juste
@@ -25,11 +25,27 @@ def normaliser(signet: str) -> str:
     return signet.strip().lower()
 
 
-def charger_signets(pg: psycopg.Connection) -> dict[str, Candidats]:
+def signet_resolution(dossier_uid: str) -> str | None:
+    """Signet d'un dossier de résolution du Sénat, tiré de son uid (`DSNRES2024N0163` →
+    `ppr24-163`), ou None pour un autre dossier.
+
+    `import_resolutions_senat` (`sync_senat.py`) construit cet uid sur la session et le
+    numéro du texte déposé, qui sont aussi le signet : vrai des 159 dossiers au 2026-12-19.
+    """
+    m = re.fullmatch(r"DSNRES\d{2}(\d{2})N(\d+)", dossier_uid)
+    return f"ppr{m.group(1)}-{int(m.group(2)):03d}" if m else None
+
+
+def charger_signets(pg: psycopg.Connection, *, resolutions: bool = False) -> dict[str, Candidats]:
     """{signet: [(dossier_uid, dates AAAA-MM-JJ de dépôt de ses textes au Sénat)]}.
 
     Trié par uid, pour que le dernier recours de `choisir_dossier` soit stable d'une
     exécution à l'autre.
+
+    `resolutions` ajoute les propositions de résolution du Sénat, qui n'ont pas de
+    `lien_senat` (`signet_resolution`). Demandé par les votes finaux et les débats ; pas
+    par les avis et rapports, qui rattacheraient alors de nouveaux textes à ces dossiers
+    et changeraient le score d'activité de leurs rapporteurs.
     """
     rows = lire(
         pg,
@@ -50,6 +66,10 @@ def charger_signets(pg: psycopg.Connection) -> dict[str, Candidats]:
         m = re.search(r"/dossier-legislatif/([^/.]+)", r.get("lien_senat") or "")
         if m:
             signets.setdefault(normaliser(m.group(1)), []).append((r["uid"], r["depots_senat"]))
+    if resolutions:
+        for r in lire(pg, "SELECT uid FROM dossiers_legislatifs WHERE uid LIKE 'DSNRES%' ORDER BY uid"):
+            if signet := signet_resolution(r["uid"]):
+                signets.setdefault(signet, []).append((r["uid"], []))
     return signets
 
 
