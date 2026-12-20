@@ -85,6 +85,8 @@ export const KPI_ACTE_CODES = [
   // aucune n'en a besoin, et chacun avancerait la date d'une étape qui va bien.
   'AN2-COM-FOND-SAISIE', 'SN2-COM-FOND-SAISIE',
   'AN1-PROCACC', 'SN1-PROCACC',
+  // Retrait du texte par son auteur : il clôt le parcours et date sa fin.
+  'AN1-RTRINI', 'ANLUNI-RTRINI', 'SN1-RTRINI',
   // Étapes du parcours des dossiers de contrôle. Ces actes ne portent ni texte ni
   // vote, donc aucun autre critère de la requête de la fiche ne les ramène. Le dépôt
   // d'un rapport à l'Assemblée (`AN20-…-RAPPORT`) n'en a pas besoin : il cite son texte.
@@ -273,7 +275,9 @@ export function parcoursDuDossier(
     .find(Boolean);
   if (dateJO) milestoneDateMap.set('PROM', new Date(dateJO));
 
-  const isRejected = dossier.statut_final === 'Rejeté';
+  // Texte rejeté ou retiré : aucune étape à venir. « Rejeté par » une seule chambre laisse
+  // la navette ouverte (D-323).
+  const estClos = dossier.statut_final === 'Rejeté' || dossier.statut_final === 'Retiré';
   const isProm = actesCodes.has('PROM');
   const isAppDirecte = allActesCodes.has('AN-APPLI-DIRECTE');
   const isAppAppliquee = allActesCodes.has('AN-APPLI-COMPLETE');
@@ -310,11 +314,11 @@ export function parcoursDuDossier(
         const d = milestoneDateMap.get(code)!.getTime();
         if ([...milestoneDateMap.values()].some(x => x.getTime() > d)) return false;
       }
-      if (code === 'PROM') return isProm || (!isRejected && canBePromulgated && bothChambersPresent);
+      if (code === 'PROM') return isProm || (!estClos && canBePromulgated && bothChambersPresent);
       if (code === 'DECAPP') return isProm && !isAppDirecte && !isSansEcheancier;
       if (code === 'AN-APPLI') return isProm && !isAppDirecte && !isSansEcheancier;
-      if (code === 'SN1' && !actesCodes.has('SN1')) return !isRejected && hasANSteps && !hasSNSteps && !isLectureUnique;
-      if (code === 'AN1' && !actesCodes.has('AN1')) return !isRejected && hasSNSteps && !hasANSteps;
+      if (code === 'SN1' && !actesCodes.has('SN1')) return !estClos && hasANSteps && !hasSNSteps && !isLectureUnique;
+      if (code === 'AN1' && !actesCodes.has('AN1')) return !estClos && hasSNSteps && !hasANSteps;
       return actesCodes.has(code);
     })
     .sort((a, b) => {

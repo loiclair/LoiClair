@@ -47,6 +47,7 @@ import { traduireDenomination } from '@/lib/denomination';
 import { buildAlternates, buildOpenGraph } from '@/lib/og-metadata';
 import { estOrigineGouvernementale } from '@/lib/origine-gouvernementale';
 import { dateTexte } from '@/lib/texte-date';
+import { formatJourNu } from '@/lib/jour-paris';
 import { assemblerDossiers } from '@/lib/ce-qui-me-concerne';
 import { titreDossier, titreTraduit } from '@/lib/titre-dossier';
 import { deriveChambreKey, estMotionProcedure, parseSortLibelle, voteLePlusRecent } from '@/lib/scrutin-affichage';
@@ -796,16 +797,20 @@ async function DossierBody({
     from && to && to >= from ? Math.round((to.getTime() - from.getTime()) / 86400000) : null;
   const today = new Date();
   const isRejected = dossier?.statut_final === 'Rejeté';
+  const isRetire = dossier?.statut_final === 'Retiré';
+  // Absent des résolutions du Sénat, dont on ne connaît que l'état « retiré ».
+  const acteRetrait = isRetire ? actes.find((a) => a.code_acte.endsWith('-RTRINI') && a.date_acte) : undefined;
   // Jusqu'à la date que la frise donne à la promulgation, le Journal officiel (voir
   // `dateJO`), sinon la durée contredirait les dates affichées d'un jour ou deux.
   // Un texte rejeté s'arrête à son dernier acte, le vote qui l'a rejeté : compté jusqu'à
   // aujourd'hui, DLR5L17N53258, rejeté par le Sénat quatre mois après son dépôt,
   // affichait « 11 mois » et grandissait chaque jour. « Rejeté par l'Assemblée
   // nationale » ou « par le Sénat » laisse le texte en navette : il court toujours.
-  const dureeTotal = toDays(
-    depotDate,
-    (dateJO ? new Date(dateJO) : datePromDate) ?? (isRejected ? derniereDateActe : null) ?? today,
-  );
+  // Un texte retiré s'arrête à son retrait ; sans date de retrait, aucune durée.
+  const finSansPromulgation = isRetire
+    ? (acteRetrait?.date_acte ? new Date(acteRetrait.date_acte) : null)
+    : (isRejected ? derniereDateActe : null) ?? today;
+  const dureeTotal = toDays(depotDate, (dateJO ? new Date(dateJO) : datePromDate) ?? finSansPromulgation);
 
   const dureeApplication = isAppAppliquee && !isAppDirecte && depotDate && decappLastDate
     ? toDays(depotDate, decappLastDate)
@@ -876,6 +881,11 @@ async function DossierBody({
         if (code === 'DEPOT') return { code, label: tSteps('depot'), date, done, detail: null };
         let detail: string | null = null;
         if (code === 'PROM' && isSansEcheancier) detail = tSteps('aucunDecretAnnonce');
+        if (acteRetrait?.date_acte && acteRetrait.code_acte === `${code}-RTRINI`) {
+          detail = tSteps('retireLe', {
+            date: formatJourNu(acteRetrait.date_acte, locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }),
+          });
+        }
         if (code === 'DECAPP' && milestoneDateMap.has('DECAPP')) {
           const firstDecapp = milestoneDateMap.get('DECAPP')!;
           if (isAppAppliquee && decappLastDate && decappLastDate > firstDecapp) {

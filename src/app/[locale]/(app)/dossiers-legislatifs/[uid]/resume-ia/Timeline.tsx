@@ -55,13 +55,14 @@ export default function Timeline({ steps, statutFinal, datePromulgation, dureeTo
   const locale = useLocale();
   const today = aujourdhuiAParisIso();
   const isRejected = statutFinal === 'Rejeté';
+  const isRetire = statutFinal === 'Retiré';
   const lastDoneIdx = steps.reduce((acc, s, i) => s.done ? i : acc, -1);
   const hasPendingSteps = steps.some(s => !s.done);
   // « Publié » est le statut final des procédures sans vote (rapports, missions,
   // commissions d'enquête, pétitions, allocutions) : rien ne les promulgue, et sans
   // cette condition leur dernière étape pulsait « en cours » sous un hero qui les dit
   // publiées. Une étape encore en attente garde le point animé, par `hasPendingSteps`.
-  const isOngoing = !datePromulgation && !isRejected && statutFinal !== 'Publié';
+  const isOngoing = !datePromulgation && !isRejected && !isRetire && statutFinal !== 'Publié';
 
   const formatDate = (iso: string) => {
     const d = new Date(toDateStr(iso) + 'T00:00:00');
@@ -87,11 +88,13 @@ export default function Timeline({ steps, statutFinal, datePromulgation, dureeTo
         const isLastDone = i === lastDoneIdx;
         const nextStep = !isLast ? steps[i + 1] : null;
         const isNextPending = nextStep && !nextStep.done;
-        const isCurrent = isLastDone && (hasPendingSteps || isOngoing) && !isRejected;
+        const isCurrent = isLastDone && (hasPendingSteps || isOngoing) && !isRejected && !isRetire;
         const dotColor = !step.done
           ? 'border-muted-foreground bg-transparent'
           : isRejected && isLastDone
             ? 'border-red-500 bg-red-500'
+            : isRetire && isLastDone
+            ? 'border-muted-foreground bg-muted-foreground'
             : 'border-primary bg-primary';
         const lineColor = isNextPending || !step.done ? 'border-muted-foreground' : isRejected ? 'border-red-400' : 'border-primary';
         const lineStyle = isNextPending || !step.done ? 'dashed' : 'solid';

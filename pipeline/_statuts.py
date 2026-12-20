@@ -10,8 +10,9 @@ Appelé avant l'écriture par import_dossiers_cloud.py (chaque lot), sync_senat.
 (rapports et résolutions du Sénat) et import_application_lois.py (« Appliquée »).
 
 Porte aussi la seule définition d'une loi appliquée (`dossiers_appliques`), lue par
-import_dossiers_cloud.py et import_application_lois.py, et celle d'un texte mort au
-Sénat faute d'acte publié par l'Assemblée (`dossiers_rejetes_au_senat`), lue par
+import_dossiers_cloud.py et import_application_lois.py, et celles d'un texte rejeté,
+retiré ou adopté au Sénat sans acte publié par l'Assemblée (`dossiers_rejetes_au_senat`,
+`dossiers_retires_au_senat`, `dossiers_adoptes_au_senat`), lues par
 import_dossiers_cloud.py.
 """
 
@@ -95,18 +96,21 @@ def dossiers_appliques(conn) -> set[str]:
 
 def dossiers_rejetes_au_senat(conn) -> set[str]:
     """Uid des dossiers dont le Sénat a rejeté le texte en 1re lecture, d'après un acte
-    `SN1-DEBATS-DEC` que sync_senat.py a recréé.
+    `SN1-DEBATS-DEC` que sync_senat.py a recréé, par scrutin public ou à main levée.
 
     Une proposition de loi née au Sénat et rejetée par lui ne va jamais à l'Assemblée :
     son dossier s'arrête dans le dump à `SN1-COM-FOND-*`, et la source le laisse
     « Déposé - pas encore voté » pour toujours. Le texte est mort : il vaut « Rejeté »,
     comme les dossiers que `import_lois_senat` crée (`etaloicod` 03), et c'est ce
-    statut qui ferme la frise du site. Seul le vrai acte de l'Assemblée, s'il arrive,
-    remplace le recréé ; le statut redevient alors celui que la source lui donne.
+    statut qui ferme la frise du site. Un projet de loi, lui, part quand même à
+    l'Assemblée : l'appelant lui donne « Rejeté par le Sénat » (D-323). Seul le vrai
+    acte de l'Assemblée, s'il arrive, remplace le recréé ; le statut redevient alors
+    celui que la source lui donne.
 
     Lue par import_dossiers_cloud.py, seul à écrire le statut : sync_senat.py tourne
-    après lui dans le nocturne, donc un rejet s'affiche la nuit suivante. Une dizaine
-    de lignes. `conn` : connexion psycopg (`_db.connexion`), ouverte par l'appelant.
+    après lui dans le nocturne, donc un rejet s'affiche la nuit suivante. Quelques
+    dizaines de lignes. `conn` : connexion psycopg (`_db.connexion`), ouverte par
+    l'appelant.
     """
     lignes = lire(
         conn,
@@ -114,5 +118,45 @@ def dossiers_rejetes_au_senat(conn) -> set[str]:
         "WHERE code_acte = 'SN1-DEBATS-DEC' AND statut_conclusion = 'rejeté' "
         "AND uid LIKE %s",
         (f"%{SUFFIXE_UID_VOTE_RECONSTITUE}",),
+    )
+    return {r["dossier_uid"] for r in lignes if r.get("dossier_uid")}
+
+
+def dossiers_retires_au_senat(conn) -> set[str]:
+    """Uid des dossiers retirés par leur auteur en 1re lecture au Sénat, d'après un acte
+    `SN1-RTRINI` que sync_senat.py a recréé.
+
+    Même manque que pour `dossiers_rejetes_au_senat` : l'Assemblée publie les retraits
+    faits chez elle (`AN1-RTRINI`, lus par `a_ete_retire`), jamais ceux du Sénat (aucun en
+    base au 2026-12-19), et laisse le texte « Déposé ». Lue par
+    import_dossiers_cloud.py, qui le passe à « Retiré » (D-353), la nuit suivante elle
+    aussi. `conn` : connexion psycopg (`_db.connexion`), ouverte par l'appelant.
+    """
+    lignes = lire(
+        conn,
+        "SELECT dossier_uid FROM actes_legislatifs "
+        "WHERE code_acte = 'SN1-RTRINI' AND uid LIKE %s",
+        (f"%{SUFFIXE_UID_VOTE_RECONSTITUE}",),
+    )
+    return {r["dossier_uid"] for r in lignes if r.get("dossier_uid")}
+
+
+def dossiers_adoptes_au_senat(conn) -> set[str]:
+    """Uid des dossiers dont le Sénat a adopté le texte en 1re lecture, modifié ou non,
+    d'après un acte `SN1-DEBATS-DEC` que sync_senat.py a recréé.
+
+    L'Assemblée publie cette adoption quelques jours après le vote. D'ici là, la frise
+    disait « Adopté » et le statut « Déposé - pas encore voté » (4 dossiers au
+    2026-12-19, dont DLR5L17N55122). Lue par import_dossiers_cloud.py, qui donne
+    « Adopté par le Sénat » aux seuls dossiers encore « Déposé » : un texte déjà adopté
+    par l'Assemblée garde le statut de la source. `conn` : connexion psycopg
+    (`_db.connexion`), ouverte par l'appelant.
+    """
+    lignes = lire(
+        conn,
+        "SELECT dossier_uid FROM actes_legislatifs "
+        "WHERE code_acte = 'SN1-DEBATS-DEC' AND statut_conclusion = ANY(%s) "
+        "AND uid LIKE %s",
+        (["adopté", "modifié"], f"%{SUFFIXE_UID_VOTE_RECONSTITUE}"),
     )
     return {r["dossier_uid"] for r in lignes if r.get("dossier_uid")}

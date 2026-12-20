@@ -820,6 +820,27 @@ def _get_code_acte_dec(prefix: str) -> str:
 # appartiennent à import_actes_legislatifs_cloud.py.
 CODES_ACTE_DEC_SENAT = tuple(_get_code_acte_dec(p) for p in ("SN1", "SN2", "CMP", "SNNLEC", "SNDEF"))
 
+# Retrait d'un texte par son auteur en 1re lecture au Sénat : le code que l'Assemblée
+# emploie chez elle (`AN1-RTRINI`), transposé. Elle n'en publie aucun pour le Sénat.
+CODE_ACTE_RETRAIT_SENAT = "SN1-RTRINI"
+# Tous les actes que ce script recrée : décisions et retrait.
+CODES_ACTE_RECREES_SENAT = (*CODES_ACTE_DEC_SENAT, CODE_ACTE_RETRAIT_SENAT)
+
+# `texte.oritxtcod` (table `oritxt` du dump) → conclusion d'une lecture au Sénat, avec ou
+# sans scrutin public. Mots de l'Assemblée pour les mêmes actes : « modifié » dit une
+# adoption avec modifications. Les codes de commission (23, 25, 28, 29, 33, 48…) n'y sont
+# pas : ils ne disent rien du vote en séance.
+CONCLUSION_PAR_ORIGINE = {
+    "6": "adopté", "9": "adopté", "11": "adopté",
+    "2": "modifié", "7": "modifié",
+    # 8 rejeté, 21 conclusions négatives de la commission, 27 question préalable,
+    # 31 exception d'irrecevabilité, 40 et 43 définitivement, 42 considéré comme rejeté.
+    "8": "rejeté", "21": "rejeté", "27": "rejeté", "31": "rejeté",
+    "40": "rejeté", "42": "rejeté", "43": "rejeté",
+}
+ORIGINE_RETRAIT_AUTEUR = "15"
+ETAT_LOI_RETIREE = "06"  # `loi.etaloicod`
+
 
 def _codes_acte_parent(code_acte_dec: str) -> tuple[str, ...]:
     """Codes des actes sous lesquels recréer une décision du Sénat absente de la source,
@@ -838,16 +859,72 @@ def _codes_acte_parent(code_acte_dec: str) -> tuple[str, ...]:
     """
     if code_acte_dec == "CMP-DEBATS-SN-DEC":
         return ("CMP-DEBATS-SN", "CMP")
-    return (code_acte_dec.removesuffix("-DEBATS-DEC"),)
+    return (code_acte_dec.removesuffix("-DEBATS-DEC").removesuffix("-RTRINI"),)
+
+
+def _lire_issues_senat(
+    conn: sqlite3.Connection, signet_map: dict, borne: str
+) -> dict[tuple[str, str], tuple[str, str | None]]:
+    """Issue de chaque lecture au Sénat : {(dossier_uid, code_acte): (date, conclusion)}.
+
+    Lue dans l'origine des textes du dump (`texte.oritxtcod`, datée par `txtoritxtdat`),
+    qui dit le vote même à main levée, là où `scr` ne porte que les scrutins publics :
+    « Écosystèmes marins », rejeté le 12 juin 2025, n'y a aucune ligne. Un retrait par
+    l'auteur en 1re lecture sort sous `CODE_ACTE_RETRAIT_SENAT`, sans conclusion, et
+    seulement si le Sénat dit le dossier retiré (`loi.etaloicod` 06) : un traité retiré
+    du Sénat a été promulgué ensuite par une autre voie (`pjl23-707`).
+
+    Comparée le 2026-12-19 aux décisions que l'Assemblée publie aussi : jamais de
+    désaccord entre adopté et rejeté. Deux textes pour une même lecture : le dernier en
+    date l'emporte, `texcod` départageant. `borne` : celle des scrutins
+    (`SENAT_DERNIERE_ELECTION`). Un texte sans dossier en base est ignoré. Lève si le dump
+    n'a aucun texte depuis `borne`. Appelée par `import_scrutins_senat`.
+    """
+    lignes = conn.execute(
+        """
+        SELECT trim(loi.signet) AS signet, trim(loi.etaloicod) AS etat,
+               la.codass, l.typleccod,
+               trim(t.oritxtcod) AS origine, substr(t.txtoritxtdat, 1, 10) AS jour
+        FROM texte t
+        JOIN lecass la ON trim(t.lecassidt) = trim(la.lecassidt)
+        JOIN lecture l ON trim(la.lecidt) = trim(l.lecidt)
+        JOIN loi ON trim(l.loicod) = trim(loi.loicod)
+        WHERE t.txtoritxtdat >= ?
+        ORDER BY t.txtoritxtdat, CAST(t.texcod AS INTEGER)
+        """,
+        (borne,),
+    ).fetchall()
+    # `parse_dump_to_sqlite` crée la table dès l'en-tête du bloc : un dump coupé dans
+    # `texte` la laisse vide sans erreur. Rendre {} ferait alors supprimer tous les actes
+    # recréés sans scrutin, et leurs dossiers repasseraient à « Déposé ».
+    if not lignes:
+        raise RuntimeError(f"Dump Sénat incomplet : aucun texte daté depuis le {borne}")
+    issues: dict[tuple[str, str], tuple[str, str | None]] = {}
+    for t in lignes:
+        prefix = _get_lecture_prefix(t["codass"], t["typleccod"])
+        if not prefix:
+            continue
+        conclusion = CONCLUSION_PAR_ORIGINE.get(t["origine"] or "")
+        if conclusion:
+            code_acte = _get_code_acte_dec(prefix)
+        elif t["origine"] == ORIGINE_RETRAIT_AUTEUR and t["etat"] == ETAT_LOI_RETIREE and prefix == "SN1":
+            code_acte = CODE_ACTE_RETRAIT_SENAT
+        else:
+            continue
+        dossier_uid = dossier_du_signet(signet_map, t["signet"], t["jour"])
+        if dossier_uid:
+            issues[(dossier_uid, code_acte)] = (t["jour"], conclusion)
+    return issues
 
 
 def import_scrutins_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     """Importe les scrutins Sénat (votes finaux) et les lie aux actes législatifs.
 
-    Recrée l'acte de décision que l'Assemblée ne publie pas, et le retire quand elle
-    le publie (`_decisions_a_recreer`). Le statut « Rejeté » qui en découle pour un
-    texte mort au Sénat est écrit par import_dossiers_cloud.py, pas ici
-    (`dossiers_rejetes_au_senat` de `_statuts.py`).
+    Recrée l'acte de décision ou de retrait que l'Assemblée ne publie pas, votes à main
+    levée compris (`_lire_issues_senat`), et le retire quand elle le publie
+    (`_decisions_a_recreer`). Les statuts « Rejeté », « Retiré » et « Adopté par le Sénat »
+    qui en découlent sont écrits par import_dossiers_cloud.py, pas ici
+    (`dossiers_*_au_senat` de `_statuts.py`).
     """
 
     # 1. Construire le mapping signet → dossier_uid
@@ -1018,8 +1095,9 @@ def import_scrutins_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     # Quand l'Assemblée ne publie pas l'acte de décision, il est recréé sous l'acte
     # parent (`_codes_acte_parent`), et retiré dès que le vrai acte arrive : voir
     # `_decisions_a_recreer`. Les parents se lisent dans la même requête.
-    dossiers = sorted({d for _, d, _ in scrutin_acte_links})
-    codes = sorted({c for _, _, c in scrutin_acte_links})
+    issues = _lire_issues_senat(conn, signet_map, SENAT_DERNIERE_ELECTION)
+    dossiers = sorted({d for _, d, _ in scrutin_acte_links} | {d for d, _ in issues})
+    codes = sorted({c for _, _, c in scrutin_acte_links} | {c for _, c in issues})
     codes_parents = sorted({p for c in codes for p in _codes_acte_parent(c)})
     actes_par_cle: dict[tuple[str, str], dict] = {}
     parents_par_cle: dict[tuple[str, str], dict] = {}
@@ -1062,7 +1140,7 @@ def import_scrutins_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
         )
 
     voulus, non_trouves = _decisions_a_recreer(
-        scrutin_acte_links, actes_par_cle, parents_par_cle, decision_par_scrutin
+        scrutin_acte_links, actes_par_cle, parents_par_cle, decision_par_scrutin, issues
     )
     for dossier_uid, code_acte_dec in non_trouves:
         print(f"   ⚠ Acte {code_acte_dec} non trouvé pour {dossier_uid}")
@@ -1077,7 +1155,7 @@ def import_scrutins_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
         WHERE uid LIKE %s AND code_acte = ANY(%s)
         ORDER BY uid, dossier_uid
         """,
-        (f"%{SUFFIXE_UID_VOTE_RECONSTITUE}", list(CODES_ACTE_DEC_SENAT)),
+        (f"%{SUFFIXE_UID_VOTE_RECONSTITUE}", list(CODES_ACTE_RECREES_SENAT)),
     )
     a_upserter, a_supprimer = _ecarts_decisions_recreees(voulus, existants, SENAT_DERNIERE_ELECTION)
 
@@ -1087,7 +1165,9 @@ def import_scrutins_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     ecrites_actes = ecrire("actes_legislatifs", a_upserter, "uid,dossier_uid")
 
     print(f"   Liens scrutin → acte vérifiés : {linked} (dont {len(a_ecrire)} acte(s) complété(s))")
-    print(f"   Actes de décision recréés : {len(voulus)} (dont {ecrites_actes} écrit(s)), "
+    sans_scrutin = sum(1 for a in voulus.values() if not a["vote_refs"])
+    print(f"   Actes recréés : {len(voulus)} (dont {sans_scrutin} sans scrutin public, "
+          f"{ecrites_actes} écrit(s)), "
           f"retirés : {len(a_supprimer)}")
     print(f"   Actes non trouvés : {len(non_trouves)}")
 
@@ -1105,8 +1185,9 @@ def _decisions_a_recreer(
     actes_par_cle: dict[tuple[str, str], dict],
     parents_par_cle: dict[tuple[str, str], dict],
     decision_par_scrutin: dict[str, tuple[str, int, str]],
+    issues: dict[tuple[str, str], tuple[str, str | None]],
 ) -> tuple[dict[tuple[str, str], dict], list[tuple[str, str]]]:
-    """Actes de décision du Sénat à recréer, et liens restés sans acte ni parent.
+    """Actes de décision et de retrait du Sénat à recréer, et clés restées sans acte ni parent.
 
     L'Assemblée ne publie pas toujours l'acte de décision d'un vote du Sénat :
     - une proposition de loi née au Sénat et rejetée par lui en 1re lecture ne va
@@ -1121,9 +1202,33 @@ def _decisions_a_recreer(
     le publie, il sort de cette liste, `_ecarts_decisions_recreees` le supprime, et le
     vote passe sur le vrai acte par le chemin habituel.
 
+    Deux sources : les scrutins publics (`liens`, `decision_par_scrutin`), puis `issues`
+    (`_lire_issues_senat`) pour les votes à main levée et les retraits. Un scrutin
+    l'emporte toujours : il porte les voix. Sans lui, `vote_refs` reste vide, comme sur
+    un vrai acte à main levée.
+
     `actes_par_cle` et `parents_par_cle` ne contiennent que des actes de la source,
     clés (dossier_uid, code_acte). Pure : se teste sans base.
     """
+    def trouver_parent(dossier_uid: str, code_acte: str) -> dict | None:
+        return next(
+            (parents_par_cle[(dossier_uid, p)] for p in _codes_acte_parent(code_acte)
+             if (dossier_uid, p) in parents_par_cle),
+            None,
+        )
+
+    def acte_recree(dossier_uid: str, code_acte: str, parent: dict) -> dict:
+        retrait = code_acte == CODE_ACTE_RETRAIT_SENAT
+        return {
+            "uid": f"{dossier_uid}-{code_acte}{SUFFIXE_UID_VOTE_RECONSTITUE}",
+            "dossier_uid": dossier_uid,
+            "parent_uid": parent["uid"],
+            "code_acte": code_acte,
+            "libelle_acte": "Retrait d'une initiative" if retrait else "Décision",
+            "type_acte": "RetraitInitiative_Type" if retrait else "Decision_Type",
+            "organe_ref": "PO78718",  # Sénat (5ème République)
+        }
+
     voulus: dict[tuple[str, str], dict] = {}
     scrutins_par_cle: dict[tuple[str, str], list[str]] = {}
     non_trouves: list[tuple[str, str]] = []
@@ -1131,27 +1236,14 @@ def _decisions_a_recreer(
         cle = (dossier_uid, code_acte_dec)
         if cle in actes_par_cle:
             continue
-        parent = next(
-            (parents_par_cle[(dossier_uid, p)] for p in _codes_acte_parent(code_acte_dec)
-             if (dossier_uid, p) in parents_par_cle),
-            None,
-        )
+        parent = trouver_parent(dossier_uid, code_acte_dec)
         if not parent:
             if cle not in non_trouves:
                 non_trouves.append(cle)
             continue
         scrutins_par_cle.setdefault(cle, []).append(scrutin_uid)
-        if cle in voulus:
-            continue
-        voulus[cle] = {
-            "uid": f"{dossier_uid}-{code_acte_dec}{SUFFIXE_UID_VOTE_RECONSTITUE}",
-            "dossier_uid": dossier_uid,
-            "parent_uid": parent["uid"],
-            "code_acte": code_acte_dec,
-            "libelle_acte": "Décision",
-            "type_acte": "Decision_Type",
-            "organe_ref": "PO78718",  # Sénat (5ème République)
-        }
+        if cle not in voulus:
+            voulus[cle] = acte_recree(dossier_uid, code_acte_dec, parent)
     for cle, scrutins in scrutins_par_cle.items():
         # Plusieurs scrutins pour une même décision : la date et la conclusion sont
         # celles du dernier, qui clôt la lecture ; tous restent dans `vote_refs`.
@@ -1160,6 +1252,20 @@ def _decisions_a_recreer(
         voulus[cle]["date_acte"] = date_scrutin or None
         voulus[cle]["statut_conclusion"] = conclusion
         voulus[cle]["vote_refs"] = sorted(set(scrutins))
+    for cle, (jour, conclusion) in issues.items():
+        if cle in actes_par_cle or cle in voulus:
+            continue
+        parent = trouver_parent(*cle)
+        if not parent:
+            if cle not in non_trouves:
+                non_trouves.append(cle)
+            continue
+        voulus[cle] = {
+            **acte_recree(*cle, parent),
+            "date_acte": jour,
+            "statut_conclusion": conclusion,
+            "vote_refs": None,
+        }
     return voulus, non_trouves
 
 

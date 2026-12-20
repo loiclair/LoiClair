@@ -22,7 +22,13 @@ from _db import connexion, lire
 from _motions_censure import est_motion_sans_vote, motion_adoptee, trouver_scrutin_motion
 from _positions_groupe import groupe_au_depot
 from _refs_an import ajouter_refs, extraire_vote_refs
-from _statuts import dossiers_appliques, dossiers_rejetes_au_senat, verifier_statuts
+from _statuts import (
+    dossiers_adoptes_au_senat,
+    dossiers_appliques,
+    dossiers_rejetes_au_senat,
+    dossiers_retires_au_senat,
+    verifier_statuts,
+)
 from _sync_cache import (
     NotModified,
     confirmer_import,
@@ -538,7 +544,13 @@ def importer_dossiers_from_zip(
         # Textes rejetés par le Sénat en 1re lecture, que la source laisse « Déposé » (voir
         # `dossiers_rejetes_au_senat`).
         rejetes_senat = dossiers_rejetes_au_senat(conn)
-        print(f"  → {len(rejetes_senat)} dossiers rejetés au Sénat chargés.\n")
+        print(f"  → {len(rejetes_senat)} dossiers rejetés au Sénat chargés.")
+        # De même pour les textes que leur auteur a retirés au Sénat.
+        retires_senat = dossiers_retires_au_senat(conn)
+        print(f"  → {len(retires_senat)} dossiers retirés au Sénat chargés.")
+        # Et pour les textes qu'il vient d'adopter, avant que l'Assemblée ne publie le vote.
+        adoptes_senat = dossiers_adoptes_au_senat(conn)
+        print(f"  → {len(adoptes_senat)} dossiers adoptés au Sénat chargés.\n")
     # ----------------------------------------------------------------------
 
     success = 0
@@ -589,7 +601,7 @@ def importer_dossiers_from_zip(
         with zip_ref.open(file_path) as json_stream:
             dossier_data = json.load(json_stream)
 
-            payload = importer_dossier(dossier_data, file_path, acteur_to_periodes, organe_to_libelle, gouvernements, gouvernements_uids, scrutins_moc, appliques, rejetes_senat)
+            payload = importer_dossier(dossier_data, file_path, acteur_to_periodes, organe_to_libelle, gouvernements, gouvernements_uids, scrutins_moc, appliques, rejetes_senat, retires_senat, adoptes_senat)
 
             if payload is not None:
                 parsed += 1
@@ -631,15 +643,17 @@ def importer_dossiers_from_zip(
 # ===================================================================
 # Import d'un seul dossier
 # ===================================================================
-def importer_dossier(data: dict, file_path: str = "unknown.json", acteur_to_periodes: dict = None, organe_to_libelle: dict = None, gouvernements: list = None, gouvernements_uids: set = None, scrutins_moc: list = None, appliques: set | None = None, rejetes_senat: set | None = None):
+def importer_dossier(data: dict, file_path: str = "unknown.json", acteur_to_periodes: dict = None, organe_to_libelle: dict = None, gouvernements: list = None, gouvernements_uids: set = None, scrutins_moc: list = None, appliques: set | None = None, rejetes_senat: set | None = None, retires_senat: set | None = None, adoptes_senat: set | None = None):
     """Parse un JSON dossier du dump AN et rend le payload `dossiers_legislatifs`, ou None.
 
     Les tables de correspondance sont préchargées par `importer_dossiers_from_zip` pour
     éviter une requête par dossier. `scrutins_moc` ne sert qu'au statut des motions de
     censure dont la source a omis l'acte de vote ; `appliques` (uid des lois appliquées,
     `dossiers_appliques`) garde « Appliquée » à une loi que la source dit promulguée ;
-    `rejetes_senat` (`dossiers_rejetes_au_senat`) passe à « Rejeté » un texte mort au
-    Sénat que la source laisse « Déposé ».
+    `rejetes_senat` (`dossiers_rejetes_au_senat`) et `retires_senat`
+    (`dossiers_retires_au_senat`) passent à « Rejeté » ou « Retiré » un texte que le
+    Sénat a écarté et que la source laisse « Déposé » ; `adoptes_senat`
+    (`dossiers_adoptes_au_senat`) passe de même à « Adopté par le Sénat ».
     """
 
     try:
@@ -811,7 +825,9 @@ def importer_dossier(data: dict, file_path: str = "unknown.json", acteur_to_peri
         else:
             statut_final = determiner_statut_final_precis(actes_legislatifs)
 
-        if statut_final == "Déposé - pas encore voté" and a_ete_retire(actes_legislatifs):
+        if statut_final == "Déposé - pas encore voté" and (
+            a_ete_retire(actes_legislatifs) or uid in (retires_senat or ())
+        ):
             statut_final = "Retiré"
 
         # Motion de censure dont la source a omis l'acte de vote : le statut se lit dans
@@ -823,9 +839,13 @@ def importer_dossier(data: dict, file_path: str = "unknown.json", acteur_to_peri
             )
 
         # Texte rejeté par le Sénat en 1re lecture : la source ne publie pas la décision,
-        # sync_senat.py la recrée d'après le scrutin (voir `dossiers_rejetes_au_senat`).
+        # sync_senat.py la recrée d'après le dump du Sénat (voir `dossiers_rejetes_au_senat`).
+        # Une proposition est morte ; un projet de loi part quand même à l'Assemblée (D-323).
         if statut_final == "Déposé - pas encore voté" and uid in (rejetes_senat or ()):
-            statut_final = "Rejeté"
+            statut_final = "Rejeté par le Sénat" if origine_gouvernementale else "Rejeté"
+        # Texte adopté par le Sénat en 1re lecture, que l'Assemblée n'a pas encore publié.
+        if statut_final == "Déposé - pas encore voté" and uid in (adoptes_senat or ()):
+            statut_final = "Adopté par le Sénat"
         # Même texte mort, quand la source publie la décision : proposition de loi
         # rejetée par la première chambre, que l'autre ne recevra jamais.
         if morte_a_la_premiere_chambre(statut_final, procedure_libelle, actes_legislatifs):

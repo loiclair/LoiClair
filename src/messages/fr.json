@@ -1862,7 +1862,8 @@
     "loiPromulguee": "Loi promulguée",
     "decretApplication": "Décret d'application",
     "texteRejete": "Texte rejeté en séance",
-    "aucunDecretAnnonce": "Aucun décret d'application annoncé"
+    "aucunDecretAnnonce": "Aucun décret d'application annoncé",
+    "retireLe": "Retiré par son auteur le {date}"
   },
   "resumeIA": {
     "metaTitleFallback": "Dossier législatif — LoiClair",

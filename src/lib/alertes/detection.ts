@@ -56,6 +56,10 @@ function sources(anneeCourante: number): Source[] {
     {
       // Étapes sans scrutin : dépôt dans une chambre, décision sans vote public,
       // convocation de la CMP, décision du Conseil, promulgation.
+      // Un vote à main levée du Sénat arrive deux fois : recréé par sync_senat.py, puis
+      // publié par l'Assemblée quelques jours plus tard sous un autre uid. Le second est
+      // écarté si le premier a déjà été vu (uid recréé : `SUFFIXE_UID_VOTE_RECONSTITUE`
+      // de `pipeline/_refs_an.py`).
       categorie: 'etapes',
       sujet_type: 'dossier',
       requete: (depuis) => sql`
@@ -63,7 +67,10 @@ function sources(anneeCourante: number): Source[] {
         from actes_legislatifs a
         where a.date_acte >= ${depuis} and a.dossier_uid is not null
           and (a.code_acte like '%-DEPOT' or a.code_acte in ('CMP-SAISIE', 'CC-CONCLUSION', 'PROM-PUB')
-            or (a.code_acte like '%-DEC' and a.vote_refs is null))`,
+            or (a.code_acte like '%-DEC' and a.vote_refs is null))
+          and not exists (
+            select 1 from alertes_evenements_vus v
+            where v.cle = 'acte:' || a.dossier_uid || '-' || a.code_acte || '-VOTE-RECONSTITUE')`,
     },
     {
       // Vote public d'une décision d'étape, rattaché par `vote_refs`. Le scrutin doit

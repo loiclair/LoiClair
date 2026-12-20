@@ -167,4 +167,26 @@ export const CORRECTIONS: Correction[] = [
         'All authors are now credited, and senators who have left since October 2023 have their names back. The scores of the missing authors rise, and others drop slightly by comparison.',
     },
   },
+  {
+    id: 'votes-retraits-senat',
+    // Corrigé par l'import : les actes et les statuts ont été réécrits en base ce jour-là.
+    date: '2026-12-19',
+    status: 'corrige',
+    scope: 'textes',
+    href: '/dossiers-legislatifs/DLR5L17N51788',
+    fr: {
+      title: 'Textes rejetés ou retirés au Sénat : affichés « pas encore votés »',
+      before:
+        'Quinze textes rejetés par le Sénat et huit propositions de loi retirées par leur auteur s’affichaient « Déposé, pas encore voté ». L’Assemblée, d’où vient le parcours des textes, ne publie pas ces décisions. La page de 494 amendements adoptés au Sénat ne disait pas non plus ce qu’était devenu leur texte.',
+      after:
+        'Ces votes et ces retraits sont lus dans les données du Sénat. Les textes s’affichent « Rejeté » ou « Retiré », et ces amendements indiquent si le Sénat a adopté ou rejeté le texte.',
+    },
+    en: {
+      title: 'Bills rejected or withdrawn in the Senate: shown as “not yet voted”',
+      before:
+        'Fifteen bills rejected by the Senate and eight bills withdrawn by their author were shown as “Tabled, not yet voted”. The National Assembly, the source for each bill’s progress, does not publish these decisions. The pages of 494 amendments adopted in the Senate also did not say what had become of their bill.',
+      after:
+        'These votes and withdrawals are now read from the Senate’s data. The bills are shown as “Rejected” or “Withdrawn”, and these amendments state whether the Senate adopted or rejected the bill.',
+    },
+  },
 ]

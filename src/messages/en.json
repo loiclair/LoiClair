@@ -1857,7 +1857,8 @@
     "loiPromulguee": "Enacted law",
     "decretApplication": "Implementing decree",
     "texteRejete": "Text rejected in session",
-    "aucunDecretAnnonce": "No implementing decree announced"
+    "aucunDecretAnnonce": "No implementing decree announced",
+    "retireLe": "Withdrawn by its author on {date}"
   },
   "resumeIA": {
     "metaTitleFallback": "Legislative bill — LoiClair",
