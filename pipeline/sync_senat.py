@@ -1815,6 +1815,15 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
         sur_jours_comptes: dict[str, dict[str, int]] = {}
         cohesion_accord = 0
         cohesion_total = 0
+        # Votes finaux selon que le sénateur avait un groupe le jour du scrutin, lus par
+        # /Facts/participation (`getContrasteGroupesSenat`). Un jour au groupe inconnu
+        # n'entre dans aucun des deux camps.
+        contraste = {
+            "votes_finaux_avec_groupe": 0,
+            "scrutins_finaux_avec_groupe": 0,
+            "votes_finaux_sans_groupe": 0,
+            "scrutins_finaux_sans_groupe": 0,
+        }
 
         president_periods = info.get("periodes_president_senat") or []
 
@@ -1842,11 +1851,18 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                 details.append(sur_jours_comptes)
             annees = [d.setdefault(scrdat[:4], {"votes": 0, "scrutins": 0})
                       for d in details] if is_final else []
+            groupe_jour = organe_du_jour(senmat, scrdat) if is_final else None
+            camp = None
+            if groupe_jour:
+                camp = "sans_groupe" if groupe_jour == ORGANE_NON_INSCRITS_SENAT else "avec_groupe"
 
             if posvotcod in ("1", "2", "3"):
                 for annee in annees:
                     annee["votes"] += 1
                     annee["scrutins"] += 1
+                if camp:
+                    contraste[f"votes_finaux_{camp}"] += 1
+                    contraste[f"scrutins_finaux_{camp}"] += 1
                 # A voté — présent
                 if posvotcod == "1":
                     pour += 1
@@ -1868,8 +1884,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                 # sénateur se mesurait sur une autre assiette que celle d'un député, et que le
                 # nombre de scrutins finaux affiché à côté d'elle. Un vote émis hors de tout
                 # groupe ou comme non-inscrit n'a pas de ligne à suivre et reste hors du calcul.
-                groupe_jour = organe_du_jour(senmat, scrdat) if is_final and scrdat >= SENAT_DERNIERE_ELECTION else None
-                if groupe_jour and groupe_jour != ORGANE_NON_INSCRITS_SENAT:
+                if camp == "avec_groupe" and scrdat >= SENAT_DERNIERE_ELECTION:
                     majority = group_majority.get((sesann, scrnum, groupe_jour))
                     if majority:
                         cohesion_total += 1
@@ -1887,6 +1902,8 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                         absent_final += 1
                         for annee in annees:
                             annee["scrutins"] += 1
+                        if camp:
+                            contraste[f"scrutins_finaux_{camp}"] += 1
 
         # votes_total : tous scrutins pertinents (hors gouvernement ET hors président/déport)
         votes_total = pour + contre + abstentions + absent
@@ -1905,6 +1922,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
                 "participation_par_annee": None,
                 "participation_jours_comptes": None if retires is None else {},
                 "taux_cohesion_groupe": None,
+                **contraste,
             })
             continue
 
@@ -1945,6 +1963,7 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
             "participation_jours_comptes": None if retires is None else {
                 a: v for a, v in sorted(sur_jours_comptes.items()) if v["scrutins"] > 0},
             "taux_cohesion_groupe": taux_cohesion,
+            **contraste,
         })
 
     # Sénateur absent de `votsen` : aucun scrutin depuis son arrivée. Même écriture que
@@ -1975,6 +1994,10 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
             "participation_par_annee": None,
             "participation_jours_comptes": {} if info["uid"] in jours_retires else None,
             "taux_cohesion_groupe": None,
+            "votes_finaux_avec_groupe": 0,
+            "scrutins_finaux_avec_groupe": 0,
+            "votes_finaux_sans_groupe": 0,
+            "scrutins_finaux_sans_groupe": 0,
         })
 
     # Ces colonnes ne se calculent que sur les scrutins de l'Assemblée : vides pour tout
@@ -2010,6 +2033,10 @@ def compute_senateur_stats(conn: sqlite3.Connection, pg: psycopg.Connection):
          "participation_par_annee": "jsonb",
          "participation_jours_comptes": "jsonb",
          "taux_cohesion_groupe": "numeric",
+         "votes_finaux_avec_groupe": "int",
+         "scrutins_finaux_avec_groupe": "int",
+         "votes_finaux_sans_groupe": "int",
+         "scrutins_finaux_sans_groupe": "int",
          "taux_participation_votes_solennels": "numeric",
          "scrutins_solennels_pendant_mandat": "int",
          "votes_actifs_importants": "int",

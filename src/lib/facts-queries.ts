@@ -10,7 +10,6 @@ import {
   PROCEDURES_FINANCIERES,
   PROCEDURES_PROMULGABLES,
 } from "@/lib/facts-shared"
-import { estNonInscrits } from "@/lib/non-inscrits"
 import { mean, median } from "@/lib/stats"
 import { aujourdhuiAParisIso } from "@/lib/jour-paris"
 import {
@@ -566,78 +565,41 @@ export type ContrasteGroupesSenat = {
  * Participation des sénateurs en poste selon qu'ils avaient un groupe le jour du
  * scrutin. Appelé par /Facts/participation, qui passe son seuil en `minVotes`.
  *
+ * Les votes et votes possibles de chaque camp sont comptés chaque nuit par
+ * `compute_senateur_stats` (`pipeline/sync_senat.py`), avec les exclusions du taux
+ * individuel : ne pas les recompter ici depuis `scrutins`, deux règles finiraient par
+ * diverger. Un sénateur passé par les deux situations compte des deux côtés.
+ *
  * Seuls comptent les sénateurs en poste, comme dans le grand chiffre de la page
  * (`getParticipationMoyennes`) : avec les sénateurs partis depuis 2023, un camp
- * comptait plus de personnes que le Sénat n'a de sièges, et le graphique se lisait
- * mal. Le groupe vient de `scrutins.groupes_votants`, écrit par l'import, jamais de
- * `acteurs.groupe` (D-278) : un sénateur passé par les deux situations compte donc
- * des deux côtés. Un vote pour, contre ou abstention compte comme vote, un absent comme
- * vote possible seul ; `nonVotants` et `institutionnels` sortent du calcul (président
- * de séance, déport, Gouvernement). Un vote sans groupe connu (`null`) n'entre dans
- * aucun camp.
- *
- * Le président du Sénat sort aussi : il ne vote pas par convention, et la plupart de
- * ses scrutins sont rangés en `absents` sans statut particulier (242 pour Larcher au
- * 2026-11-07), d'où le filtre sur `periodes_president_senat`, comme dans `sync_senat.py`.
- * Mesuré sans la restriction aux sénateurs en poste, ce filtre redonne aux dix groupes
- * les valeurs de `organes.taux_participation_votes_finaux_moyen` ; sans lui, LR tombait
- * à 98,97 % au lieu de 99,66 %.
- *
- * Le tri entre les camps se fait ici et non en SQL, pour ne pas écrire une seconde
- * définition des non-inscrits. `groupes_votants` se déplie une seule fois par
- * scrutin : lu vote par vote (`->>`), le même calcul prenait 20 s contre 0,8 s
- * (mesuré le 2026-11-07).
+ * comptait plus de personnes que le Sénat n'a de sièges, et le graphique se lisait mal.
  */
 export async function getContrasteGroupesSenat(minVotes: number): Promise<ContrasteGroupesSenat> {
-  type Ligne = { sigle: string | null; acteur: string; possibles: number; votes: number }
-  const lignes = await sql<Ligne[]>`
-    with parts as (
-      select g.groupe, v.acteur, count(*)::int as possibles,
-        (count(*) filter (where v.seau <> 'absents'))::int as votes
-      from scrutins s
-      cross join lateral jsonb_each_text(s.groupes_votants) g(acteur, groupe)
-      join lateral (
-        select seau, jsonb_array_elements_text(s.votes_nominatifs -> seau) as acteur
-        from unnest(array['pour', 'contre', 'abstentions', 'absents']) as seau
-      ) v on v.acteur = g.acteur
-      where s.chambre = 'Sénat' and s.votes_nominatifs is not null
-        and not exists (
-          select 1
-          from acteurs a
-          cross join lateral jsonb_array_elements(a.periodes_president_senat) p
-          where a.uid = v.acteur
-            and s.date_scrutin::date >= coalesce((p ->> 'debut')::date, '-infinity')
-            and s.date_scrutin::date <= coalesce((p ->> 'fin')::date, 'infinity')
-        )
-      group by g.groupe, v.acteur
-    )
-    select o.libelle_abrege as sigle, p.acteur, p.possibles, p.votes
-    from parts p
-    join organes o on o.uid = p.groupe
-    join acteurs a on a.uid = p.acteur
-      and a.en_exercice = true and a.est_senateur_actuel = true`
+  type Ligne = {
+    votes_finaux_avec_groupe: number | null
+    scrutins_finaux_avec_groupe: number | null
+    votes_finaux_sans_groupe: number | null
+    scrutins_finaux_sans_groupe: number | null
+  }
+  const senateurs = await sql<Ligne[]>`
+    select votes_finaux_avec_groupe, scrutins_finaux_avec_groupe,
+      votes_finaux_sans_groupe, scrutins_finaux_sans_groupe
+    from acteurs
+    where en_exercice = true and est_senateur_actuel = true`
 
-  const bilan = (rangs: Ligne[]): CampContrasteSenat => {
-    const votes = rangs.reduce((n, l) => n + l.votes, 0)
-    // Par sénateur, car un sénateur passé par deux groupes a deux lignes dans le
-    // même camp.
-    const possiblesParSenateur = new Map<string, number>()
-    for (const l of rangs) {
-      possiblesParSenateur.set(l.acteur, (possiblesParSenateur.get(l.acteur) ?? 0) + l.possibles)
-    }
-    const votesPossibles = rangs.reduce((n, l) => n + l.possibles, 0)
+  const bilan = (camp: "avec_groupe" | "sans_groupe"): CampContrasteSenat => {
+    const possibles = senateurs.map((s) => s[`scrutins_finaux_${camp}`] ?? 0).filter((n) => n > 0)
+    const votesPossibles = possibles.reduce((n, p) => n + p, 0)
+    const votes = senateurs.reduce((n, s) => n + (s[`votes_finaux_${camp}`] ?? 0), 0)
     return {
       taux: votesPossibles > 0 ? Math.round((votes / votesPossibles) * 100) : 0,
-      senateurs: possiblesParSenateur.size,
-      senateursMesurables: [...possiblesParSenateur.values()].filter((n) => n >= minVotes).length,
+      senateurs: possibles.length,
+      senateursMesurables: possibles.filter((n) => n >= minVotes).length,
       votesPossibles,
     }
   }
 
-  return {
-    avecGroupe: bilan(lignes.filter((l) => !estNonInscrits(l.sigle))),
-    sansGroupe: bilan(lignes.filter((l) => estNonInscrits(l.sigle))),
-  }
+  return { avecGroupe: bilan("avec_groupe"), sansGroupe: bilan("sans_groupe") }
 }
 
 // ──────────────────────────────────────────────────────────────────────
