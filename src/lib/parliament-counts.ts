@@ -9,17 +9,19 @@ export { LEGAL_AN, LEGAL_SN, LEGAL_TOTAL, type ParliamentCounts } from "@/lib/pa
 
 /**
  * Renvoie les comptes réels (depuis acteurs) et logge un warning serveur
- * si on est sous le nombre légal. Les pages ne tombent jamais sur des
- * placeholders vides : si la requête échoue, on retombe sur les chiffres légaux.
+ * si on est sous le nombre légal.
+ *
+ * Une panne de lecture lève (D-136) et remonte jusqu'à Next, qui ne met rien en cache :
+ * une régénération sur minuterie garde la page précédente, une page marquée par
+ * `/api/revalidate` rend 500 jusqu'au retour de la base (voir l'en-tête de cette route).
+ * Remplacée ici par l'effectif légal, la panne figeait 577 et 348 sur la page jusqu'à
+ * la régénération suivante. Appelée par `/Activite`, `/processus-legislatif` et cinq
+ * pages `/Facts`.
  */
 export async function getParliamentCounts(): Promise<ParliamentCounts> {
-  // Chaque compte retombe seul sur son chiffre légal : une panne sur l'un ne fait
-  // pas perdre l'autre.
-  const [an, sn] = await Promise.all([
-    sql<{ n: number }[]>`select count(*) as n from acteurs where est_depute_actuel = true`
-      .then((r) => r[0].n, () => LEGAL_AN),
-    sql<{ n: number }[]>`select count(*) as n from acteurs where est_senateur_actuel = true`
-      .then((r) => r[0].n, () => LEGAL_SN),
+  const [[{ n: an }], [{ n: sn }]] = await Promise.all([
+    sql<{ n: number }[]>`select count(*) as n from acteurs where est_depute_actuel = true`,
+    sql<{ n: number }[]>`select count(*) as n from acteurs where est_senateur_actuel = true`,
   ]);
 
   if (an < LEGAL_AN || sn < LEGAL_SN) {

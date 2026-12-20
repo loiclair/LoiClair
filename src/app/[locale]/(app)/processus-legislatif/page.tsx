@@ -67,10 +67,12 @@ type GroupesMap = Partial<Record<"assemblee" | "senat", GroupeDetailed[]>>;
 async function fetchGroupes(): Promise<GroupesMap> {
   const result: GroupesMap = {};
 
-  // Une panne de lecture lève (D-136) et remonte jusqu'à Next : une régénération
-  // ISR qui lève garde la page précédente. Rattrapée ici, elle figeait une page sans
-  // la composition des groupes jusqu'à la régénération suivante. Le prix : une panne
-  // pendant `next build` fait échouer le déploiement au lieu de publier la page amputée.
+  // Une panne de lecture lève (D-136) et remonte jusqu'à Next, qui ne met rien en
+  // cache : une régénération sur minuterie garde la page précédente, une page marquée
+  // par `/api/revalidate` rend 500 jusqu'au retour de la base. Rattrapée ici, elle
+  // figeait une page sans la composition des groupes jusqu'à la régénération suivante.
+  // Le prix : une panne pendant `next build` fait échouer le déploiement au lieu de
+  // publier la page amputée.
   const fetchOne = async (institution: "AN" | "Senat", key: "assemblee" | "senat") => {
     const data = await getDashboardKpis(institution);
     if (!data.groupes) return;
@@ -102,9 +104,8 @@ export default async function ProcessusLegislatif({ params }: { params: Promise<
     name: t(`organes.${key}.trigger`),
     // `an` compte les députés en exercice, qui peuvent être moins nombreux
     // que les sièges (574 pour 577 le 2026-10-29) : le rôle affiche alors les
-    // deux, le nombre de sièges venant de la constante légale. Au complet (ou
-    // sur le repli légal de `getParliamentCounts`), `complet` retire la
-    // parenthèse, qui répéterait le même nombre.
+    // deux, le nombre de sièges venant de la constante légale. Au complet,
+    // `complet` retire la parenthèse, qui répéterait le même nombre.
     role: t(`organes.${key}.role`, {
       an: counts.an,
       sn: counts.sn,
