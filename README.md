@@ -140,7 +140,7 @@ Les données sont importées automatiquement depuis l'[open data de l'Assemblée
 
 L'heure du cron nocturne se lit dans le workflow, pas ici : GitHub retarde les tâches planifiées d'environ quatre heures et demie, et l'heure a déjà dû être décalée pour éviter une fenêtre où le Sénat publie un dump vide. Le fichier explique le raisonnement.
 
-S'y ajoutent les contrôles du code : `ci.yml` (lint, typecheck et build à chaque push sur `main`, en un seul job), `codeql.yml` et `security-audit.yml` (analyses de sécurité chaque lundi, et à la demande), `deps-weekly.yml` (mises à jour mineures des dépendances chaque lundi) et `lockfile-repair.yml` (régénère le lockfile sous Linux quand `package.json` change).
+S'y ajoutent les contrôles du code : `ci.yml` (lint, typecheck et build à chaque push sur `main`, en un seul job), `codeql.yml` et `security-audit.yml` (analyses de sécurité à chaque push sur `main` et chaque lundi), `deps-weekly.yml` (mises à jour mineures des dépendances chaque lundi) et `lockfile-repair.yml` (régénère le lockfile sous Linux quand `package.json` change).
 
 Les scripts Python d'import se trouvent dans le dossier `pipeline/`. Pour ne pas réécrire chaque nuit une ligne inchangée, la base compare chaque ligne reçue et n'écrit que celles qui changent (`upsert_si_change` de `pipeline/_sync_cache.py`).
 

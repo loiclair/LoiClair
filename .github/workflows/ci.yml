@@ -1,9 +1,7 @@
 # Checks bloquants sur tout push vers main : lint, types, compilation. Un seul job,
-# donc un seul checkout et un seul `npm ci` : GitHub facture la somme des durées de
-# chaque job, arrondie à la minute supérieure, si bien que trois jobs d'une minute
-# coûtent plus cher qu'un seul de deux. Paralléliser ne réduit que l'attente, jamais
-# la facture. Pas de déclencheur `pull_request` : le dépôt ne passe plus par des PR,
-# Dependabot compris (D-162).
+# donc un seul checkout, un seul `npm ci` et un seul résultat à lire. Pas de
+# déclencheur `pull_request` : le dépôt ne passe plus par des PR, Dependabot compris
+# (D-162).
 #
 # Ordre des étapes : du plus rapide au plus lent, pour que l'erreur la plus fréquente
 # sorte la première. Le prix du séquentiel est qu'une erreur de lint masque une erreur

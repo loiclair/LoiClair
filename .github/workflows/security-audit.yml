@@ -1,14 +1,17 @@
-# `npm audit` hebdomadaire, seul contrôle du dépôt qui échoue sur une faille `high`.
+# `npm audit` à chaque push sur `main`, seul contrôle du dépôt qui échoue sur une
+# faille `high`.
 #
 # `deps-weekly.yml` lance bien `npm audit fix` chaque lundi, mais son `|| true`
 # l'empêche de bloquer sur une faille sans correctif compatible : ce workflow reste
-# donc nécessaire. Le déclencheur `push` a été retiré pour la même raison que dans
-# `codeql.yml` (un run par commit sur un dépôt à un seul contributeur), et
-# `workflow_dispatch` ajouté pour pouvoir le relancer avant une release.
+# donc nécessaire. Le cron du lundi couvre les failles publiées sur des dépendances
+# qui n'ont pas bougé, qu'aucun push ne signalerait. `workflow_dispatch` permet de le
+# relancer à la demande.
 #
 # pip et les actions GitHub ne sont couverts que par les alertes Dependabot (D-162).
 name: Security Audit
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
@@ -27,3 +30,12 @@ jobs:
           cache: npm
       - run: npm install --ignore-scripts
       - run: npm audit --audit-level=high
+
+  alerte:
+    needs: npm-audit
+    if: failure()
+    uses: ./.github/workflows/alerte-echec.yml
+    with:
+      quoi: "Audit de sécurité npm"
+    secrets:
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}

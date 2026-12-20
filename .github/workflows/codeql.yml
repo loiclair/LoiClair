@@ -1,13 +1,18 @@
-# Analyse statique de sécurité du code TypeScript, une fois par semaine.
+# Analyse statique de sécurité du code TypeScript, à chaque push sur `main`.
 #
-# Le déclencheur `push` a été retiré : sur un dépôt privé à un seul contributeur, il
-# lançait une analyse complète de quatre minutes et demie à chaque commit : 97 runs
-# en deux semaines, soit 864 minutes par mois, 43 % du quota, pour analyser le même
-# code que le cron du lundi. Ce qui se perd est le délai de détection, qui passe
-# de « à chaque push » à « au plus sept jours ». Relancer à la demande avant une
-# release se fait par « Run workflow ».
+# Le dépôt est public : les minutes Actions des runners standard y sont gratuites, un
+# run par commit ne coûte donc rien. Le cron du lundi reste utile les semaines sans
+# push : les règles de CodeQL évoluent, et un code inchangé peut révéler une faille.
+# `workflow_dispatch` permet de relancer l'analyse à la demande.
+#
+# CodeQL seul finit en vert même quand il trouve une faille : il la range dans l'onglet
+# Security de GitHub. La dernière étape fait donc échouer le run tant qu'une alerte
+# `high` ou `critical` reste ouverte sur `main`. Un faux positif se classe dans cet
+# onglet, avec sa raison ; il ne compte alors plus.
 name: CodeQL Security Scan
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
@@ -26,3 +31,32 @@ jobs:
           languages: javascript-typescript
       - uses: github/codeql-action/autobuild@v4
       - uses: github/codeql-action/analyze@v4
+      # `analyze` attend que GitHub ait traité ses résultats, donc la liste lue ici est à
+      # jour. Les journaux d'un dépôt public sont lisibles par tous : n'y écrire que le
+      # nombre d'alertes, jamais leur détail. Une erreur de l'API fait échouer l'étape.
+      - name: Refuser une alerte haute ouverte
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          total=0
+          for gravite in high critical; do
+            n=$(gh api --method GET "repos/${GITHUB_REPOSITORY}/code-scanning/alerts" \
+              -f state=open -f tool_name=CodeQL -f ref=refs/heads/main \
+              -f severity="$gravite" -f per_page=100 --jq length)
+            total=$((total + n))
+          done
+          if [ "$total" -gt 0 ]; then
+            echo "::error::${total} alerte(s) CodeQL haute(s) ou critique(s) ouverte(s) : voir l'onglet Security du dépôt."
+            exit 1
+          fi
+          echo "Aucune alerte haute ouverte."
+
+  alerte:
+    needs: analyze
+    if: failure()
+    uses: ./.github/workflows/alerte-echec.yml
+    with:
+      quoi: "Analyse de sécurité CodeQL"
+    secrets:
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
