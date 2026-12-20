@@ -65,8 +65,8 @@ export const adhesionRateLimit = limiteur(5, '1 h', 'adhesion')
 // (`ia:test:`, écrit avant `PREFIXE_REDIS` et gardé pour ne pas changer les clés).
 export const PREFIXE_IA = `ia:${PREFIXE_REDIS}`
 
-/** Générations IA lancées par jour (UTC) sur tout le site, les deux routes de résumé
- *  confondues. Valeur choisie par Alex le 2026-10-28. */
+/** Générations IA lancées par jour (UTC) sur tout le site, les trois routes de résumé
+ *  (loi, débats, exposé des motifs) confondues. Valeur choisie par Alex le 2026-10-28. */
 export const PLAFOND_GENERATIONS_JOUR = 300
 
 /** Durée de vie d'un verrou de génération. Assez longue pour qu'un verrou n'expire pas
@@ -92,7 +92,7 @@ function clePlafondIa(): string {
 /**
  * Dit, sans rien compter, si le plafond du jour est atteint. Appelée avant la
  * limite horaire du lecteur : un lecteur qui ne pourra pas avoir de résumé ne
- * perd pas une de ses dix places de l'heure, et le PDF n'est pas téléchargé.
+ * perd pas une de ses places de l'heure (`aiRateLimit`), et le PDF n'est pas téléchargé.
  */
 export async function plafondIaAtteint(): Promise<boolean> {
   return Number((await redis.get<number>(clePlafondIa())) ?? 0) >= PLAFOND_GENERATIONS_JOUR
@@ -100,7 +100,7 @@ export async function plafondIaAtteint(): Promise<boolean> {
 
 /**
  * Compte une génération dans le plafond du jour et dit si elle peut partir.
- * Appelée par les deux routes de résumé juste avant le premier appel au modèle :
+ * Appelée par les trois routes de résumé juste avant le premier appel au modèle :
  * un cache servi, un lecteur qui attend un verrou ou un refus ne comptent pas.
  * Une génération qui échoue compte quand même, ses appels étant payés.
  * La durée de vie se repose à chaque appel, dans la même transaction que
@@ -185,7 +185,11 @@ export async function attendreOuPrendreVerrouIa(
   }
 }
 
-export const aiRateLimit = limiteur(10, '1 h', 'ai')
+// Résumés générés par lecteur et par heure, une seule limite pour les trois routes de
+// résumé. Une fiche jamais lue peut en consommer trois (exposé, loi, débats) : vingt
+// laissent ouvrir au moins six fiches neuves dans l'heure. Dix jusqu'au 2026-12-19,
+// quand une fiche n'en demandait que deux. Choix d'Alex.
+export const aiRateLimit = limiteur(20, '1 h', 'ai')
 
 // Détail d'un élément de « Ce qui me concerne » (`/api/ce-qui-me-concerne/element`).
 // Le client y passe `v`, l'instant de construction de la page, que la route ignore

@@ -1,8 +1,8 @@
 # importer_exposes.py
 # Garde l'exposé des motifs de chaque dossier de loi, celui de son premier texte
 # déposé, dans `dossiers_legislatifs` (`expose`, `expose_texte_uid`, `expose_lu_le`,
-# migration 2026-11-11_dossiers_expose.sql). Rien ne l'affiche encore : il servira à un
-# résumé à la demande et à une section de la fiche du dossier.
+# migration 2026-11-11_dossiers_expose.sql). Lu par `/api/resume-expose`, qui en écrit
+# le résumé affiché en tête de la fiche du dossier.
 #
 # Lancé chaque nuit par `nightly.py` (étape `exposes`, nombre de pages borné), et à la
 # main pour la première passe, qui lit environ 2 600 pages.

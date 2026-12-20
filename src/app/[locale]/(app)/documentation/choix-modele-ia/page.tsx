@@ -22,7 +22,7 @@ import { EVALUATION_FICHES_COURTES } from '@/lib/evaluation-fiches-courtes';
 import { EVALUATION_CE_QUI_ME_CONCERNE } from '@/lib/evaluation-ce-qui-me-concerne';
 import { ScoreCoutChart } from '@/components/ui/ScoreCoutChart';
 import {
-  MODEL_CC_DECISION, MODEL_FAMILLE_IA, MODEL_NEWSLETTER, MODEL_RESUME_DEBATS, MODEL_RESUME_LOI, MODEL_SEARCH_SUMMARY, PARAMS_RESUME_LOI,
+  MODEL_CC_DECISION, MODEL_FAMILLE_IA, MODEL_NEWSLETTER, MODEL_RESUME_DEBATS, MODEL_RESUME_EXPOSE, MODEL_RESUME_LOI, MODEL_SEARCH_SUMMARY, PARAMS_RESUME_LOI,
 } from '@/lib/prompts';
 import promptConcerne from '@/lib/prompts/ce-qui-me-concerne.json';
 import promptTitres from '@/lib/prompts/titres-en.json';
@@ -180,11 +180,12 @@ export default async function ChoixModeleIAPage({ params }: { params: Promise<{ 
 
   // « Qui écrit quoi » : le modèle de chaque tâche est lu dans la constante qui sert
   // en production, pas dans les bancs, pour que la liste dise ce qui tourne vraiment.
-  // Débats, décisions du Conseil constitutionnel et newsletter, sans banc propre,
+  // Exposés des motifs, débats, décisions du Conseil constitutionnel et newsletter, sans banc propre,
   // tiennent en une ligne tant qu'ils partagent un modèle ; dès que l'un en change
   // (`MODEL_CC_DECISION` se règle à part, dans `prompts/cc-decision.json`), chacun
   // reprend sa ligne, pour que la liste ne mente jamais.
   const sansBanc: { cle: string; tache: string; modele: string }[] = [
+    { cle: 'expose', tache: t('quiTacheExpose'), modele: MODEL_RESUME_EXPOSE },
     { cle: 'debats', tache: t('quiTacheDebats'), modele: MODEL_RESUME_DEBATS },
     { cle: 'cc', tache: t('quiTacheCc'), modele: MODEL_CC_DECISION },
     { cle: 'newsletter', tache: t('quiTacheNewsletter'), modele: MODEL_NEWSLETTER },

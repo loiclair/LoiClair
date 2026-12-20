@@ -1,7 +1,7 @@
 'use client';
 
-// Éléments partagés des cartes IA de la fiche dossier (résumé, débat, décision
-// du Conseil constitutionnel) : cadre doré, badge, pied, message de limite
+// Éléments partagés des cartes IA de la fiche dossier (exposé des motifs, résumé, débat,
+// décision du Conseil constitutionnel) : cadre doré, badge, pied, message de limite
 // horaire, attente du fournisseur et rangée de liens vers les IA externes.
 
 import { useEffect, useState } from 'react';
@@ -25,9 +25,9 @@ export const AI_FRAME_STYLE: React.CSSProperties = {
 
 export const AI_INNER_STYLE: React.CSSProperties = {};
 
-/** Les sept usages de l'IA, dans l'ordre de `/documentation/prompts-ia`, où chacun
+/** Les huit usages de l'IA, dans l'ordre de `/documentation/prompts-ia`, où chacun
  *  est aussi l'ancre de sa section. */
-export type UsageIA = 'loi' | 'debats' | 'cc' | 'search' | 'concerne' | 'titres' | 'nl';
+export type UsageIA = 'loi' | 'expose' | 'debats' | 'cc' | 'search' | 'concerne' | 'titres' | 'nl';
 
 /**
  * Mention IA (D-002) : le badge visible de chaque texte rédigé par l'IA, qui mène
@@ -266,8 +266,8 @@ function AskAILink({ href, label, ariaLabel, Icon }: { href: string; label: stri
  *
  * Rendu en fin de contenu, donc dans le rembourrage de la carte : le trait
  * s'arrête à l'aplomb du texte, comme l'avertissement de tête du résumé, et non
- * bord à bord comme la bande d'action qui suit. Les trois cartes de la page
- * (résumé, débat, décision du Conseil constitutionnel) n'ont pas le même
+ * bord à bord comme la bande d'action qui suit. Les cartes de la page
+ * (exposé, résumé, débat, décision du Conseil constitutionnel) n'ont pas le même
  * rembourrage, un trait pleine largeur y demanderait trois marges négatives.
  *
  * `children` porte la ligne de source, propre à chaque carte ; la mention de

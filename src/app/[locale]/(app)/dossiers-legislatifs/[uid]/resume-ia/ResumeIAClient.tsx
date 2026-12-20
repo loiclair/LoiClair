@@ -2,13 +2,14 @@
 
 // Corps client de la fiche dossier (`/dossiers-legislatifs/[uid]/resume-ia`).
 // Reçoit de page.tsx les textes, le parcours, les compteurs de débat et les
-// résumés déjà en cache, puis rend les sections repliables : résumé du texte
+// résumés déjà en cache, puis rend les sections repliables : ce que l'auteur dit
+// vouloir faire (ExposeSection), résumé du texte
 // choisi (généré par /api/resume-loi s'il n'est pas en cache), ce qui change
 // pour les profils du lecteur (PourVous), débat (ArgumentsPourContre), parcours,
 // modifications du texte (ModificationsSection), contrôle du Conseil constitutionnel,
 // élus les plus actifs (ElusActifsSection), sources et acteurs (SourcesSection), presse.
 // Toutes figurent sur toute fiche, avec une phrase d'absence quand la donnée manque,
-// sauf modifications et Conseil constitutionnel, retirés d'un dossier de contrôle.
+// sauf exposé, modifications et Conseil constitutionnel, retirés d'un dossier de contrôle.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -24,6 +25,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import Timeline, { type TimelineStep } from './Timeline';
 import type { ProchaineEtape } from '@/lib/prochaine-etape';
 import ArgumentsPourContre from './ArgumentsPourContre';
+import ExposeSection, { type ExposeDossier } from './ExposeSection';
 import CCDecisionSection from './CCDecisionSection';
 import SourcesSection, { type SourcesDossier } from './SourcesSection';
 import ModificationsSection, { type ModificationsDossier } from './ModificationsSection';
@@ -147,6 +149,8 @@ interface ResumeIAClientProps {
    *  promulguée, sinon le texte accessible le plus récent (voir page.tsx). */
   defaultTexteUid: string | null;
   cachedResumes: Record<string, string>;
+  /** Exposé des motifs du dossier, résumé compris s'il est déjà écrit ; null sans exposé. */
+  expose: ExposeDossier | null;
   articlesPresse: ArticlePresse[];
   hasInterventions: boolean;
   nbInterventions: number;
@@ -169,9 +173,9 @@ interface ResumeIAClientProps {
    *  de rendu de la page (`v=` du tiroir) ; null pour un texte non classé, dont la
    *  section ne dit alors qu'une phrase d'absence, comme celle du débat. */
   pourVous: { dossier: DossierConcerne; version: string } | null;
-  /** Carte rendue par le serveur entre la barre d'ancres et « Le résumé » : la reprise
+  /** Carte rendue par le serveur entre la barre d'ancres et la première section : la reprise
    *  du dossier ailleurs (`RepriseAilleurs`). Null le plus souvent. */
-  encartAvantResume?: React.ReactNode;
+  encartEnTete?: React.ReactNode;
 }
 
 // Étapes affichées pendant la génération du résumé IA — rotation toutes les 5s.
@@ -235,6 +239,24 @@ function SourceTexte({ prefixe, label, lien }: { prefixe: string; label: string;
   );
 }
 
+/**
+ * Page où se lit l'exposé des motifs d'un texte déposé, pour la source de sa carte.
+ *
+ * À l'Assemblée, c'est la page du texte. Au Sénat, celle-ci n'a pas l'exposé : il est sur
+ * une page à part, la même que lit `pipeline/importer_exposes.py` (`url_expose_senat`),
+ * depuis la session 2019-2020 (`ppl19-…`). Relevé le 2026-12-19 sur les 831 exposés du
+ * Sénat en base : les 766 de 2019-2020 ou après ont cette page ; avant, 59 sur 65 ne
+ * l'ont pas, et le lien reste celui du texte.
+ */
+function lienExpose(lien: string | null): string | null {
+  const senat = lien?.match(/^(https?:\/\/www\.senat\.fr\/leg\/)(p[pj]l(\d\d)-\d+)\.html?$/);
+  if (!senat) return lien;
+  const [, racine, signet, session] = senat;
+  // Deux chiffres d'année : 90 à 99 sont les années 1990.
+  const annee = Number(session);
+  return annee >= 19 && annee < 90 ? `${racine}exposes-des-motifs/${signet}-expose.html` : lien;
+}
+
 // Cadre IA — bordure dégradée dorée + halo (statique)
 function AICard({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
   return (
@@ -245,7 +267,7 @@ function AICard({ children, footer }: { children: React.ReactNode; footer?: Reac
   );
 }
 
-export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, timelineSteps, textesParEtape, decisionsByMilestone, prochaineEtape, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, defaultTexteUid, cachedResumes, articlesPresse, hasInterventions, nbInterventions, nbSeancesAN, nbSeancesSEN, derniereSeance, ccDecisionInfo, sources, modifications, controle, elusActifs, pourVous, encartAvantResume }: ResumeIAClientProps) {
+export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePromulgation, dureeTotal, dureeApplication, isAppDirecte, timelineSteps, textesParEtape, decisionsByMilestone, prochaineEtape, nbMesuresAttendues, nbMesuresAppliquees, ccSaisineCounts, defaultTexteUid, cachedResumes, expose, articlesPresse, hasInterventions, nbInterventions, nbSeancesAN, nbSeancesSEN, derniereSeance, ccDecisionInfo, sources, modifications, controle, elusActifs, pourVous, encartEnTete }: ResumeIAClientProps) {
   const t = useTranslations('resumeIA');
   const tDossiers = useTranslations('dossiers');
   const locale = useLocale();
@@ -397,7 +419,7 @@ export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePr
 
   // Nom d'une version du texte : son rôle dans le parcours (« Texte adopté
   // (1re lecture) ») et sa date, sinon sa dénomination. Partagé par la source du
-  // résumé, celle de « Ce qui change pour vous » et la liste de la section
+  // résumé, celles de l'exposé et de « Ce qui change pour vous », et la liste de la section
   // « Sources et acteurs », pour qu'elles nomment
   // un même texte de la même façon. Le sélecteur de version compose ses propres
   // options : l'étape y est déjà dite par le groupe (`optgroup`) qui les range.
@@ -427,6 +449,10 @@ export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePr
   // article : son pied de carte la nomme et la lie comme la source du résumé, avec
   // son étape du parcours. Introuvable, le pied ne garde que l'avertissement.
   const texteClasse = pourVous?.dossier.elements.flatMap(e => 'texte' in e.source ? [e.source.texte] : [])[0] ?? null;
+
+  // Le texte déposé d'où vient l'exposé des motifs, nommé et lié au pied de sa carte.
+  // Absent de la liste des textes de la fiche, le pied ne garde que l'avertissement.
+  const texteExpose = expose?.texteUid ? textesByUid.get(expose.texteUid) ?? null : null;
 
   // Loi promulguée, rattachée à l'étape PROM par page.tsx (acte PROM-PUB). Seul
   // un texte publié a un lien, même critère que le sélecteur de version.
@@ -519,6 +545,7 @@ export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePr
   // derrière un `<Suspense>`, une barre montée plus haut viserait des sections
   // absentes du DOM pendant tout le chargement.
   const ancres = [
+    { cle: 'expose', label: t('anchorExpose'), icone: <IconeAncre cle="expose" /> },
     { cle: 'resume', label: t('anchorResume'), icone: <IconeAncre cle="resume" /> },
     { cle: 'pourVous', label: t('anchorPourVous'), icone: <IconeAncre cle="pourVous" /> },
     { cle: 'debat', label: t('anchorDebat'), icone: <IconeAncre cle="debat" /> },
@@ -608,12 +635,40 @@ export default function ResumeIAClient({ uid, initialTextes, statutFinal, datePr
 
       <BarreAncres ancres={ancres} ariaLabel={t('anchorsNavLabel')} />
 
-      {encartAvantResume}
+      {encartEnTete}
 
       {/* ──────────────────────────────────────────────── */}
       {/* Stack uniforme — toutes les sections             */}
       {/* ──────────────────────────────────────────────── */}
       <div>
+
+        {/* SECTION : Ce que l'auteur dit vouloir faire, en première position (choix
+            d'Alex) : l'intention se lit avant le contenu. Retirée d'un dossier de
+            contrôle, un rapport n'ayant pas d'exposé des motifs. */}
+        {!controle && (
+          <SectionRepliable
+            cle="expose"
+            cleStockage={CLE_PLI}
+            icone={<IconeSection cle="expose" />}
+            titre={t('sectionExpose')}
+            badge={expose ? <AIBadge usage="expose" /> : undefined}
+          >
+            <ExposeSection
+              dossierUid={uid}
+              expose={expose}
+              askAIPrompt={askAIPrompt}
+              source={texteExpose && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <SourceTexte
+                    prefixe={t('summarizedText')}
+                    label={libelleTexte(texteExpose.uid)}
+                    lien={liensStatus[texteExpose.uid] === 'valide' ? lienExpose(texteExpose.lien_texte) : null}
+                  />
+                </div>
+              )}
+            />
+          </SectionRepliable>
+        )}
 
         {/* SECTION — Le résumé */}
         <SectionRepliable

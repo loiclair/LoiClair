@@ -29,7 +29,7 @@
 import { APICallError, type FinishReason } from 'ai';
 
 /**
- * Crédits du fournisseur épuisés. Les deux routes qui génèrent à la visite
+ * Crédits du fournisseur épuisés. Les trois routes qui génèrent à la visite
  * renvoient alors un 403 au client, qui affiche un message dédié plutôt qu'une
  * panne générique.
  *
@@ -57,7 +57,7 @@ export function estQuotaEpuise(err: unknown): boolean {
 
 /**
  * Limite de débit du fournisseur : le délai d'attente en secondes, ou null si
- * l'erreur est d'une autre nature. Les deux routes qui génèrent à la visite
+ * l'erreur est d'une autre nature. Les trois routes qui génèrent à la visite
  * renvoient alors un 429 avec `Retry-After`, et la carte affiche un compte à
  * rebours plutôt qu'une panne.
  *

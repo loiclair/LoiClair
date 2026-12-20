@@ -68,6 +68,27 @@ export type ResumeLoiIa = {
   aRetenir: string;
 };
 
+// ── Résumé de l'exposé des motifs ─────────────────────────────────────────────
+// Deux champs et pas davantage : l'exposé est le plaidoyer de l'auteur, et la carte
+// ne montre que le problème qu'il pose et ce qu'il dit vouloir changer. Le contenu du
+// texte lui-même est le travail du résumé de loi. Même règle que plus haut : un
+// plafond à 4 intentions, pas de plancher, un exposé de trois lignes n'en porte qu'une.
+
+export const SCHEMA_RESUME_EXPOSE: JSONSchema7 = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['probleme', 'intentions'],
+  properties: {
+    probleme: { type: 'string' },
+    intentions: { type: 'array', maxItems: 4, items: { type: 'string' } },
+  },
+};
+
+export type ResumeExposeIa = {
+  probleme: string;
+  intentions: string[];
+};
+
 // ── Résumé de débats ──────────────────────────────────────────────────────────
 // `contre` vide veut dire « aucune opposition exprimée », et rien d'autre. La
 // sentinelle textuelle qu'il remplace était indistinguable d'un parsing raté :

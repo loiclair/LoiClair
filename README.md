@@ -17,7 +17,7 @@ Le site est édité par l'association LoiClair, association loi 1901 sans but lu
 - **État des lieux** : le tableau de bord d'ouverture, l'essentiel de la législature en un écran
 - **Fil d'actualité** — activité législative mensuelle en un coup d'oeil
 - **Dossiers législatifs** — parcourir, filtrer et comprendre les textes de loi en cours, avec recherche par mots-clés, jusque dans ce que chaque article ou amendement adopté change concrètement ; une recherche trouve aussi un texte par ses amendements, adoptés ou rejetés par scrutin public (numéro, auteur, dispositif, début de l'exposé des motifs), rangés sous la ligne du texte avec ce qu'il en est advenu : dans quel texte voté se trouve un adopté, ou que le vote sur l'ensemble n'a pas encore eu lieu ; sur la fiche d'un texte, un champ cherche dans ses amendements adoptés par sujet, article, numéro ou auteur
-- **Résumés IA** — chaque loi expliquée en langage clair avec ses impacts concrets (GPT-6 Luna via Mammouth, choisi par un banc d'essai publié)
+- **Résumés IA** — chaque loi expliquée en langage clair avec ses impacts concrets (GPT-6 Luna via Mammouth, choisi par un banc d'essai publié), précédée de ce que son auteur dit vouloir faire, d'après l'exposé des motifs et toujours attribué à l'auteur
 - **Débats** : le compte rendu des séances et une synthèse IA des débats, dossier par dossier
 - **Votes** : une page par scrutin public à liste nominative, avec sa propre adresse à partager, un hémicycle où chaque élu est un point rangé avec son groupe, la position de chaque groupe, ceux qui ont voté contre leur groupe et le vote de chaque élu, les autres votes du même texte, et une image de partage propre au vote ; la fiche d'un texte, celle d'un élu, le fil d'actualité, la newsletter et le quiz d'affinité y mènent
 - **Ce qui me concerne** : le lecteur coche ce qui décrit sa situation (locataire, retraité, chef de TPE…) et voit les articles et amendements qui pourraient le concerner, avec la raison et le passage cité ; classement fait chaque nuit par Claude Haiku 5.5 ; cases cochées, tri et recherche restent dans le navigateur, qui charge le même contenu pour tout le monde
@@ -79,6 +79,7 @@ src/
 ├── app/api/
 │   ├── resume-loi/             # Résumé IA d'un dossier
 │   ├── resume-debats/          # Synthèse IA des débats d'un dossier
+│   ├── resume-expose/          # Résumé IA de l'exposé des motifs d'un dossier
 │   ├── search-index/           # Index de recherche des acteurs, des dossiers en trois morceaux (liste, résumés de recherche, ce que chaque texte change) et des amendements en deux (métadonnées des adoptés et des scrutins sur amendement, puis dispositif, résumés et début de l'exposé), ce dernier chargé à la première recherche
 │   ├── ce-qui-me-concerne/     # Contenu de « Ce qui me concerne » en blocs fixes, et détail d'un élément
 │   ├── scrutin-votes/          # Détail nominatif d'un scrutin, pour le tiroir de la fiche d'un texte

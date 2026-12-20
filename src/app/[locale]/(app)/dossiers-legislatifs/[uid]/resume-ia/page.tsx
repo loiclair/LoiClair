@@ -17,7 +17,7 @@ export function generateStaticParams() {
 
 import { Suspense } from 'react';
 import { auPlusUneLigne, sql } from '@/lib/db';
-import { MODEL_RESUME_LOI, MODEL_RESUME_DEBATS, MODEL_CC_DECISION, getPromptVersion } from '@/lib/prompts';
+import { MODEL_RESUME_LOI, MODEL_RESUME_DEBATS, MODEL_CC_DECISION, getPromptVersion, versionResumeExpose } from '@/lib/prompts';
 import promptConcerne from '@/lib/prompts/ce-qui-me-concerne.json';
 import promptTitres from '@/lib/prompts/titres-en.json';
 import { STEP_CONFIG, MILESTONE_CODES, PARCOURS_ACTE_CODES, LECTURE_KEY_BY_MILESTONE, milestoneOf, parcoursDuDossier } from '@/lib/legislative-steps';
@@ -171,6 +171,11 @@ type DossierRow = {
   procedure_libelle?: string | null;
   titre?: string | null;
   titre_en?: string | null;
+  /** md5 de l'exposé des motifs, null sans exposé. Le texte, jusqu'à 350 Ko, n'est jamais lu ici. */
+  expose_empreinte?: string | null;
+  expose_texte_uid?: string | null;
+  resume_expose?: string | null;
+  resume_expose_version?: string | null;
   lien_an?: string | null;
   lien_senat?: string | null;
   url_legifrance?: string | null;
@@ -257,7 +262,9 @@ export default async function ResumeIAPage({ params }: { params: Promise<{ local
     sql<(DossierRow & { initiateur_acteur_ref: RawContact | null })[]>`
       select d.titre, d.titre_en, d.statut_final, d.procedure_libelle, d.date_depot, d.date_promulgation, d.lien_an,
         d.lien_senat, d.url_legifrance, d.nb_amendements_deposes, d.nb_amendements_adoptes, d.amendements_par_groupe,
-        d.initiateur_groupe_libelle, d.textes_associes_refs,
+        d.initiateur_groupe_libelle, d.textes_associes_refs, d.expose_texte_uid, md5(d.expose) as expose_empreinte,
+        ${sql(locale === 'en' ? 'd.resume_expose_ia_en' : 'd.resume_expose_ia')} as resume_expose,
+        ${sql(locale === 'en' ? 'd.resume_expose_version_en' : 'd.resume_expose_version')} as resume_expose_version,
         (select to_jsonb(c) from (select ${COLONNES_CONTACT} from acteurs a where a.uid = d.initiateur_acteur_ref) c)
           as initiateur_acteur_ref,
         -- Le lien ne sort que si le dossier repreneur est en base, sinon il mènerait
@@ -453,7 +460,7 @@ export default async function ResumeIAPage({ params }: { params: Promise<{ local
         }
       />
       {classe && <ChoixProfilsModal />}
-      <Suspense fallback={<DossierBodySkeleton locale={locale} pourVous={classe} modifications={((dossier as DossierRow).nb_amendements_deposes ?? 0) > 0} cc={ccActe !== null} controle={PROCEDURES_CONTROLE.has(dossier.procedure_libelle ?? '')} />}>
+      <Suspense fallback={<DossierBodySkeleton locale={locale} expose={!!(dossier as DossierRow).expose_empreinte} pourVous={classe} modifications={((dossier as DossierRow).nb_amendements_deposes ?? 0) > 0} cc={ccActe !== null} controle={PROCEDURES_CONTROLE.has(dossier.procedure_libelle ?? '')} />}>
         <DossierBody
           uid={uid}
           locale={locale}
@@ -742,6 +749,13 @@ async function DossierBody({
       cachedResumes[t.uid] = t.resume_ia;
     }
   }
+
+  // Résumé de l'exposé des motifs, servi avec la page s'il est à jour : même règle que
+  // les résumés de loi ci-dessus, l'empreinte de l'exposé en plus (versionResumeExpose).
+  const expose = dossier.expose_empreinte ? {
+    resume: dossier.resume_expose_version === versionResumeExpose(locale, dossier.expose_empreinte) ? dossier.resume_expose ?? null : null,
+    texteUid: dossier.expose_texte_uid ?? null,
+  } : null;
 
   // Ce que la fiche lit seule dans les actes. Le parcours lui-même vient de
   // `parcoursDuDossier`, que la page d'un vote appelle aussi.
@@ -1258,6 +1272,7 @@ async function DossierBody({
       ccSaisineCounts={ccSaisineCounts}
       defaultTexteUid={defaultTexteUid}
       cachedResumes={cachedResumes}
+      expose={expose}
       articlesPresse={articlesPresse}
       hasInterventions={hasInterventions}
       nbInterventions={nbInterventions}
@@ -1275,7 +1290,7 @@ async function DossierBody({
       controle={isDossierControle}
       elusActifs={elusActifsParChambre}
       pourVous={pourVous}
-      encartAvantResume={dossier.reprise_dans
+      encartEnTete={dossier.reprise_dans
         ? <RepriseAilleurs locale={locale} repriseDans={dossier.reprise_dans} />
         : null}
     />

@@ -1,4 +1,4 @@
-// Page `/documentation/prompts-ia` : les sept usages de l'IA sur le site. Pour chacun,
+// Page `/documentation/prompts-ia` : les huit usages de l'IA sur le site. Pour chacun,
 // ce qu'elle produit, les règles qu'on lui donne, le déroulé, les réglages et les
 // instructions exactes, tous lus dans `lib/prompts` et `lib/ai-schemas`, sauf ceux de
 // « Ce qui me concerne » et des titres anglais, lus dans `lib/prompts/ce-qui-me-concerne.json`
@@ -22,6 +22,11 @@ import {
   getSystemPromptResumeLoiMap,
   getUserPromptTemplateResumeLoiMap,
   getUserPromptTemplateResumeLoiReduce,
+  getSystemPromptResumeExpose,
+  getUserPromptTemplateResumeExpose,
+  getPromptVersionResumeExpose,
+  PARAMS_RESUME_EXPOSE,
+  MODEL_RESUME_EXPOSE,
   SYSTEM_PROMPT_DEBATS_MAP,
   USER_PROMPT_TEMPLATE_DEBATS_MAP,
   getSystemPromptDebatsReduce,
@@ -54,7 +59,7 @@ import {
   SCHEMA_CC_DECISION,
   PROMPT_VERSION_CC,
 } from '@/lib/prompts';
-import { SCHEMA_RESUME_LOI, SCHEMA_RESUME_DEBATS, SCHEMA_NEWSLETTER } from '@/lib/ai-schemas';
+import { SCHEMA_RESUME_LOI, SCHEMA_RESUME_DEBATS, SCHEMA_RESUME_EXPOSE, SCHEMA_NEWSLETTER } from '@/lib/ai-schemas';
 import promptConcerne from '@/lib/prompts/ce-qui-me-concerne.json';
 import promptTitres from '@/lib/prompts/titres-en.json';
 import { buildAlternates } from '@/lib/og-metadata';
@@ -174,6 +179,23 @@ export default async function PromptsIAPage({ params }: { params: Promise<{ loca
         { cle: 'morceauMessage', texte: getUserPromptTemplateResumeLoiMap(locale) },
         { cle: 'morceauReunion', texte: getUserPromptTemplateResumeLoiReduce(locale) },
         { cle: 'format', texte: enJson(SCHEMA_RESUME_LOI) },
+      ],
+    },
+    {
+      // Ni découpage ni plafond de lecture : l'exposé part en entier, en un seul appel.
+      cle: 'expose', titre: t('exposeTitle'), produit: t('exposeUsedOn'), regles: 4,
+      etapes: ['site', 'ia', 'fin'],
+      reglages: [
+        modele(MODEL_RESUME_EXPOSE),
+        temperature(decimal.format(PARAMS_RESUME_EXPOSE.temperature)),
+        longueur(nombre.format(PARAMS_RESUME_EXPOSE.maxOutputTokens)),
+        reflexion(niveau(PARAMS_RESUME_EXPOSE.reasoningEffort)),
+        version(getPromptVersionResumeExpose(locale), t('reglages.versionExplVisite')),
+      ],
+      onglets: [
+        { cle: 'instructions', texte: getSystemPromptResumeExpose(locale) },
+        { cle: 'message', texte: getUserPromptTemplateResumeExpose(locale) },
+        { cle: 'format', texte: enJson(SCHEMA_RESUME_EXPOSE) },
       ],
     },
     {

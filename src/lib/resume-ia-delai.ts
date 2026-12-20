@@ -1,6 +1,6 @@
 // Délai avant une génération de résumé IA, partagé par le client (`useAiErrorStatus`)
-// et les deux routes (`/api/resume-loi`, `/api/resume-debats`). Sans import : ce
-// fichier part dans le bundle du navigateur.
+// et les trois routes (`/api/resume-loi`, `/api/resume-debats`, `/api/resume-expose`).
+// Sans import : ce fichier part dans le bundle du navigateur.
 //
 // Du 15 au 18 novembre 2026, un robot qui ouvrait les pages de résumé lançait une
 // génération à chaque visite (LOI-80, D-366). La carte demande donc d'abord le seul

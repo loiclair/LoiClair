@@ -598,7 +598,7 @@
       },
       "modelesIa": {
         "q": "Pourquoi GPT-6 Luna et Claude Haiku 5.5, et pas d'autres modèles d'IA ?",
-        "a": "Nous choisissons le modèle tâche par tâche, par des tests menés nous-mêmes sur de vrais textes, notés à l'aveugle par d'autres IA. Pour le résumé des lois, nous avons comparé huit modèles sur l'exactitude, la neutralité, la complétude, la clarté et la qualité des exemples : GPT-6 Luna (OpenAI, via Mammouth) écrit des résumés presque aussi fiables que les meilleurs, pour un prix au moins 20 fois plus bas. Il écrit aussi les résumés de débats et de décisions du Conseil constitutionnel, et la newsletter. Pour la fiche courte des dossiers et le classement de « Ce qui me concerne », un test propre à chaque tâche a retenu Claude Haiku 5.5, d'Anthropic, qui traduit aussi les titres des dossiers en anglais. LoiClair ne dépend d'aucun de ces modèles : ils peuvent être remplacés à tout moment. Méthode et résultats complets sur la page <prompts>Choix du modèle IA</prompts>."
+        "a": "Nous choisissons le modèle tâche par tâche, par des tests menés nous-mêmes sur de vrais textes, notés à l'aveugle par d'autres IA. Pour le résumé des lois, nous avons comparé huit modèles sur l'exactitude, la neutralité, la complétude, la clarté et la qualité des exemples : GPT-6 Luna (OpenAI, via Mammouth) écrit des résumés presque aussi fiables que les meilleurs, pour un prix au moins 20 fois plus bas. Il écrit aussi les résumés d'exposés des motifs, de débats et de décisions du Conseil constitutionnel, et la newsletter. Pour la fiche courte des dossiers et le classement de « Ce qui me concerne », un test propre à chaque tâche a retenu Claude Haiku 5.5, d'Anthropic, qui traduit aussi les titres des dossiers en anglais. LoiClair ne dépend d'aucun de ces modèles : ils peuvent être remplacés à tout moment. Méthode et résultats complets sur la page <prompts>Choix du modèle IA</prompts>."
       },
       "appareil": {
         "q": "Qu'est-ce qui quitte mon appareil ?",
@@ -2069,7 +2069,14 @@
     "rechercheAmendementsChargement": "Chargement des amendements…",
     "rechercheAmendementsNombre": "{count, plural, one {# amendement adopté} other {# amendements adoptés}}",
     "rechercheAmendementsAucun": "Aucun amendement adopté ne correspond à cette recherche.",
-    "rechercheAmendementsVoirPlus": "Voir plus"
+    "rechercheAmendementsVoirPlus": "Voir plus",
+    "sectionExpose": "Ce que l'auteur dit vouloir faire",
+    "anchorExpose": "L'intention",
+    "exposeRappel": "C'est l'auteur du texte qui parle ici : il défend sa proposition. LoiClair rapporte ses arguments sans les vérifier.",
+    "exposeProbleme": "Le problème, selon l'auteur",
+    "exposeIntentions": "Ce qu'il veut changer",
+    "exposeLoading": "Lecture des raisons données par l'auteur…",
+    "noExposeData": "Nous n'avons pas trouvé les raisons données par l'auteur pour ce texte."
   },
   "errors": {
     "notFoundBadge": "404 · Élément introuvable",
@@ -3508,7 +3515,7 @@
   },
   "promptsIA": {
     "pageTitle": "Instructions et paramètres IA",
-    "pageMetaDesc": "Les sept usages de l'IA sur LoiClair, des résumés de lois à la newsletter : leurs instructions exactes, leurs réglages et leurs modèles.",
+    "pageMetaDesc": "Les huit usages de l'IA sur LoiClair, des résumés de lois à la newsletter : leurs instructions exactes, leurs réglages et leurs modèles.",
     "introBody": "Une IA rédige une partie des textes de LoiClair, comme les résumés de lois et de débats ou la newsletter. Elle ne calcule aucun chiffre. Voici ce qu'on lui demande, mot pour mot, et comment elle procède.",
     "introNote": "Rien n'est caché : cette page reflète le code réel, consultable directement sur <github>GitHub</github>.",
     "resumeLoi": {
@@ -3526,14 +3533,14 @@
     "ccDecisionTitle": "Décision du Conseil constitutionnel",
     "ccDecisionUsedOn": "Quand une loi est transmise au Conseil constitutionnel, l'IA lit le texte complet de la décision publiée sur conseil-constitutionnel.fr et en produit : un résumé global de 6 phrases au plus, et pour chaque disposition censurée (ou groupe thématique si nombreuses), son objet et la raison de la censure. Ce résumé s'affiche sur la page du dossier, dans l'onglet « Résumé IA ». Le même appel l'écrit en français et en anglais : la version anglaise s'affiche sur le site en anglais.",
     "debatsExtractionFr": "Les arguments sont extraits en français, pour les deux langues : le débat a lieu en français, et une même extraction sert au résumé français comme au résumé anglais. Chaque extraction est gardée pour sa séance : une nouvelle séance, l'autre langue ou une retouche des instructions de synthèse ne font pas relire les séances déjà lues. Seuls un changement des instructions de lecture, du modèle ou de ses réglages, une séance corrigée par la chambre ou un nouveau titre du dossier les font relire.",
-    "cardUsagesTitle": "7 usages, tous signalés",
+    "cardUsagesTitle": "8 usages, tous signalés",
     "cardUsagesDesc": "Chaque texte écrit par l'IA porte la mention « Généré par IA ».",
     "cardModeleTitle": "2 modèles d'IA",
     "cardModeleDesc": "GPT-6 Luna, d'OpenAI via Mammouth, et Claude Haiku 5.5, d'Anthropic. Chaque usage indique le sien dans ses réglages. <lien>Pourquoi ces modèles</lien>",
     "cardAJourTitle": "Toujours à jour",
-    "cardAJourDesc": "Un changement de consigne ou de modèle fait réécrire les résumés de lois, de débats et de décisions.",
+    "cardAJourDesc": "Un changement de consigne ou de modèle fait réécrire les résumés de lois, d'exposés des motifs, de débats et de décisions.",
     "sectionUsages": "Ce que l'IA écrit sur LoiClair",
-    "sectionUsagesIntro": "Sept types de textes. Ouvrez un usage pour voir ce qu'on demande à l'IA, comment elle procède, ses réglages et ses instructions exactes.",
+    "sectionUsagesIntro": "Huit types de textes. Ouvrez un usage pour voir ce qu'on demande à l'IA, comment elle procède, ses réglages et ses instructions exactes.",
     "blocProduit": "Ce que l'IA produit",
     "blocRegles": "Ce qu'on lui demande",
     "blocEtapes": "Comment ça se passe",
@@ -3649,6 +3656,24 @@
           "titre": "Sigles et références intacts.",
           "texte": "Les sigles, les numéros de lois et les références européennes sont gardés tels quels."
         }
+      },
+      "expose": {
+        "e1": {
+          "titre": "Attribuer.",
+          "texte": "Chaque jugement et chaque chiffre est rattaché à l'auteur, dans la phrase où il se trouve."
+        },
+        "e2": {
+          "titre": "Ni approuver, ni contredire.",
+          "texte": "« Tu rapportes ce que l'auteur dit, sans l'approuver ni le contredire. »"
+        },
+        "e3": {
+          "titre": "Rester sobre.",
+          "texte": "Le vocabulaire militant, alarmiste ou élogieux de l'auteur est reformulé."
+        },
+        "e4": {
+          "titre": "Pas de nom de parti.",
+          "texte": "L'IA reçoit seulement la qualité de l'auteur (Gouvernement, députés ou sénateurs), pas son nom ni son groupe."
+        }
       }
     },
     "etapes": {
@@ -3757,6 +3782,20 @@
           "titre": "Titre affiché",
           "texte": "Sur la version anglaise du site, avec le badge IA et le titre officiel en dessous."
         }
+      },
+      "expose": {
+        "e1": {
+          "titre": "Vous ouvrez un dossier",
+          "texte": "S'il a déjà un résumé à jour, il s'affiche tout de suite."
+        },
+        "e2": {
+          "titre": "L'IA lit l'exposé entier",
+          "texte": "Avec les consignes, le titre et la qualité de l'auteur."
+        },
+        "e3": {
+          "titre": "Le résumé est gardé",
+          "texte": "Il est réécrit si les consignes, le modèle ou l'exposé changent."
+        }
       }
     },
     "texteLong": {
@@ -3812,7 +3851,7 @@
       "remplace": "Ancien résumé écarté",
       "reecrit": "Réécrit à la visite suivante"
     },
-    "aJourNuit": "Les résumés de lois et de débats sont réécrits à la visite suivante, ceux des décisions du Conseil constitutionnel à la mise à jour quotidienne suivante. Le classement de « Ce qui me concerne » est refait par lots à partir de la mise à jour suivante ; l'ancien reste affiché jusqu'à ce que tout soit reclassé. Le titre anglais d'un dossier, d'une loi ou d'un scrutin est retraduit à la mise à jour suivante quand son titre officiel ou ces instructions changent.",
+    "aJourNuit": "Les résumés de lois, d'exposés des motifs et de débats sont réécrits à la visite suivante, ceux des décisions du Conseil constitutionnel à la mise à jour quotidienne suivante. Le classement de « Ce qui me concerne » est refait par lots à partir de la mise à jour suivante ; l'ancien reste affiché jusqu'à ce que tout soit reclassé. Le titre anglais d'un dossier, d'une loi ou d'un scrutin est retraduit à la mise à jour suivante quand son titre officiel ou ces instructions changent.",
     "aJourJamais": "Deux textes font exception. Le résumé court d'un dossier est écrit une seule fois et n'est pas réécrit. Chaque newsletter part telle qu'elle a été écrite.",
     "lienModele": {
       "surtitre": "Voir aussi",
@@ -3822,7 +3861,9 @@
     "concerneTitle": "Ce qui me concerne (situations touchées par chaque article)",
     "concerneUsedOn": "Pour chaque article de loi et chaque amendement adopté, l'IA dit quelles situations de lecteur il touche directement, parmi {nbProfils} situations regroupées en {nbThemes} thèmes (lieu de vie, vie de couple, secteur…). Pour chacune, elle donne un degré de certitude et cite le passage qui la justifie. Pour un article, elle écrit aussi une phrase par situation, en français et en anglais ; pour un amendement, un seul résumé. La page « Ce qui me concerne » n'affiche que les rattachements « certain » et « probable ». Les instructions sont en français pour les deux langues.",
     "titresTitle": "Titres des dossiers, des lois et des scrutins en anglais",
-    "titresUsedOn": "Sur la version anglaise du site, l'IA traduit le titre officiel de chaque dossier législatif, de chaque loi publiée que citent les pages sur l'application des lois, et de chaque scrutin affiché. La traduction s'affiche à la place du titre français ; celle d'un dossier porte le badge IA et le titre officiel en dessous, qui seul fait foi. La recherche trouve un dossier par l'un ou l'autre titre. Le site en français n'affiche jamais ces traductions. Les instructions sont en français."
+    "titresUsedOn": "Sur la version anglaise du site, l'IA traduit le titre officiel de chaque dossier législatif, de chaque loi publiée que citent les pages sur l'application des lois, et de chaque scrutin affiché. La traduction s'affiche à la place du titre français ; celle d'un dossier porte le badge IA et le titre officiel en dessous, qui seul fait foi. La recherche trouve un dossier par l'un ou l'autre titre. Le site en français n'affiche jamais ces traductions. Les instructions sont en français.",
+    "exposeTitle": "Exposé des motifs (ce que l'auteur dit vouloir faire)",
+    "exposeUsedOn": "Chaque proposition ou projet de loi est déposé avec un exposé des motifs : le texte où l'auteur explique pourquoi il veut changer la loi. À l'ouverture de la page d'un dossier, l'IA en rédige, si ce n'est pas déjà fait, un résumé en deux parties : le problème selon l'auteur, et ce qu'il veut changer. C'est un plaidoyer, pas un constat : chaque phrase est attribuée à l'auteur, et LoiClair ne vérifie pas ses arguments. Le résumé est gardé pour les visiteurs suivants."
   },
   "conformiteIA": {
     "meta": {
@@ -3924,7 +3965,7 @@
       "neutraliteTitle": "Neutralité explicite dans les instructions",
       "neutraliteDesc": "Les instructions des résumés de loi disent « Tu es direct, concret, neutre. » et imposent quatre parties : objectif, mesures principales, exemples concrets, à retenir.",
       "temperatureTitle": "Température basse pour les résumés",
-      "temperatureDesc": "La température règle la part d'aléatoire du modèle : plus elle est basse, moins il prend de libertés avec le texte source. Elle est de {resumeLoi, number} pour les résumés de loi, {cc, number} pour les décisions du Conseil constitutionnel et {debats, number} pour la synthèse des débats. La lettre hebdomadaire, plus rédigée, utilise {newsletter, number}. La fiche courte des dossiers garde la valeur par défaut de son modèle, Claude Haiku 5.5, qui n'en accepte pas d'autre.",
+      "temperatureDesc": "La température règle la part d'aléatoire du modèle : plus elle est basse, moins il prend de libertés avec le texte source. Elle est de {resumeLoi, number} pour les résumés de loi, {expose, number} pour ceux des exposés des motifs, {cc, number} pour les décisions du Conseil constitutionnel et {debats, number} pour la synthèse des débats. La lettre hebdomadaire, plus rédigée, utilise {newsletter, number}. La fiche courte des dossiers garde la valeur par défaut de son modèle, Claude Haiku 5.5, qui n'en accepte pas d'autre.",
       "sourceTitle": "Source officielle toujours accessible",
       "sourceDesc": "Chaque résumé est accompagné d'un lien direct vers le texte officiel publié sur les sites institutionnels (Assemblée nationale, Sénat, Gouvernement)."
     },
@@ -3960,7 +4001,7 @@
   "confidentialite": {
     "pageTitle": "Politique de confidentialité",
     "pageDescription": "Comment LoiClair collecte, utilise et protège vos données personnelles.",
-    "lastUpdate": "Dernière mise à jour : 14 décembre 2026",
+    "lastUpdate": "Dernière mise à jour : 19 décembre 2026",
     "section1Title": "1. Responsable du traitement",
     "section1Body": "LoiClair est édité par l'association LoiClair, association loi 1901 sans but lucratif (RNA W751286466), dont le siège est au 104, rue de Richelieu, 75002 Paris, et dont la mission est de rendre les processus législatifs français accessibles à tous. L'association agit en qualité de responsable du traitement au sens du Règlement (UE) 2016/679 (RGPD).",
     "section1SiteLabel": "Site web :",
@@ -4024,7 +4065,7 @@
     "section4AppleRole": "Notifications de l'application",
     "section4AppleDetail": "Les alertes de l'application passent par le service de notifications d'Apple, qui les achemine jusqu'au téléphone. Apple reçoit l'identifiant de notification et le texte de l'alerte, qui nomme les textes ou les élus concernés. Apple est une société américaine.",
     "section4MammouthRole": "Génération de résumés par IA",
-    "section4MammouthDetail": "Des textes législatifs officiels et des comptes rendus de débats publics sont transmis à Mammouth AI, société française, qui les fait résumer par le modèle GPT-6 Luna d'OpenAI, parfois par l'intermédiaire d'OpenRouter, un service de routage. Ces comptes rendus portent le nom des parlementaires qui ont pris la parole, tel que leur assemblée le publie ; aucune donnée relative aux visiteurs du site n'est transmise. Selon Mammouth, ces textes ne servent à entraîner aucun modèle et ne sont pas conservés plus de 30 jours par le fournisseur du modèle. OpenAI est une société américaine : les textes peuvent être traités hors de l'Union européenne.",
+    "section4MammouthDetail": "Des textes législatifs officiels, l'exposé des motifs de leurs auteurs et des comptes rendus de débats publics sont transmis à Mammouth AI, société française, qui les fait résumer par le modèle GPT-6 Luna d'OpenAI, parfois par l'intermédiaire d'OpenRouter, un service de routage. Ces comptes rendus portent le nom des parlementaires qui ont pris la parole, tel que leur assemblée le publie, et un exposé des motifs peut citer des personnes que son auteur a nommées ; aucune donnée relative aux visiteurs du site n'est transmise. Selon Mammouth, ces textes ne servent à entraîner aucun modèle et ne sont pas conservés plus de 30 jours par le fournisseur du modèle. OpenAI est une société américaine : les textes peuvent être traités hors de l'Union européenne.",
     "section2AdhesionTitle": "Adhésion à l'association",
     "section2AdhesionBody": "Une demande d'adhésion, faite par le formulaire du site, nous parvient par e-mail à contact@loiclair.fr sans être conservée sur le site. Elle contient votre nom, votre adresse e-mail, ce que vous souhaitez faire pour l'association et votre réponse sur un éventuel mandat électif, une fonction dans un parti politique ou la représentation d'intérêts. Cette dernière réponse peut révéler une opinion politique : elle n'est traitée qu'avec votre consentement explicite, exprimé en cochant la case prévue, et sert uniquement à préserver la neutralité de l'association, qui exerce son activité de manière non partisane (article 2 des statuts). Ces informations servent à examiner la demande puis, si vous êtes admis, à tenir le registre des membres et à vous convoquer aux assemblées générales. Seuls les membres du bureau y ont accès.",
     "section3Adhesion": "Une demande d'adhésion refusée est supprimée trois mois après la décision. Les données d'un membre sont conservées tant qu'il est membre, puis supprimées.",
@@ -4919,7 +4960,7 @@
     "cardModelesDesc": "{modeles}, chacun sur ses propres tâches.",
     "quiTitle": "Qui écrit quoi",
     "quiTacheLoi": "Résumé des lois",
-    "quiTacheAutres": "Résumés des débats et des décisions du Conseil constitutionnel, newsletter",
+    "quiTacheAutres": "Résumés des exposés des motifs, des débats et des décisions du Conseil constitutionnel, newsletter",
     "quiTacheFiche": "Fiche courte des dossiers",
     "quiTacheConcerne": "« Ce qui me concerne »",
     "evalMethode": "{n} vrais textes tirés de la base de LoiClair (lois, versions consolidées et décrets, de {min} à {max} caractères), {fr} résumés en français et {en} en anglais. Chaque modèle a reçu les consignes en production à cette date, avec le même format et la même température ; les finalistes ont résumé chaque texte deux fois. {jury} correcteurs IA, souvent plus puissants que les modèles testés, ont noté les résumés à l'aveugle, sans jamais noter un modèle de leur propre famille, sur cinq critères : l'exactitude pèse {exactitude} % du score, la neutralité {neutralite} %, la complétude, la clarté et les exemples {autres} % chacune. Le choix se fait sur la frontière qualité-prix, pas sur un simple ratio, qui ferait gagner un modèle presque gratuit mais mauvais.",
@@ -4932,7 +4973,8 @@
     "titresIntro": "Sur la version anglaise du site, le titre officiel de chaque dossier est traduit par l'IA, comme celui des lois publiées que citent les pages sur l'application des lois et celui des scrutins. Il s'affiche à la place du titre français ; sur la fiche d'un dossier, avec le badge IA et le titre officiel en dessous. La tâche est courte et répétitive : traduire fidèlement, avec le vocabulaire parlementaire du reste du site.",
     "titresMethode": "Les instructions ont été mises au point sur 30 titres choisis pour couvrir chaque type de texte et les cas difficiles (sigles, budget, outre-mer, titre très long, titre qui commence par une minuscule), relus par l'équipe à côté du titre français. Elles ont ensuite été vérifiées sur 90 titres tirés au hasard et jamais vus pendant la mise au point, relus par Claude, l'IA avec laquelle le site est développé. Les mêmes instructions ont ensuite été essayées sur 30 titres de lois publiées (« LOI n° … du … »), sans retouche nécessaire. Sur les titres de scrutins (« sur l'ensemble de la proposition de loi… »), elles perdaient parfois l'article de tête (« whole of the bill ») : trois consignes ont été ajoutées (garder cet article, traduire la motion de rejet préalable, laisser en français le nom des groupes politiques), puis vérifiées sur 29 titres de scrutins, sur les 40 d'une passe où l'article avait disparu et sur les 12 motions de rejet. Enfin, les 4 553 titres traduits ont tous été relus par Claude : quelques contresens (« dénoncer un accord » rendu par « denounce », critiquer, au lieu de « terminate », y mettre fin), des infinitifs passés au gérondif et un même terme rendu de plusieurs façons. Une règle sur les faux amis, des règles de forme et une quinzaine d'entrées de vocabulaire ont été ajoutées, vérifiées sur 97 titres fautifs, puis tous les titres ont été retraduits.",
     "titresChoix": "{modele}, déjà en service pour la fiche courte, a donné de bonnes traductions dès les premiers essais. Seule la réflexion a été comparée. Au réglage « bas », environ un titre sur huit enfreignait une consigne, par exemple en ajoutant un type de texte absent du titre ; au réglage « moyen », deux ou trois sur 80, sur des points de style. « Moyen » a été retenu : il coûte trois fois plus, ce que justifie le gain de qualité.",
-    "titresLimites": "Aucun autre modèle que {modele} n'a été essayé, et les traductions n'ont pas été notées à l'aveugle par d'autres IA : elles ont été lues. Une traduction reste une traduction : sous le titre d'un dossier, le titre officiel en français est toujours affiché, et c'est lui qui fait foi. Les scripts sont publiés dans <lien>scripts/banc-titres-en</lien>."
+    "titresLimites": "Aucun autre modèle que {modele} n'a été essayé, et les traductions n'ont pas été notées à l'aveugle par d'autres IA : elles ont été lues. Une traduction reste une traduction : sous le titre d'un dossier, le titre officiel en français est toujours affiché, et c'est lui qui fait foi. Les scripts sont publiés dans <lien>scripts/banc-titres-en</lien>.",
+    "quiTacheExpose": "Résumés des exposés des motifs"
   },
   "rechercheGlobale": {
     "ouvrir": "Rechercher sur LoiClair",

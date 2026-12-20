@@ -1,9 +1,9 @@
 'use client';
 
 // Traduit le statut HTTP des routes de résumé IA en un état d'erreur affichable.
-// Partagé par la carte du résumé de loi (ResumeIAClient) et celle des débats
-// (ArgumentsPourContre), qui passent `customFetch` à `useCompletion`. Ce même
-// `customFetch` rend au navigateur sa vraie signature et n'envoie une demande de
+// Partagé par les cartes du résumé de loi (ResumeIAClient), des débats
+// (ArgumentsPourContre) et de l'exposé des motifs (ExposeSection), qui passent
+// `customFetch` à `useCompletion`. Ce même `customFetch` rend au navigateur sa vraie signature et n'envoie une demande de
 // génération qu'après le délai de lib/resume-ia-delai.
 //
 // Chaque carte garde son propre état, heure de reprise comprise : le message de
@@ -153,7 +153,7 @@ export function useAiErrorStatus() {
       setErrorKind('challenge');
     } else if (res.status === 403) {
       // Crédits IA épuisés (estQuotaEpuise côté route) ou plafond du jour atteint :
-      // les deux routes rendent alors 403 avec le code `aiQuotaExhausted`, avant
+      // les trois routes rendent alors 403 avec le code `aiQuotaExhausted`, avant
       // le premier octet. Le code est lu, pas le seul statut : un autre 403 (une
       // règle Cloudflare qui bloque, depuis que D-366 place Cloudflare devant ces
       // routes) annoncerait sinon à tort un service épuisé, sans bouton. Il
@@ -167,7 +167,7 @@ export function useAiErrorStatus() {
         : 'generic',
       );
     } else if (res.status === 400 || res.status === 404) {
-      // Refus définitif. Les deux routes ne rendent 400 et 404 que pour une
+      // Refus définitif. Les trois routes ne rendent 400 et 404 que pour une
       // demande qui échouera pareil à chaque essai : texte sans contenu, dossier
       // ou texte introuvable, aucune intervention de fond. Un bouton Réessayer
       // ne ferait que consommer la limite horaire du lecteur.

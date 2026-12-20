@@ -593,7 +593,7 @@
       },
       "modelesIa": {
         "q": "Why GPT-6 Luna and Claude Haiku 5.5, and not other AI models?",
-        "a": "We choose the model task by task, through tests we run ourselves on real texts, graded blind by other AIs. For law summaries, we compared eight models on accuracy, neutrality, completeness, clarity and quality of examples: GPT-6 Luna (OpenAI, through Mammouth) writes summaries almost as reliable as the best ones, for a price at least 20 times lower. It also writes the summaries of debates and Constitutional Council decisions, and the newsletter. For the short dossier card and the sorting behind “What affects me”, a test specific to each task chose Anthropic's Claude Haiku 5.5, which also translates dossier titles into English. LoiClair does not depend on any of these models: they can be replaced at any time. Full method and results on the <prompts>AI model choice</prompts> page."
+        "a": "We choose the model task by task, through tests we run ourselves on real texts, graded blind by other AIs. For law summaries, we compared eight models on accuracy, neutrality, completeness, clarity and quality of examples: GPT-6 Luna (OpenAI, through Mammouth) writes summaries almost as reliable as the best ones, for a price at least 20 times lower. It also writes the summaries of explanatory statements, debates and Constitutional Council decisions, and the newsletter. For the short dossier card and the sorting behind “What affects me”, a test specific to each task chose Anthropic's Claude Haiku 5.5, which also translates dossier titles into English. LoiClair does not depend on any of these models: they can be replaced at any time. Full method and results on the <prompts>AI model choice</prompts> page."
       },
       "appareil": {
         "q": "What leaves my device?",
@@ -2064,7 +2064,14 @@
     "rechercheAmendementsChargement": "Loading amendments…",
     "rechercheAmendementsNombre": "{count, plural, one {# adopted amendment} other {# adopted amendments}}",
     "rechercheAmendementsAucun": "No adopted amendment matches this search.",
-    "rechercheAmendementsVoirPlus": "Show more"
+    "rechercheAmendementsVoirPlus": "Show more",
+    "sectionExpose": "What the author says they want to do",
+    "anchorExpose": "Intent",
+    "exposeRappel": "This is the author of the bill speaking: they are making the case for it. LoiClair reports their arguments without checking them.",
+    "exposeProbleme": "The problem, according to the author",
+    "exposeIntentions": "What they want to change",
+    "exposeLoading": "Reading the reasons given by the author…",
+    "noExposeData": "We could not find the reasons the author gave for this bill."
   },
   "errors": {
     "notFoundBadge": "404 · Element not found",
@@ -3503,7 +3510,7 @@
   },
   "promptsIA": {
     "pageTitle": "AI Instructions and Parameters",
-    "pageMetaDesc": "The seven uses of AI on LoiClair, from bill summaries to the newsletter: their exact instructions, settings and models.",
+    "pageMetaDesc": "The eight uses of AI on LoiClair, from bill summaries to the newsletter: their exact instructions, settings and models.",
     "introBody": "An AI writes part of the texts on LoiClair, such as bill and debate summaries or the newsletter. It does not compute any figures. Here is what we ask of it, word for word, and how it works.",
     "introNote": "Nothing is hidden: this page reflects the actual code, which you can browse directly on <github>GitHub</github>.",
     "resumeLoi": {
@@ -3521,14 +3528,14 @@
     "ccDecisionTitle": "Constitutional Council decision",
     "ccDecisionUsedOn": "When a law is referred to the Constitutional Council, the AI reads the full decision text published on conseil-constitutionnel.fr and produces: a global summary of up to 6 sentences, and for each censured provision (or thematic group if numerous), its purpose and the reason for censure. This summary appears on the dossier page, under the AI Summary tab. The same call writes it in French and in English: the English version appears on the English site.",
     "debatsExtractionFr": "Arguments are extracted in French for both languages: the debate takes place in French, and the same extraction feeds both the French and the English summary. Each extraction is kept for its session: a new session, the other language or a change to the summary instructions does not re-read the sessions already read. Only a change to the reading instructions, to the model or its settings, a session corrected by the chamber, or a new dossier title does.",
-    "cardUsagesTitle": "7 uses, all labelled",
+    "cardUsagesTitle": "8 uses, all labelled",
     "cardUsagesDesc": "Every text written by the AI carries the “AI-generated” label.",
     "cardModeleTitle": "2 AI models",
     "cardModeleDesc": "GPT-6 Luna, by OpenAI through Mammouth, and Claude Haiku 5.5, by Anthropic. Each use shows its own in its settings. <lien>Why these models</lien>",
     "cardAJourTitle": "Always up to date",
-    "cardAJourDesc": "A change of instructions or model rewrites the summaries of laws, debates and decisions.",
+    "cardAJourDesc": "A change of instructions or model rewrites the summaries of laws, explanatory statements, debates and decisions.",
     "sectionUsages": "What the AI writes on LoiClair",
-    "sectionUsagesIntro": "Seven kinds of text. Open one to see what the AI is asked to do, how it works, its settings and its exact instructions.",
+    "sectionUsagesIntro": "Eight kinds of text. Open one to see what the AI is asked to do, how it works, its settings and its exact instructions.",
     "blocProduit": "What the AI produces",
     "blocRegles": "What it is asked to do",
     "blocEtapes": "How it works",
@@ -3644,6 +3651,24 @@
           "titre": "Acronyms and references untouched.",
           "texte": "Acronyms, law numbers and European references are kept as they are."
         }
+      },
+      "expose": {
+        "e1": {
+          "titre": "Attribute.",
+          "texte": "Every judgement and every figure is tied to the author, in the sentence where it appears."
+        },
+        "e2": {
+          "titre": "Neither endorse nor contradict.",
+          "texte": "“You report what the author says, without endorsing or contradicting it.”"
+        },
+        "e3": {
+          "titre": "Stay sober.",
+          "texte": "The author's activist, alarmist or laudatory vocabulary is rephrased."
+        },
+        "e4": {
+          "titre": "No party names.",
+          "texte": "The AI is only told the author's capacity (Government, National Assembly members or senators), not their name or group."
+        }
       }
     },
     "etapes": {
@@ -3752,6 +3777,20 @@
           "titre": "Title shown",
           "texte": "On the English version of the site, with the AI badge and the official title underneath."
         }
+      },
+      "expose": {
+        "e1": {
+          "titre": "You open a dossier",
+          "texte": "If it already has an up-to-date summary, it shows right away."
+        },
+        "e2": {
+          "titre": "The AI reads the whole statement",
+          "texte": "Along with the instructions, the title and the author's capacity."
+        },
+        "e3": {
+          "titre": "The summary is kept",
+          "texte": "It is rewritten if the instructions, the model or the statement change."
+        }
       }
     },
     "texteLong": {
@@ -3807,7 +3846,7 @@
       "remplace": "Old summary set aside",
       "reecrit": "Rewritten on the next visit"
     },
-    "aJourNuit": "Summaries of laws and debates are rewritten on the next visit, those of Constitutional Council decisions at the next daily update. The “What affects me” sorting is redone in batches from the next update; the old one stays visible until everything is sorted again. The English title of a dossier, law or vote is retranslated at the next update when its official title or these instructions change.",
+    "aJourNuit": "Summaries of laws, explanatory statements and debates are rewritten on the next visit, those of Constitutional Council decisions at the next daily update. The “What affects me” sorting is redone in batches from the next update; the old one stays visible until everything is sorted again. The English title of a dossier, law or vote is retranslated at the next update when its official title or these instructions change.",
     "aJourJamais": "Two texts are exceptions. The short dossier summary is written once and never rewritten. Each newsletter goes out as it was written.",
     "lienModele": {
       "surtitre": "See also",
@@ -3817,7 +3856,9 @@
     "concerneTitle": "What affects me (situations affected by each article)",
     "concerneUsedOn": "For each article of law and each adopted amendment, the AI says which reader situations it directly affects, among {nbProfils} situations grouped into {nbThemes} themes (where you live, couple status, sector…). For each one, it gives a degree of certainty and quotes the passage that supports it. For an article, it also writes one sentence per situation, in French and English; for an amendment, a single summary. The “What affects me” page only shows links rated “certain” and “likely”. The instructions are in French for both languages.",
     "titresTitle": "Dossier, law and vote titles in English",
-    "titresUsedOn": "On the English version of the site, the AI translates the official title of each legislative dossier, of each published law cited by the pages on how laws are applied, and of each vote shown. The translation is shown in place of the French title; a dossier's carries the AI badge and the official title underneath, which alone is authoritative. Search finds a dossier by either title. The French site never shows these translations. The instructions are written in French."
+    "titresUsedOn": "On the English version of the site, the AI translates the official title of each legislative dossier, of each published law cited by the pages on how laws are applied, and of each vote shown. The translation is shown in place of the French title; a dossier's carries the AI badge and the official title underneath, which alone is authoritative. Search finds a dossier by either title. The French site never shows these translations. The instructions are written in French.",
+    "exposeTitle": "Explanatory statement (what the author says they want to do)",
+    "exposeUsedOn": "Every bill is tabled with an explanatory statement (exposé des motifs): the text in which its author explains why they want to change the law. When a dossier page is opened, the AI writes, if it hasn't already, a two-part summary of it: the problem according to the author, and what they want to change. It is advocacy, not established fact: every sentence is attributed to the author, and LoiClair does not check their arguments. The summary is kept for later visitors."
   },
   "conformiteIA": {
     "meta": {
@@ -3919,7 +3960,7 @@
       "neutraliteTitle": "Explicit neutrality in the instructions",
       "neutraliteDesc": "The law summary instructions say “You are direct, concrete, and neutral.” and impose four parts: objective, main measures, concrete examples, key takeaway.",
       "temperatureTitle": "Low temperature for summaries",
-      "temperatureDesc": "Temperature sets how much randomness the model uses: the lower it is, the fewer liberties it takes with the source text. It is {resumeLoi, number} for law summaries, {cc, number} for Constitutional Council decisions and {debats, number} for the debate synthesis. The weekly newsletter, which is more written, uses {newsletter, number}. The short dossier card keeps the default value of its model, Claude Haiku 5.5, which accepts no other.",
+      "temperatureDesc": "Temperature sets how much randomness the model uses: the lower it is, the fewer liberties it takes with the source text. It is {resumeLoi, number} for law summaries, {expose, number} for explanatory statement summaries, {cc, number} for Constitutional Council decisions and {debats, number} for the debate synthesis. The weekly newsletter, which is more written, uses {newsletter, number}. The short dossier card keeps the default value of its model, Claude Haiku 5.5, which accepts no other.",
       "sourceTitle": "Official source always accessible",
       "sourceDesc": "Every summary includes a direct link to the official text published on institutional websites (National Assembly, Senate, Government)."
     },
@@ -3955,7 +3996,7 @@
   "confidentialite": {
     "pageTitle": "Privacy policy",
     "pageDescription": "How LoiClair collects, uses and protects your personal data.",
-    "lastUpdate": "Last updated: 14 December 2026",
+    "lastUpdate": "Last updated: 19 December 2026",
     "section1Title": "1. Data controller",
     "section1Body": "LoiClair is published by the LoiClair association, a non-profit registered under the French law of 1901 (RNA W751286466), headquartered at 104 rue de Richelieu, 75002 Paris, France, whose mission is to make the French legislative process accessible to everyone. The association acts as data controller within the meaning of Regulation (EU) 2016/679 (GDPR).",
     "section1SiteLabel": "Website:",
@@ -4019,7 +4060,7 @@
     "section4AppleRole": "App notifications",
     "section4AppleDetail": "The app's alerts go through Apple's notification service, which delivers them to the phone. Apple receives the notification identifier and the text of the alert, which names the bills or representatives concerned. Apple is a US company.",
     "section4MammouthRole": "AI summary generation",
-    "section4MammouthDetail": "Official legislative texts and public debate transcripts are sent to Mammouth AI, a French company, which has them summarized by OpenAI's GPT-6 Luna model, sometimes through OpenRouter, a routing service. Those transcripts carry the names of the members of parliament who spoke, as their chamber publishes them; no data about site visitors is passed on. According to Mammouth, these texts are not used to train any model and are not kept more than 30 days by the model provider. OpenAI is a US company: the texts may be processed outside the European Union.",
+    "section4MammouthDetail": "Official legislative texts, their authors' explanatory statements and public debate transcripts are sent to Mammouth AI, a French company, which has them summarized by OpenAI's GPT-6 Luna model, sometimes through OpenRouter, a routing service. Those transcripts carry the names of the members of parliament who spoke, as their chamber publishes them, and an explanatory statement may mention people its author has named; no data about site visitors is passed on. According to Mammouth, these texts are not used to train any model and are not kept more than 30 days by the model provider. OpenAI is a US company: the texts may be processed outside the European Union.",
     "section2AdhesionTitle": "Joining the association",
     "section2AdhesionBody": "A membership request, made through the site's form, reaches us by email at contact@loiclair.fr without being kept on the site. It contains your name, your email address, what you would like to do for the association and your answer about any elected office, role in a political party or representation of interests. That last answer may reveal a political opinion: it is only processed with your explicit consent, given by ticking the box provided, and used solely to preserve the neutrality of the association, which carries out its activity on a non-partisan basis (article 2 of the articles of association). This information is used to review the request and, if you are admitted, to keep the register of members and invite you to general meetings. Only members of the board can access it.",
     "section3Adhesion": "A rejected membership request is deleted three months after the decision. A member's data is kept for as long as they remain a member, then deleted.",
@@ -4914,7 +4955,7 @@
     "cardModelesDesc": "{modeles}, each on its own tasks.",
     "quiTitle": "Who writes what",
     "quiTacheLoi": "Law summaries",
-    "quiTacheAutres": "Debate and Constitutional Council decision summaries, newsletter",
+    "quiTacheAutres": "Explanatory statement, debate and Constitutional Council decision summaries, newsletter",
     "quiTacheFiche": "Short dossier card",
     "quiTacheConcerne": "“What affects me”",
     "evalMethode": "{n} real texts taken from LoiClair's database (laws, consolidated versions and decrees, from {min} to {max} characters), {fr} summarised in French and {en} in English. Each model received the instructions in production on that date, with the same format and the same temperature; the finalists summarised each text twice. {jury} AI graders, often more powerful than the models tested, scored the summaries blind, never grading a model from their own family, on five criteria: accuracy weighs {exactitude}% of the score, neutrality {neutralite}%, completeness, clarity and examples {autres}% each. The choice is made on the quality-price frontier, not on a simple ratio, which would let a nearly free but poor model win.",
@@ -4927,7 +4968,8 @@
     "titresIntro": "On the English version of the site, the official title of each dossier is translated by the AI, as is that of the published laws cited by the pages on how laws are applied and that of votes. It is shown in place of the French title; on a dossier page, with the AI badge and the official title underneath. The task is short and repetitive: translate faithfully, with the parliamentary vocabulary used on the rest of the site.",
     "titresMethode": "The instructions were tuned on 30 titles chosen to cover every type of text and the hard cases (acronyms, budget, overseas territories, very long titles, titles starting with a lower-case letter), read by the team next to the French title. They were then checked on 90 randomly drawn titles never seen during tuning, read by Claude, the AI the site is developed with. The same instructions were then tried on 30 titles of published laws (“LOI n° … du …”), with no change needed. On vote titles (“sur l'ensemble de la proposition de loi…”), they sometimes dropped the leading article (“whole of the bill”): three instructions were added (keep that article, translate the preliminary motion to reject, leave political group names in French), then checked on 29 vote titles, on the 40 from a run where the article had disappeared, and on the 12 motions to reject. Finally, all 4,553 translated titles were read by Claude: a few mistranslations (“dénoncer un accord” rendered as “denounce”, to criticise, instead of “terminate”, to end it), infinitives turned into “-ing” forms, and the same term rendered several ways. A rule on false friends, rules of form and some fifteen vocabulary entries were added, checked on 97 faulty titles, and every title was translated again.",
     "titresChoix": "{modele}, already in use for the short card, gave good translations from the first tries. Only the reasoning setting was compared. At “low”, about one title in eight broke an instruction, for instance by adding a type of text the title does not name; at “medium”, two or three in 80, on points of style. “Medium” was kept: it costs three times as much, which is worth it given the quality improvements.",
-    "titresLimites": "No model other than {modele} was tried, and the translations were not graded blind by other AIs: they were read. A translation is still a translation: under a dossier's title, the official French title is always shown, and it alone is authoritative. The scripts are published in <lien>scripts/banc-titres-en</lien>."
+    "titresLimites": "No model other than {modele} was tried, and the translations were not graded blind by other AIs: they were read. A translation is still a translation: under a dossier's title, the official French title is always shown, and it alone is authoritative. The scripts are published in <lien>scripts/banc-titres-en</lien>.",
+    "quiTacheExpose": "Explanatory statement summaries"
   },
   "rechercheGlobale": {
     "ouvrir": "Search LoiClair",

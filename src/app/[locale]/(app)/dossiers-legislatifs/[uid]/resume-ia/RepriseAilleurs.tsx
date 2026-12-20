@@ -1,6 +1,6 @@
-// Server Component : carte posée juste au-dessus de la section « Le résumé » quand le
-// dossier a été repris par un autre (par exemple un texte retiré puis redéposé, LOI-94). Rendue par
-// `DossierBody` (page.tsx) et passée à `ResumeIAClient` par `encartAvantResume`.
+// Server Component : carte posée entre la barre d'ancres et la première section quand
+// le dossier a été repris par un autre (par exemple un texte retiré puis redéposé,
+// LOI-94). Rendue par `DossierBody` (page.tsx) et passée à `ResumeIAClient` par `encartEnTete`.
 // Entrée : l'uid du dossier repreneur, lu dans `fusion_dossier` par la page.
 
 import { ArrowRight, Info } from 'lucide-react';

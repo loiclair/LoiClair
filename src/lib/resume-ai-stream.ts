@@ -1,5 +1,5 @@
-// Encodage des résumés IA vers le client, partagé par /api/resume-loi et
-// /api/resume-debats.
+// Encodage des résumés IA vers le client, partagé par /api/resume-loi,
+// /api/resume-debats et /api/resume-expose.
 
 import { createUIMessageStream, createUIMessageStreamResponse } from 'ai';
 

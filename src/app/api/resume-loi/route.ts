@@ -22,7 +22,7 @@ import { avecReprises, DELAIS_REPRISE_WEB, delaiLimiteDebit, estQuotaEpuise, REP
 // pendant la génération. Mesuré sur le plus gros cas (2 morceaux, 887 226
 // caractères), la génération tient largement sous la minute.
 //
-// La dépense reste bornée par le rate-limit à 10 requêtes/heure/IP et par le
+// La dépense reste bornée par la limite horaire du lecteur (`aiRateLimit`) et par le
 // plafond du site (PLAFOND_GENERATIONS_JOUR). Un lecteur qui attend le verrou d'un
 // autre reste jusqu'à deux minutes à relire la base toutes les 3 s : c'est le prix
 // d'une seule génération au lieu de N.
@@ -375,7 +375,7 @@ export async function POST(request: NextRequest) {
     // Rate-limit après le cache et après le refus d'un texte sans contenu : seuls les
     // vrais appels au modèle consomment un slot. Décompté avant ce refus, chaque clic
     // sur « Réessayer » d'une loi parue le jour même, encore sans texte, retirait un
-    // des dix résumés de l'heure sans rien produire.
+    // résumé de sa limite horaire sans rien produire.
     const limited = await enforceAiRateLimit(request);
     if (limited) return limited;
 

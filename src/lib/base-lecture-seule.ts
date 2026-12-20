@@ -1,5 +1,5 @@
 // Dit si la base refuse les écritures de ce serveur, pour que les routes de résumé
-// IA (`/api/resume-loi`, `/api/resume-debats`) ne paient pas une génération
+// IA (`/api/resume-loi`, `/api/resume-debats`, `/api/resume-expose`) ne paient pas une génération
 // qu'elles ne pourraient pas ranger. Serveur uniquement.
 //
 // L'app d'essai lit la production avec le compte `essai_lecture`, en

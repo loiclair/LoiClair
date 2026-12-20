@@ -1,6 +1,6 @@
 /**
  * Point d'entrée unique vers le fournisseur d'IA, pour les routes qui génèrent
- * (résumé de loi, résumé des débats, newsletter). Le script des décisions du
+ * (résumés de loi, des débats et de l'exposé des motifs, newsletter). Le script des décisions du
  * Conseil constitutionnel a son propre client, qui vise la même adresse ; celui
  * des fiches courtes des dossiers appelle l'API Anthropic, hors Mammouth.
  *

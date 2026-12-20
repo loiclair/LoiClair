@@ -13,6 +13,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { aujourdhuiAParisIso } from '@/lib/jour-paris';
 import {
   PARAMS_RESUME_LOI,
+  PARAMS_RESUME_EXPOSE,
   PARAMS_DEBATS_REDUCE,
   PARAMS_CC_DECISION,
   NEWSLETTER_MODEL_PARAMS,
@@ -77,6 +78,7 @@ export default async function ConformiteIAPage({ params }: { params: Promise<{ l
   // dossiers n'en a pas : Claude Haiku 5.5 refuse toute valeur autre que la sienne.
   const temperatures = {
     resumeLoi: PARAMS_RESUME_LOI.temperature,
+    expose: PARAMS_RESUME_EXPOSE.temperature,
     cc: PARAMS_CC_DECISION.temperature,
     debats: PARAMS_DEBATS_REDUCE.temperature,
     newsletter: NEWSLETTER_MODEL_PARAMS.temperature,

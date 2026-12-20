@@ -64,8 +64,8 @@ import { avecReprises, DELAIS_REPRISE_WEB, delaiLimiteDebit, estQuotaEpuise, REP
 // si la requête s'interrompt, la suivante reprend là.
 //
 // Les reprises allongent ce pire cas sans le dire : un morceau rejoué deux fois
-// ajoute ses deux délais ET ses deux appels. La dépense reste bornée par le
-// rate-limit à 10 requêtes/heure/IP et par le plafond du site
+// ajoute ses deux délais ET ses deux appels. La dépense reste bornée par la
+// limite horaire du lecteur (`aiRateLimit`) et par le plafond du site
 // (PLAFOND_GENERATIONS_JOUR). Un lecteur qui attend le verrou d'un autre reste
 // jusqu'à deux minutes à relire la base toutes les 3 s, et seulement quand aucune
 // synthèse précédente ne peut lui être servie.

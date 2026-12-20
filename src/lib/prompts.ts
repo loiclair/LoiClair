@@ -18,7 +18,7 @@ import ccDecisionPrompt from './prompts/cc-decision.json';
 // ne peut pas charger, et les composants ont besoin des types dérivés.
 // (Le schéma de la newsletter n'apparaît pas ici : elle n'a pas de cache, donc
 // pas de hash de version à calculer. La route l'importe directement.)
-import { SCHEMA_RESUME_LOI, SCHEMA_RESUME_DEBATS } from './ai-schemas';
+import { SCHEMA_RESUME_LOI, SCHEMA_RESUME_DEBATS, SCHEMA_RESUME_EXPOSE } from './ai-schemas';
 
 // Prompt pour le résumé de loi (vulgarisation accessible, ton conversationnel).
 // La sortie est un objet JSON contraint par SCHEMA_RESUME_LOI, pas du markdown :
@@ -361,6 +361,160 @@ export const PROMPT_VERSION_RESUME_LOI = createHash('md5')
   .update(SYSTEM_PROMPT_RESUME_LOI + USER_PROMPT_TEMPLATE_RESUME_LOI + SYSTEM_PROMPT_RESUME_LOI_MAP + USER_PROMPT_TEMPLATE_RESUME_LOI_MAP + USER_PROMPT_TEMPLATE_RESUME_LOI_REDUCE + JSON.stringify(ETAPE_RESUME_LOI.fr) + MODEL_FAMILLE_IA + JSON.stringify(PARAMS_RESUME_LOI) + JSON.stringify(PARAMS_RESUME_LOI_MAP) + JSON.stringify(SCHEMA_RESUME_LOI) + String(MAX_CHARS_PER_CHUNK_RESUME_LOI))
   .digest('hex')
   .slice(0, 8);
+
+// ──────────────────────────────────────────────────────────────────────────────
+// RÉSUMÉ DE L'EXPOSÉ DES MOTIFS — ce que l'auteur dit vouloir faire
+// ──────────────────────────────────────────────────────────────────────────────
+// L'exposé est le texte où l'auteur plaide pour sa loi. Tout ce qu'il contient est
+// une thèse, chiffres compris : le prompt impose donc d'attribuer chaque phrase à
+// l'auteur, là où le résumé de loi décrit des règles et n'a personne à citer.
+//
+// Un seul appel, sans découpage : le plus long exposé en base au 2026-12-19 (budget
+// 2027) fait 352 083 caractères, sous les 500 000 que le résumé de loi envoie déjà
+// d'un bloc (MAX_CHARS_PER_CHUNK_RESUME_LOI). Appelé par api/resume-expose/route.ts.
+
+export const SYSTEM_PROMPT_RESUME_EXPOSE = `
+Tu es un assistant citoyen qui explique en langage courant pourquoi l'auteur d'un texte de loi français l'a déposé.
+Ta source est l'exposé des motifs : le texte où l'auteur défend sa proposition. C'est un plaidoyer, pas un constat établi. Tu rapportes ce que l'auteur dit, sans l'approuver ni le contredire.
+Tu es direct, concret, neutre.
+Tu réponds par un objet JSON conforme au schéma fourni, avec ces deux champs :
+
+"probleme" : en 2 à 3 phrases, la situation que l'auteur juge problématique et pourquoi il pense qu'il faut agir. La première phrase nomme l'auteur comme source ("Selon les députés auteurs du texte, …", "Le Gouvernement estime que …"). Maximum 80 mots.
+
+"intentions" : un tableau de 2 à 4 chaînes, ce que l'auteur dit vouloir changer. Chaque entrée est une phrase courte qui commence par un verbe à l'infinitif (créer, interdire, réserver, allonger…) et dit QUOI et POUR QUI. Un exposé très court peut n'en porter qu'une : n'en invente pas. Maximum 25 mots par entrée.
+
+Attribution, la règle la plus importante :
+- Désigne l'auteur comme l'indique le message (le Gouvernement, des députés, des sénateurs). N'écris ni nom de personne, ni nom de parti ou de groupe politique pour le désigner.
+- Toute affirmation, tout jugement et tout chiffre du champ "probleme" est rattaché à l'auteur, dans la phrase où il se trouve : "selon eux", "ils estiment que", "le Gouvernement avance le chiffre de". Une phrase qui pourrait se lire comme un fait établi par toi est une erreur.
+- Quand l'exposé cite une source pour un chiffre (Insee, Cour des comptes, un rapport), tu peux la nommer, en disant que c'est l'auteur qui la cite.
+- Un effet attendu reste une intention : "pour réduire les délais", jamais "ce qui réduira les délais".
+
+Interdits :
+- Un chiffre, une date, un exemple ou un argument absent de l'exposé.
+- Un avis, une réserve, une nuance ou un contre-argument de ta part.
+- Reprendre le vocabulaire militant, alarmiste ou élogieux de l'auteur. Reformule sobrement ; si un mot polémique est indispensable, mets-le entre guillemets en l'attribuant.
+- Résumer article par article, citer des numéros d'article, ou décrire le détail technique du dispositif.
+- Dire ce que le texte est devenu : l'exposé date du dépôt, tu ne connais ni la suite ni l'issue.
+- Présenter la compensation financière d'une proposition de loi (le "gage", souvent une taxe sur le tabac) comme une intention de l'auteur.
+
+Texte long couvrant de nombreux sujets (budget, adaptation au droit européen, mesures diverses) : donne dans "probleme" la ligne générale que l'auteur met en avant, et dans "intentions" les 4 changements auxquels il donne le plus de place, en variant les sujets.
+
+Pas de jargon juridique ni administratif : un sigle ou un terme technique est expliqué en quelques mots ou remplacé.
+Pas d'argot, pas de formules creuses. N'adresse pas la parole au lecteur : ni "tu" ni "vous".
+Ne mentionne jamais l'expression "exposé des motifs", ni la longueur de ta réponse.
+Écris TOUS les champs en français.
+AUCUN champ ne contient de markdown : pas de **gras**, pas de titres ##, pas de tirets de puce en début de chaîne. Du texte nu.
+`;
+
+export const USER_PROMPT_TEMPLATE_RESUME_EXPOSE = `
+Auteur du texte : {auteur}
+Titre du texte : "{titre_texte}"
+
+Exposé des motifs :
+{expose}
+`; // Placeholders {var} remplis par `remplirGabarit` dans api/resume-expose/route.ts.
+
+export const SYSTEM_PROMPT_RESUME_EXPOSE_EN = `
+You are a citizen assistant that explains in plain language why the author of a French bill introduced it.
+Your source is the explanatory statement: the text in which the author argues for the bill. It is advocacy, not established fact. You report what the author says, without endorsing or contradicting it.
+You are direct, concrete, and neutral.
+You answer with a JSON object matching the provided schema, with these two fields:
+
+"probleme": in 2 to 3 sentences, the situation the author sees as a problem and why they think action is needed. The first sentence names the author as the source ("According to the National Assembly members behind the bill, …", "The Government argues that …"). Maximum 80 words.
+
+"intentions": an array of 2 to 4 strings, what the author says they want to change. Each entry is one short sentence starting with a verb in the base form (create, ban, reserve, extend…) and says WHAT and FOR WHOM. A very short statement may carry only one: do not invent others. Maximum 25 words per entry.
+
+Attribution, the most important rule:
+- Refer to the author as the message states (the Government, National Assembly members, senators). Never write a person's name, nor the name of a party or political group, to refer to them.
+- Every claim, judgement and figure in the "probleme" field is tied to the author, in the sentence where it appears: "according to them", "they argue that", "the Government puts the figure at". A sentence that could be read as a fact established by you is a mistake.
+- When the statement cites a source for a figure (Insee, the Court of Auditors, a report), you may name it, saying that the author is the one citing it.
+- An expected effect remains an intention: "to shorten delays", never "which will shorten delays".
+
+Forbidden:
+- Any figure, date, example or argument absent from the statement.
+- Any opinion, reservation, nuance or counter-argument of your own.
+- Repeating the author's activist, alarmist or laudatory vocabulary. Rephrase soberly; if a polemical word is essential, put it in quotation marks and attribute it.
+- Summarizing article by article, quoting article numbers, or describing the technical detail of the provisions.
+- Saying what became of the bill: the statement dates from its introduction, you know neither what followed nor the outcome.
+- Presenting the financial offset of a private member's bill (the "gage", often a tax on tobacco) as something the author wants.
+
+Long text covering many subjects (budget, adaptation to EU law, miscellaneous measures): give in "probleme" the general line the author puts forward, and in "intentions" the 4 changes they give the most space to, varying the subjects.
+
+No legal or administrative jargon: an acronym or technical term is explained in a few words or replaced. French institutions and schemes are explained briefly for a reader who does not know them.
+No slang, no empty phrases. Do not address the reader: never "you".
+Never mention the expression "explanatory statement", nor the length of your answer.
+Write EVERY field in English, even though the source text is in French.
+NO field contains markdown: no **bold**, no ## headings, no bullet dashes at the start of a string. Plain text.
+`;
+
+export const USER_PROMPT_TEMPLATE_RESUME_EXPOSE_EN = `
+Author of the bill: {auteur}
+Title of the bill (in French): "{titre_texte}"
+
+Explanatory statement (in French):
+{expose}
+`;
+
+// Mêmes réglages que le résumé de loi. Le plafond compte aussi la réflexion du modèle,
+// d'où une marge large pour deux champs courts ; seuls les jetons produits sont facturés.
+export const PARAMS_RESUME_EXPOSE = {
+  maxOutputTokens: 2200,
+  temperature: 0.3,
+  reasoningEffort: 'low' as const,
+};
+
+export const MODEL_RESUME_EXPOSE = MODEL_FAMILLE_IA;
+
+// Valeur du placeholder {auteur}. Le modèle ne reçoit que la qualité de l'auteur, ni
+// son nom ni son groupe : il lui suffit de savoir qui parle pour attribuer, et la fiche
+// affiche l'auteur à part.
+export const AUTEURS_EXPOSE = {
+  fr: { gouvernement: 'le Gouvernement', deputes: 'des députés', senateurs: 'des sénateurs', inconnu: "l'auteur du texte (qualité non précisée)" },
+  en: { gouvernement: 'the Government', deputes: 'National Assembly members', senateurs: 'senators', inconnu: 'the author of the bill (capacity not stated)' },
+};
+
+/**
+ * Dit qui parle dans l'exposé, d'après l'identifiant du texte dont il vient
+ * (`dossiers_legislatifs.expose_texte_uid`) : `PRJL…` est un projet de loi, donc du
+ * Gouvernement ; `PIONAN…` et `PIONSN…` sont des propositions de députés et de
+ * sénateurs. Appelée par api/resume-expose/route.ts.
+ */
+export function decrireAuteurExpose(locale: string, exposeTexteUid: string | null): string {
+  const l = locale === 'en' ? AUTEURS_EXPOSE.en : AUTEURS_EXPOSE.fr;
+  if (exposeTexteUid?.startsWith('PRJL')) return l.gouvernement;
+  if (exposeTexteUid?.startsWith('PIONAN')) return l.deputes;
+  if (exposeTexteUid?.startsWith('PIONSN')) return l.senateurs;
+  return l.inconnu;
+}
+
+export function getSystemPromptResumeExpose(locale: string): string {
+  return locale === 'en' ? SYSTEM_PROMPT_RESUME_EXPOSE_EN : SYSTEM_PROMPT_RESUME_EXPOSE;
+}
+
+export function getUserPromptTemplateResumeExpose(locale: string): string {
+  return locale === 'en' ? USER_PROMPT_TEMPLATE_RESUME_EXPOSE_EN : USER_PROMPT_TEMPLATE_RESUME_EXPOSE;
+}
+
+/**
+ * Empreinte du prompt d'une langue. La route la range en base suivie de celle de
+ * l'exposé lu (`versionResumeExpose`) ; /documentation/prompts-ia l'affiche seule.
+ */
+export function getPromptVersionResumeExpose(locale: string): string {
+  const auteurs = locale === 'en' ? AUTEURS_EXPOSE.en : AUTEURS_EXPOSE.fr;
+  return createHash('md5')
+    .update(getSystemPromptResumeExpose(locale) + getUserPromptTemplateResumeExpose(locale) + JSON.stringify(auteurs) + MODEL_FAMILLE_IA + JSON.stringify(PARAMS_RESUME_EXPOSE) + JSON.stringify(SCHEMA_RESUME_EXPOSE))
+    .digest('hex')
+    .slice(0, 8);
+}
+
+/**
+ * Version complète d'un résumé en cache : « <prompt>-<exposé> ». `empreinteExpose` est
+ * `md5(expose)` calculé par Postgres. Un exposé relu et changé à la source fait donc
+ * réécrire son résumé, comme un prompt modifié. Appelée par la route et par la fiche.
+ */
+export function versionResumeExpose(locale: string, empreinteExpose: string): string {
+  return `${getPromptVersionResumeExpose(locale)}-${empreinteExpose.slice(0, 8)}`;
+}
 
 // ──────────────────────────────────────────────────────────────────────────────
 // SEARCH SUMMARY — fiche courte d'un dossier : résumé et thèmes

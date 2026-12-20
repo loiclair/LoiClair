@@ -13,6 +13,7 @@ import { getTranslations } from 'next-intl/server';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AI_FRAME_STYLE, AI_INNER_STYLE, AIBadge } from './AICardElements';
 import { CLE_PLI, IconeAncre, IconeSection, SECTIONS_HORS_CONTROLE } from './SectionsDossier';
+import { ExposeCoquille } from './ExposeSection';
 import SectionRepliable from '@/components/SectionRepliable';
 import BarreAncres from '@/components/BarreAncres';
 import { BadgeIA } from '@/components/ChangementsConcernes';
@@ -22,7 +23,9 @@ import { BadgeIA } from '@/components/ChangementsConcernes';
 const aiInnerStyle = { ...AI_INNER_STYLE, padding: '20px 24px' };
 const plainCardStyle = { border: '1px solid var(--color-border)', backgroundColor: 'var(--card)', padding: '20px' };
 
-/** `pourVous` : le texte touche au moins un profil de « Ce qui me concerne » (le
+/** `expose` : le dossier a un exposé des motifs (lu par le chemin rapide). Sans lui, la
+ *  section n'a que sa phrase d'absence, rendue ici telle quelle.
+ *  `pourVous` : le texte touche au moins un profil de « Ce qui me concerne » (le
  *  chemin rapide de la page le sait déjà). Sans lui, le vrai corps ne met dans la
  *  section qu'une phrase d'absence, que la coquille rend telle quelle : une coquille
  *  de trois lignes se replierait d'un coup au basculement et tirerait toute la suite.
@@ -38,11 +41,11 @@ const plainCardStyle = { border: '1px solid var(--color-border)', backgroundColo
  *  chemin rapide). Avec elle, la coquille réserve une carte ; sans elle, une ligne.
  *  `controle` : dossier de contrôle ; les sections de `SECTIONS_HORS_CONTROLE` sont
  *  retirées, comme dans le vrai corps. */
-export default async function DossierBodySkeleton({ locale = 'fr', pourVous = false, modifications = false, cc = false, controle = false }: { locale?: string; pourVous?: boolean; modifications?: boolean; cc?: boolean; controle?: boolean }) {
+export default async function DossierBodySkeleton({ locale = 'fr', expose = false, pourVous = false, modifications = false, cc = false, controle = false }: { locale?: string; expose?: boolean; pourVous?: boolean; modifications?: boolean; cc?: boolean; controle?: boolean }) {
   const t = await getTranslations({ locale, namespace: 'resumeIA' });
   const argsForLabel = locale === 'en' ? 'Arguments in favor' : 'Arguments en faveur';
   const argsAgainstLabel = locale === 'en' ? 'Arguments against' : 'Arguments contre';
-  const cles = (['resume', 'pourVous', 'debat', 'parcours', 'modifications', 'cc', 'elus', 'sources', 'presse'] as const)
+  const cles = (['expose', 'resume', 'pourVous', 'debat', 'parcours', 'modifications', 'cc', 'elus', 'sources', 'presse'] as const)
     .filter((cle) => !controle || !SECTIONS_HORS_CONTROLE.has(cle));
   // Le libellé se déduit de la clé (`debat` → `anchorDebat`), sauf `cc` dont la clé
   // de traduction est `anchorCC`, sigle entier en capitales.
@@ -59,6 +62,19 @@ export default async function DossierBodySkeleton({ locale = 'fr', pourVous = fa
           au basculement du `<Suspense>`. */}
       <BarreAncres ariaLabel={t('anchorsNavLabel')} ancres={ancres} />
       <div>
+
+        {/* SECTION : Ce que l'auteur dit vouloir faire. */}
+        {!controle && (
+          <SectionRepliable
+            cle="expose"
+            cleStockage={CLE_PLI}
+            icone={<IconeSection cle="expose" />}
+            titre={t('sectionExpose')}
+            badge={expose ? <AIBadge usage="expose" /> : undefined}
+          >
+            {expose ? <ExposeCoquille /> : <p className="text-sm text-muted-foreground">{t('noExposeData')}</p>}
+          </SectionRepliable>
+        )}
 
         {/* SECTION — Le résumé */}
         <SectionRepliable
