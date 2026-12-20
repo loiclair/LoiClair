@@ -34,7 +34,7 @@ import time
 import traceback
 import unicodedata
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 
 import psycopg
 import requests
@@ -45,7 +45,7 @@ from tqdm import tqdm
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _db import connexion, lire, mettre_a_jour, mettre_a_jour_par_colonnes  # noqa: E402
 from _jours_comptes import jour_compte, lire_jours_retires  # noqa: E402
-from _signets import charger_signets, dossier_du_signet  # noqa: E402
+from _signets import charger_signets, dossier_du_signet, normaliser  # noqa: E402
 from _colonnes_senat import COLONNES_COORDONNEES_SENAT  # noqa: E402
 from _alertes import signaler_anomalie  # noqa: E402
 from _statuts import verifier_statuts  # noqa: E402
@@ -130,6 +130,11 @@ VERIF_COMPLETE = bool(os.getenv("VERIF_COMPLETE"))
 # vérifie telle quelle — il n'y a rien à retrouver, contrairement aux textes que
 # l'Assemblée nous transmet avec une URL parfois périmée.
 UID_PREFIXES_CREES_ICI = ("RCTLSNR", "RAVISSNR", "PRESSNR")
+
+# Âge à partir duquel un rapport au fond absent de l'open data de l'Assemblée est tenu pour
+# manquant (`import_avis_senat`). Elle le publie en 1 à 2 jours, 17 au plus sur les 139
+# rapports déposés de mars à décembre 2026 : plus tôt, on doublerait un simple retard.
+RAPPORT_AU_FOND_DELAI_JOURS = 30
 
 # ===================================================================
 # Variables d'environnement
@@ -4007,9 +4012,10 @@ def import_avis_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     sur un texte de loi qui a déjà le sien. Le rattachement passe par le signet du dossier
     Sénat (`loi.signet`), la même clé que `import_scrutins_senat` utilise déjà.
 
-    Les rapports au fond (`LEGIS`) et supplémentaires (`SUPPL`) ne sont rattachés qu'aux
-    dossiers créés par `import_lois_senat`. Ceux des dossiers de l'Assemblée arrivent déjà
-    par son open data (`RAPPSNR…`) : les reprendre ici les doublerait sur la fiche.
+    Les rapports au fond (`LEGIS`) et supplémentaires (`SUPPL`) sont rattachés aux dossiers
+    créés par `import_lois_senat`. Ceux des dossiers de l'Assemblée arrivent par son open
+    data (`RAPPSNR…`) : seuls ceux qui y manquent sont repris ici, voir
+    `_dossiers_sans_rapport_au_fond`, et notre ligne part si l'Assemblée le publie ensuite.
     """
     cur = conn.cursor()
     presentes = {r["name"] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -4044,6 +4050,15 @@ def import_avis_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
                                       WHERE r4.sesann = r.sesann AND r4.rapnum = r.rapnum)
                    AND l.signet IS NOT NULL AND trim(l.signet) != ''
                  LIMIT 1)                 AS signet,
+               -- Toutes les lois du rapport : un rapport commun en porte deux.
+               (SELECT group_concat(DISTINCT trim(l.signet))
+                  FROM lecassrap lr
+                  JOIN lecass la  ON la.lecassidt = lr.lecassidt
+                  JOIN lecture lc ON lc.lecidt    = la.lecidt
+                  JOIN loi l      ON l.loicod     = lc.loicod
+                 WHERE lr.rapcod IN (SELECT r5.rapcod FROM rap r5
+                                      WHERE r5.sesann = r.sesann AND r5.rapnum = r.rapnum)
+                   AND l.signet IS NOT NULL AND trim(l.signet) != '')  AS signets,
                (SELECT COALESCE(NULLIF(trim(r2.raptil), ''), trim(r2.raptitcou))
                   FROM rap r2 WHERE r2.sesann = r.sesann AND r2.rapnum = r.rapnum
                  ORDER BY COALESCE(r2.raptom, 0) LIMIT 1)  AS titre,
@@ -4075,53 +4090,78 @@ def import_avis_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     for row in cur.fetchall():
         auteurs_par_rapcod.setdefault(str(row["rapcod"]), []).append(row["autcod"])
 
+    rapports_an = _rapports_au_fond_assemblee(pg)
+    delai = (date.today() - timedelta(days=RAPPORT_AU_FOND_DELAI_JOURS)).isoformat()
+
     textes = []
-    sans_dossier = sans_auteur = au_fond_assemblee = 0
+    sans_dossier = sans_auteur = au_fond_assemblee = au_fond_recents = 0
     for m in missions:
         dossier_uid = dossier_du_signet(signet_map, m["signet"], m["depot"])
         au_fond = m["denom"] in ("LEGIS", "SUPPL")
-        if au_fond and dossier_uid and not dossier_uid.startswith(UID_DOSSIERS_LOI_SENAT):
-            au_fond_assemblee += 1
-            continue
+        uid_texte = f"RAVISSNR{m['sesann']}N{m['num']:04d}"
+        copies: list[str] = []
+        if au_fond:
+            # Toutes les lois du rapport, pas la seule `signet` : celle-ci est quelconque, et
+            # peut être sans dossier en base ou tomber sur un dossier créé par nous.
+            deja = rapports_an.get((int(m["sesann"]), m["num"]), set())
+            manquants = _dossiers_sans_rapport_au_fond(signet_map, m["signets"], m["depot"], deja)
+            recent = bool(manquants) and (m["depot"] or "")[:10] > delai
+            if recent:
+                au_fond_recents += 1
+                manquants = []
+            if (dossier_uid or "").startswith(UID_DOSSIERS_LOI_SENAT):
+                copies = manquants
+            elif manquants and deja:
+                # Publié par l'Assemblée sous une autre loi : ici, seulement des copies.
+                textes.extend(_copies_rapport_commun(m, uid_texte, manquants))
+                continue
+            elif manquants:
+                # Publié nulle part : le premier dossier le reçoit avec ses rapporteurs.
+                dossier_uid, copies = manquants[0], manquants[1:]
+            elif recent:
+                continue
+            elif dossier_uid:
+                au_fond_assemblee += 1
+                continue
         if not dossier_uid:
             # Un avis dont le dossier de loi n'est pas en base ne peut pas être rattaché,
             # et un texte sans `dossier_ref` ne compte pas : la vue agrège par dossier.
             sans_dossier += 1
             continue
-        titre = _nettoyer_texte_dump(m["titre"])
         refs = []
         for rapcod in (m["rapcods"] or "").split(","):
             for autcod in (auteurs_par_rapcod.get(rapcod) or []):
                 uid = autcod_map.get(autcod)
                 if uid and uid not in refs:
                     refs.append(uid)
+        textes.extend(_copies_rapport_commun(m, uid_texte, copies))
+        ligne = _ligne_avis_ou_rapport(m, uid_texte, dossier_uid, refs)
         if not refs:
             sans_auteur += 1
-            continue
-
-        est_avis = m["denom"] == "AVISL"
-        textes.append({
-            "uid": f"RAVISSNR{m['sesann']}N{m['num']:04d}",
-            "dossier_ref": dossier_uid,
-            "chambre": "Sénat",
-            "type_code": "AVIS" if est_avis else "RAPP",
-            "type_libelle": "Avis" if est_avis else "Rapport",
-            "denomination": {"AVISL": "Avis", "GENER": "Rapport général", "LEGIS": "Rapport",
-                             "SUPPL": "Rapport supplémentaire"}[m["denom"]],
-            "provenance": "Commission",
-            "titre_principal": titre or None,
-            "titre_principal_court": (titre or None) and titre[:250],
-            "date_depot": (m["depot"] or "")[:10] or None,
-            "num_notice": str(m["num"]),
-            "lien_texte": build_full_senat_url(m["url"], is_rapport=True),
-            "rapporteurs_refs": refs,
-        })
+            if not au_fond or dossier_uid.startswith(UID_DOSSIERS_LOI_SENAT):
+                continue
+            # Rapporteur inconnu d'`autcod_map` (un sénateur parti, par exemple) : le rapport
+            # manque quand même à la fiche. Colonne omise, donc laissée telle quelle en base,
+            # où un passage précédent a pu écrire son nom.
+            del ligne["rapporteurs_refs"]
+        textes.append(ligne)
 
     print(f"   Avis et rapports : {len(missions)} missions, {len(textes)} rattachées")
     print(f"   Sans dossier en base : {sans_dossier} · sans auteur identifié : {sans_auteur} · "
           f"au fond d'un dossier de l'Assemblée (déjà importés par elle) : {au_fond_assemblee}")
-    porteurs = {ref for t in textes for ref in t["rapporteurs_refs"]}
+    au_fond_repris = [t for t in textes if t["denomination"] in DENOMINATIONS_AU_FOND
+                      and not t["dossier_ref"].startswith(UID_DOSSIERS_LOI_SENAT)]
+    print(f"   Au fond, absents de l'open data de l'Assemblée : {len(au_fond_repris)} repris, "
+          f"{au_fond_recents} trop récents (moins de {RAPPORT_AU_FOND_DELAI_JOURS} jours)")
+    for t in au_fond_repris:
+        print(f"      {t['uid']} → {t['dossier_ref']}"
+              f"{'' if t.get('rapporteurs_refs') else ' (sans rapporteur)'}")
+    porteurs = {ref for t in textes for ref in (t.get("rapporteurs_refs") or [])}
     print(f"   Sénateurs porteurs : {len(porteurs)}")
+
+    perimes = _rapports_au_fond_perimes(pg, textes, rapports_an, signet_map)
+    if perimes:
+        print(f"   En double sur leur fiche, à retirer : {', '.join(perimes)}")
 
     if DRY_RUN:
         print("   MODE SEC : rien n'est écrit.")
@@ -4131,6 +4171,120 @@ def import_avis_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
 
     print(f"   📤 Upload textes ({len(textes)}) …")
     print(f"      {ecrire('textes', textes, 'uid')} ligne(s) écrite(s)")
+
+    # Après l'écriture : la ligne retirée peut être remplacée par une de la passe, et une
+    # panne entre les deux laisse un doublon jusqu'à la nuit suivante, pas un rapport absent.
+    if perimes:
+        # Le dossier peut désigner notre ligne comme source de son résumé de recherche (clé
+        # étrangère) : remise à NULL, `generate_search_summaries` en rechoisit une.
+        with pg.transaction():
+            pg.execute("UPDATE dossiers_legislatifs SET search_source_texte_uid = NULL "
+                       "WHERE search_source_texte_uid = ANY(%s)", (perimes,))
+            pg.execute("DELETE FROM textes WHERE uid = ANY(%s)", (perimes,))
+
+
+DENOMINATIONS_AVIS_SENAT = {"AVISL": "Avis", "GENER": "Rapport général", "LEGIS": "Rapport",
+                            "SUPPL": "Rapport supplémentaire"}
+DENOMINATIONS_AU_FOND = (DENOMINATIONS_AVIS_SENAT["LEGIS"], DENOMINATIONS_AVIS_SENAT["SUPPL"])
+
+
+def _ligne_avis_ou_rapport(m: sqlite3.Row, uid: str, dossier_uid: str, refs: list[str] | None) -> dict:
+    """Ligne `textes` d'un avis ou rapport du dump (`m`, une mission d'`import_avis_senat`)."""
+    est_avis = m["denom"] == "AVISL"
+    titre = _nettoyer_texte_dump(m["titre"])
+    return {
+        "uid": uid,
+        "dossier_ref": dossier_uid,
+        "chambre": "Sénat",
+        "type_code": "AVIS" if est_avis else "RAPP",
+        "type_libelle": "Avis" if est_avis else "Rapport",
+        "denomination": DENOMINATIONS_AVIS_SENAT[m["denom"]],
+        "provenance": "Commission",
+        "titre_principal": titre or None,
+        "titre_principal_court": (titre or None) and titre[:250],
+        "date_depot": (m["depot"] or "")[:10] or None,
+        "num_notice": str(m["num"]),
+        "lien_texte": build_full_senat_url(m["url"], is_rapport=True),
+        "rapporteurs_refs": refs,
+    }
+
+
+def _copies_rapport_commun(m: sqlite3.Row, uid: str, dossiers: list[str]) -> list[dict]:
+    """Lignes d'un rapport commun à plusieurs lois, sur les fiches autres que la première.
+
+    Sans rapporteurs : `activite_elus_mv` compte un rapport par dossier, et les nommer ici
+    compterait deux fois le même rapport dans leur score. L'uid porte le dossier, le numéro
+    seul étant déjà celui de la première ligne.
+    """
+    return [_ligne_avis_ou_rapport(m, f"{uid}-{d}", d, None) for d in dossiers]
+
+
+def _rapports_au_fond_assemblee(pg: psycopg.Connection) -> dict[tuple[int, int], set[str]]:
+    """{(session, numéro): dossiers} des rapports au fond du Sénat que l'Assemblée publie.
+
+    Les `RAPPSNR…BTA` sont des textes adoptés, pas des rapports (voir `fix_textes_urls`).
+    """
+    rapports: dict[tuple[int, int], set[str]] = {}
+    for t in lire(pg, "SELECT uid, dossier_ref, coalesce(date_depot, date_creation, date_publication)::text AS jour "
+                      "FROM textes WHERE uid LIKE %s AND uid NOT LIKE %s AND dossier_ref IS NOT NULL",
+                  ("RAPPSNR%", "%BTA%")):
+        num, sesann = extract_num_from_uid(t["uid"]), sesann_from_date(t["jour"])
+        if num is not None and sesann is not None:
+            rapports.setdefault((sesann, num), set()).add(t["dossier_ref"])
+    return rapports
+
+
+def _dossiers_sans_rapport_au_fond(signet_map: dict, signets: str | None, depot: str | None,
+                                   deja: set[str]) -> list[str]:
+    """Dossiers de l'Assemblée d'un rapport au fond (`signets`, séparés par des virgules) où
+    elle ne l'a pas rangé (`deja` : ceux où il est), triés par uid.
+
+    Elle ne range un rapport commun que sous une de ses lois : constaté sur huit rapports
+    au 2026-12-19, dont les deux du narcotrafic, sous la seule loi organique. Quand deux
+    dossiers partagent un signet, celui qui a le rapport suffit.
+    """
+    manquants = set()
+    for signet in (signets or "").split(","):
+        candidats = {uid for uid, _ in signet_map.get(normaliser(signet), [])}
+        dossier_uid = dossier_du_signet(signet_map, signet, depot)
+        if dossier_uid and not dossier_uid.startswith(UID_DOSSIERS_LOI_SENAT) and not candidats & deja:
+            manquants.add(dossier_uid)
+    return sorted(manquants)
+
+
+def _rapports_au_fond_perimes(pg: psycopg.Connection, textes: list[dict],
+                              rapports_an: dict[tuple[int, int], set[str]], signet_map: dict) -> list[str]:
+    """Nos rapports au fond que la passe ne rend plus et dont la fiche a déjà le rapport.
+
+    Soit l'Assemblée l'y publie désormais (`rapports_an`), soit `textes`, les lignes de la
+    passe, l'y range sous un autre uid. Deux dossiers de même signet valent une seule fiche,
+    comme dans `_dossiers_sans_rapport_au_fond`. Une ligne sortie de la passe pour une autre
+    raison (dump incomplet) n'est pas un doublon et reste en base.
+    """
+    def cle(uid: str) -> tuple[int, int] | None:
+        m = re.match(r"RAVISSNR(\d+)N(\d+)", uid)
+        return (int(m.group(1)), int(m.group(2))) if m else None
+
+    meme_signet: dict[str, set[str]] = {}
+    for candidats in signet_map.values():
+        uids = {uid for uid, _ in candidats}
+        for uid in uids:
+            meme_signet.setdefault(uid, set()).update(uids)
+
+    gardes = {t["uid"] for t in textes}
+    dossiers_servis: dict[tuple[int, int] | None, set[str]] = {c: set(d) for c, d in rapports_an.items()}
+    for t in textes:
+        dossiers_servis.setdefault(cle(t["uid"]), set()).add(t["dossier_ref"])
+
+    perimes = []
+    for t in lire(pg, "SELECT uid, dossier_ref FROM textes WHERE uid LIKE %s AND denomination = ANY(%s)",
+                  ("RAVISSNR%", list(DENOMINATIONS_AU_FOND))):
+        dossier = t["dossier_ref"] or ""
+        if t["uid"] in gardes or dossier.startswith(UID_DOSSIERS_LOI_SENAT):
+            continue
+        if ({dossier} | meme_signet.get(dossier, set())) & dossiers_servis.get(cle(t["uid"]), set()):
+            perimes.append(t["uid"])
+    return sorted(perimes)
 
 
 def _nettoyer_texte_dump(valeur: str | None) -> str:
