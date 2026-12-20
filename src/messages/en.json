@@ -3774,7 +3774,7 @@
       "morceauxExplLoi": "Beyond that, about {pages} pages, the text is read in chunks.",
       "morceauxExplDebats": "A longer session is split between two interventions.",
       "texteLu": "Text read",
-      "texteLuExplSearch": "The start of the text is read, about {pages} pages; if it holds only a table of contents, the AI reads on.",
+      "texteLuExplSearch": "The start of the text is read, about {pages} pages; if it holds only a table of contents, the AI reads on, up to {max} characters (about {maxPages} pages).",
       "texteLuExplCc": "Beyond that, the end of the decision is not read.",
       "version": "Version",
       "versionExplVisite": "Fingerprint of the instructions, the model and the settings. If one of them changes, it changes, and the summaries are rewritten on the next visit.",

@@ -402,6 +402,10 @@ export const MODEL_SEARCH_SUMMARY = searchSummaryPrompt.model;
 
 export const MAX_INPUT_CHARS_SEARCH_SUMMARY = searchSummaryPrompt.maxInputChars;
 
+// Plafond de lecture : ce qu'envoie le dernier essai (nbEssais × maxInputChars).
+// Même formule que MAX_TEXTE_LU dans pipeline/generate_search_summaries.py : à changer des deux côtés.
+export const MAX_TEXTE_LU_SEARCH_SUMMARY = searchSummaryPrompt.nbEssais * searchSummaryPrompt.maxInputChars;
+
 // ──────────────────────────────────────────────────────────────────────────────
 // RESUME DEBATS — synthèse map-reduce des débats parlementaires
 // ──────────────────────────────────────────────────────────────────────────────

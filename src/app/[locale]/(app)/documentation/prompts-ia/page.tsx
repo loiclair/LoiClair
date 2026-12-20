@@ -37,6 +37,7 @@ import {
   SCHEMA_SEARCH_SUMMARY,
   MODEL_SEARCH_SUMMARY,
   MAX_INPUT_CHARS_SEARCH_SUMMARY,
+  MAX_TEXTE_LU_SEARCH_SUMMARY,
   NB_THEMES_SEARCH_SUMMARY,
   PARAMS_DEBATS_MAP,
   PARAMS_DEBATS_REDUCE,
@@ -220,7 +221,7 @@ export default async function PromptsIAPage({ params }: { params: Promise<{ loca
         modele(MODEL_SEARCH_SUMMARY),
         longueur(nombre.format(PARAMS_SEARCH_SUMMARY.maxOutputTokens)),
         reflexion(niveau(PARAMS_SEARCH_SUMMARY.reasoningEffort), t('reglages.reflexionExplFiche')),
-        caracteres(t('reglages.texteLu'), MAX_INPUT_CHARS_SEARCH_SUMMARY, t('reglages.texteLuExplSearch', { pages: pages(MAX_INPUT_CHARS_SEARCH_SUMMARY) })),
+        caracteres(t('reglages.texteLu'), MAX_INPUT_CHARS_SEARCH_SUMMARY, t('reglages.texteLuExplSearch', { pages: pages(MAX_INPUT_CHARS_SEARCH_SUMMARY), max: nombre.format(MAX_TEXTE_LU_SEARCH_SUMMARY), maxPages: pages(MAX_TEXTE_LU_SEARCH_SUMMARY) })),
       ],
       onglets: [
         { cle: 'instructions', texte: SYSTEM_PROMPT_SEARCH_SUMMARY },

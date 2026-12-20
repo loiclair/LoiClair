@@ -105,16 +105,6 @@ MAX_THEMES = 3  # Le schéma ne peut pas le dire : l'API Claude refuse `maxItems
 # de plus de 3 000 caractères, quand la liste des signataires est longue (« pêche
 # durable », 3 274). Sous ce seuil, le « rien à résumer » est cru.
 SEUIL_TEXTE_REEL = 5000
-# Essais par fiche. Ils servent aussi à lire plus loin : après un résumé vide sur un
-# vrai texte, l'essai suivant envoie MAX_INPUT_CHARS caractères de plus, toujours
-# depuis le début (voir `generate_fiche`). Le même extrait donne presque toujours la
-# même réponse : le 2026-10-16, « Qualité des études d'impact » (DLR5L15N36391) a
-# rendu quatre résumés vides de suite, et le 2026-10-17, quatre gros rapports ont
-# rendu trois fois le même vide, leurs 15 000 premiers caractères n'étant que
-# sommaire et liste des membres (le corps commence vers 20 000 à l'Assemblée,
-# 27 000 au Sénat).
-# Au-delà, on ne réessaie plus la nuit suivante, on signale.
-NB_ESSAIS = 3
 
 
 # ── Prompt et paramètres IA ─────────────────────────────────────────────────
@@ -130,6 +120,21 @@ MODEL = _PROMPT["model"]
 MAX_TOKENS = _PROMPT["maxOutputTokens"]
 REASONING_EFFORT = _PROMPT["reasoningEffort"]
 MAX_INPUT_CHARS = _PROMPT["maxInputChars"]  # Envoyé au 1er essai, ajouté à chaque suivant
+# Essais par fiche. Ils servent aussi à lire plus loin : après un résumé vide sur un
+# vrai texte, l'essai suivant envoie MAX_INPUT_CHARS caractères de plus, toujours
+# depuis le début (voir `generate_fiche`). Le même extrait donne presque toujours la
+# même réponse : le 2026-10-16, « Qualité des études d'impact » (DLR5L15N36391) a
+# rendu quatre résumés vides de suite, et le 2026-10-17, quatre gros rapports ont
+# rendu trois fois le même vide, leurs 15 000 premiers caractères n'étant que
+# sommaire et liste des membres (le corps commence vers 20 000 à l'Assemblée,
+# 27 000 au Sénat).
+# Au-delà, on ne réessaie plus la nuit suivante, on signale.
+# Valeur dans search-summary.json (`nbEssais`) : la page /documentation/prompts-ia
+# affiche le plafond de lecture qui en découle (formule dupliquée dans
+# MAX_TEXTE_LU_SEARCH_SUMMARY de src/lib/prompts.ts : à changer des deux côtés).
+NB_ESSAIS = _PROMPT["nbEssais"]
+# Un 0 ou un non-entier ferait tourner la nuit sans rien lire ni signaler.
+assert isinstance(NB_ESSAIS, int) and NB_ESSAIS >= 1, "nbEssais doit être un entier >= 1"
 # Ce qu'on garde du texte lu : ce qu'envoie le dernier essai. La page entière et la
 # colonne `contenu_legifrance` arrivent de toute façon en entier, la coupe se fait ici.
 MAX_TEXTE_LU = NB_ESSAIS * MAX_INPUT_CHARS

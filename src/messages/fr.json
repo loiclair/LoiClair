@@ -3779,7 +3779,7 @@
       "morceauxExplLoi": "Au-delà, environ {pages} pages, le texte est lu en morceaux.",
       "morceauxExplDebats": "Une séance plus longue est coupée entre deux interventions.",
       "texteLu": "Texte lu",
-      "texteLuExplSearch": "Le début du texte est lu, environ {pages} pages ; s'il ne contient qu'un sommaire, l'IA lit la suite.",
+      "texteLuExplSearch": "Le début du texte est lu, environ {pages} pages ; s'il ne contient qu'un sommaire, l'IA lit la suite, jusqu'à {max} caractères (environ {maxPages} pages).",
       "texteLuExplCc": "Au-delà, la fin de la décision n'est pas lue.",
       "version": "Version",
       "versionExplVisite": "Empreinte des consignes, du modèle et des réglages. Si l'un change, elle change, et les résumés sont réécrits à la visite suivante.",
