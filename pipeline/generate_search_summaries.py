@@ -20,7 +20,10 @@ Un dossier passe ici :
     que le début lu n'avait rien à résumer, souvent le sommaire d'un gros
     rapport : chaque nouvel essai relit le texte depuis le début, plus loin
     (MAX_INPUT_CHARS caractères de plus), jusqu'à NB_ESSAIS essais, puis le dossier
-    est signalé en anomalie dans le bilan de nuit pour être regardé à la main) ;
+    est signalé en anomalie dans le bilan de nuit pour être regardé à la main ;
+    si une erreur du modèle, une réponse coupée ou un refus arrête le 2ᵉ ou le 3ᵉ
+    essai, le texte n'est pas noté lu et le dossier repasse la nuit suivante,
+    NB_NUITS_INTERROMPUES nuits au plus, comptées dans fiche_interruptions) ;
   - ou s'il n'a pas de thème. Sans texte, le modèle ne voit que le titre : il
     rend des thèmes et un résumé vide, et le dossier repassera le jour où un
     texte arrive.
@@ -135,6 +138,11 @@ MAX_INPUT_CHARS = _PROMPT["maxInputChars"]  # Envoyé au 1er essai, ajouté à c
 NB_ESSAIS = _PROMPT["nbEssais"]
 # Un 0 ou un non-entier ferait tourner la nuit sans rien lire ni signaler.
 assert isinstance(NB_ESSAIS, int) and NB_ESSAIS >= 1, "nbEssais doit être un entier >= 1"
+# Nuits où une fiche sans résumé peut être interrompue (erreur du modèle, réponse
+# coupée ou refus au 2ᵉ ou 3ᵉ essai) avant que son texte soit noté lu et signalé.
+# Le plafond borne la dépense : NB_ESSAIS appels payants par nuit, pour un texte qui
+# peut échouer chaque fois de la même façon.
+NB_NUITS_INTERROMPUES = 3
 # Ce qu'on garde du texte lu : ce qu'envoie le dernier essai. La page entière et la
 # colonne `contenu_legifrance` arrivent de toute façon en entier, la coupe se fait ici.
 MAX_TEXTE_LU = NB_ESSAIS * MAX_INPUT_CHARS
@@ -301,12 +309,14 @@ def get_text_content(texte: dict) -> str | None:
 # ── Génération de la fiche via le modèle ──────────────────────────────────────
 
 def generate_fiche(titre: str, procedure: str, contenu: str | None) -> dict | None:
-    """Appelle le modèle et rend {"resume", "themes", "resume_refuse"}, ou None si
+    """Appelle le modèle et rend {"resume", "themes", "resume_refuse", "interrompu"}, ou None si
     la réponse n'est pas enregistrable. `themes` peut revenir vide : le résumé s'écrit
     quand même, le dossier garde ses thèmes d'avant, et s'il n'en avait pas, il
     repasse au passage suivant. `resume_refuse` vaut True quand aucun essai n'a
     donné de résumé d'un vrai texte : l'appelant le signale, avec `lus` et `essais`
-    (caractères envoyés et essais faits jusqu'au dernier abouti). De `contenu` (jusqu'à
+    (caractères envoyés et essais faits jusqu'au dernier abouti). `interrompu` vaut True
+    quand une erreur, une réponse coupée ou un refus a arrêté les essais après le
+    premier : l'appelant peut alors faire repasser le dossier. De `contenu` (jusqu'à
     MAX_TEXTE_LU caractères), le 1er essai envoie les MAX_INPUT_CHARS premiers
     caractères ; à None, le modèle ne voit que le titre et rend un résumé vide
     (consigne « Sans contenu » du prompt). Appelée par `traiter`, dans `main`."""
@@ -349,14 +359,15 @@ def generate_fiche(titre: str, procedure: str, contenu: str | None) -> dict | No
             # Le SDK a déjà relancé ce qui pouvait l'être (429, 5xx, réseau). Après
             # le premier essai, la fiche partielle des précédents reste bonne à garder.
             tqdm.write(f"  Erreur IA : {e}")
-            return dernier
+            return {**dernier, "interrompu": True} if dernier else None
         # La réflexion compte dans MAX_TOKENS : une fiche coupée en route n'est pas
         # du JSON complet, et écrite elle le resterait, un dossier résumé n'étant
         # jamais retraité. Un refus des filtres de sécurité ne rend pas non plus
-        # une fiche conforme au schéma. Pas d'essai de plus : même entrée, même issue.
+        # une fiche conforme au schéma. Pas d'essai de plus cette nuit : `traiter`
+        # fait repasser le dossier si un essai précédent avait abouti sans résumé.
         if r.stop_reason in ("max_tokens", "refusal"):
             tqdm.write(f"  Fiche non enregistrée (stop_reason {r.stop_reason})")
-            return dernier
+            return {**dernier, "interrompu": True} if dernier else None
         try:
             data = json.loads(next(b.text for b in r.content if b.type == "text"))
         except (StopIteration, json.JSONDecodeError) as e:
@@ -374,14 +385,14 @@ def generate_fiche(titre: str, procedure: str, contenu: str | None) -> dict | No
             resume = resume or dernier["resume"]
         resume_manque = not resume and len(contenu or "") > SEUIL_TEXTE_REEL
         if themes and not resume_manque:
-            return {"resume": resume, "themes": themes, "resume_refuse": False}
+            return {"resume": resume, "themes": themes, "resume_refuse": False, "interrompu": False}
         manques = [m for m, absent in (("aucun thème valide", not themes), ("résumé vide sur un vrai texte", resume_manque)) if absent]
         lu = f", {len(extrait)} premiers caractères lus" if extrait else ""
         tqdm.write(f"  Fiche incomplète : {', '.join(manques)} (essai {essai + 1}/{NB_ESSAIS}{lu})")
         # `lus` : ce que cet essai a réellement envoyé, pour le bilan de nuit. Un essai
         # suivant peut s'arrêter avant d'avoir lu plus loin (erreur IA, réponse coupée).
         dernier = {"resume": resume, "themes": themes, "resume_refuse": resume_manque,
-                   "lus": len(extrait or ""), "essais": essai + 1}
+                   "lus": len(extrait or ""), "essais": essai + 1, "interrompu": False}
         # Un essai qui n'a manqué que les thèmes relit le même extrait, comme un
         # texte déjà envoyé en entier, faute de suite.
         if resume_manque and fin < len(contenu):
@@ -393,13 +404,15 @@ def generate_fiche(titre: str, procedure: str, contenu: str | None) -> dict | No
 
 def fetch_dossiers() -> list:
     """Récupère tous les dossiers, triés par uid : l'ordre de traitement est stable.
-    search_summary et search_source_texte_uid servent de mémoire : voir l'en-tête."""
+    search_summary, search_source_texte_uid et fiche_interruptions servent de mémoire :
+    voir l'en-tête."""
     # `hors_liste` : dossiers comptés dans le score mais absents de la liste et de la
     # recherche (migration 2026-10-29_dossiers_hors_liste.sql). Une fiche courte
     # n'y servirait qu'à la recherche, qui ne les montre pas : un appel IA pour rien.
     return lire(
         _connexion(),
-        "SELECT uid, titre, themes, procedure_libelle, search_summary, search_source_texte_uid "
+        "SELECT uid, titre, themes, procedure_libelle, search_summary, search_source_texte_uid, "
+        "fiche_interruptions "
         "FROM dossiers_legislatifs WHERE hors_liste = false ORDER BY uid",
     )
 
@@ -496,7 +509,7 @@ def main():
 
     # 3. Génération et écriture, dossier par dossier
     print(f"\n3. Génération des fiches ({len(a_traiter)} dossiers)...\n")
-    compte = {"ecrits": 0, "resumes": 0, "errors": 0, "appels_ia": 0}
+    compte = {"ecrits": 0, "resumes": 0, "interrompues": 0, "errors": 0, "appels_ia": 0}
 
     def traiter(item) -> str:
         """Une fiche, de la lecture du texte à l'écriture en base. Rend le compteur
@@ -525,30 +538,44 @@ def main():
         # avait déjà (passé ici pour un nouveau texte) les garde, et un dossier sans
         # thème le reste, que la sélection reprend au passage suivant.
         maj = {}
+        a_relire = False  # Essais interrompus : le dossier repasse la nuit prochaine
         if fiche["themes"]:
             maj["themes"] = fiche["themes"]
         if contenu:
-            # Texte lu, même si le résumé revient vide (texte réduit à sa page de
-            # titre, ou vrai texte dont aucun essai n'a donné de résumé) : le
-            # dossier ne repassera qu'avec un autre texte, ou à la main.
-            maj["search_source_texte_uid"] = best["uid"]
-            if fiche["resume_refuse"]:
-                # Ce que le dernier essai abouti a lu, pas `len(contenu)` : une erreur
-                # IA ou une réponse coupée arrête les essais avant le dernier extrait.
-                signaler_anomalie(
-                    "fiches",
-                    f"{uid} « {dossier['titre'][:80]} » : aucun résumé sur les {fiche['lus']} "
-                    f"premiers caractères envoyés, sur {len(contenu)} lus ({fiche['essais']} "
-                    f"essai(s) sur {NB_ESSAIS}). À relire à la main ; vider "
-                    f"search_source_texte_uid pour le relancer.",
-                )
+            # Compte de cette nuit comprise ; n'a de sens que si la fiche est interrompue.
+            nuits = dossier["fiche_interruptions"] + 1
+            interrompue = fiche["resume_refuse"] and fiche["interrompu"]
+            if interrompue and nuits < NB_NUITS_INTERROMPUES:
+                # Les essais se sont arrêtés avant d'avoir lu assez loin : le texte n'est
+                # pas noté lu, le dossier repassera. Pas d'anomalie, rien n'est à faire.
+                maj["fiche_interruptions"] = nuits
+                a_relire = True
+                tqdm.write(f"  {uid} : essais interrompus, relu la nuit prochaine "
+                           f"(nuit {nuits}/{NB_NUITS_INTERROMPUES})")
+            else:
+                # Texte lu, même si le résumé revient vide (texte réduit à sa page de
+                # titre, ou vrai texte dont aucun essai n'a donné de résumé) : le
+                # dossier ne repassera qu'avec un autre texte, ou à la main.
+                maj["search_source_texte_uid"] = best["uid"]
+                maj["fiche_interruptions"] = 0
+                if fiche["resume_refuse"]:
+                    # Ce que le dernier essai abouti a lu, pas `len(contenu)` : une erreur
+                    # IA ou une réponse coupée arrête les essais avant le dernier extrait.
+                    arret = f", interrompus {nuits} nuits" if interrompue else ""
+                    signaler_anomalie(
+                        "fiches",
+                        f"{uid} « {dossier['titre'][:80]} » : aucun résumé sur les {fiche['lus']} "
+                        f"premiers caractères envoyés, sur {len(contenu)} lus ({fiche['essais']} "
+                        f"essai(s) sur {NB_ESSAIS}{arret}). À relire à la main ; vider "
+                        f"search_source_texte_uid pour le relancer.",
+                    )
             # Un résumé vide n'efface jamais un résumé existant : au premier essai
             # (2026-10-15), un texte réduit à sa page de titre a rendu un résumé
             # vide, qui a effacé celui que DLR5L15N36391 avait déjà.
             if fiche["resume"]:
                 maj["search_summary"] = fiche["resume"]
         if not maj:
-            # Ni thème, ni résumé, ni texte à marquer comme lu : rien à écrire.
+            # Ni thème, ni résumé, ni texte à marquer comme lu ou à compter : rien à écrire.
             return "errors"
         try:
             # Une écriture par fiche, juste après son appel payant : la garder en mémoire
@@ -564,6 +591,8 @@ def main():
             tqdm.write(f"  Erreur sauvegarde {uid}: {e}")
             return "errors"
         time.sleep(RATE_LIMIT_PAUSE)
+        if a_relire:
+            return "interrompues"
         return "resumes" if maj.get("search_summary") else "ecrits"
 
     for item in tqdm(a_traiter, desc="Fiches"):
@@ -573,19 +602,24 @@ def main():
             compte["ecrits"] += 1
 
     ecrits, resumes, errors, appels_ia = compte["ecrits"], compte["resumes"], compte["errors"], compte["appels_ia"]
+    interrompues = compte["interrompues"]
     print("\n" + "=" * 60)
-    print(f"RÉSULTAT : {ecrits} fiche(s) écrite(s) dont {resumes} avec résumé, {errors} erreur(s)")
+    print(f"RÉSULTAT : {ecrits} fiche(s) écrite(s) dont {resumes} avec résumé, "
+          f"{interrompues} interrompue(s) à relire, {errors} erreur(s)")
     print("=" * 60)
 
-    if not ecrits and appels_ia:
+    # Une fiche interrompue n'est pas une réussite : comptée comme écrite, une seule
+    # ferait taire l'alerte quand les crédits s'épuisent entre son 1er et son 2ᵉ essai et
+    # que toutes les suivantes échouent. Seule, elle n'alerte pas : elle repassera.
+    if not ecrits and appels_ia > interrompues:
         # N'alerter que si le modèle a réellement été sollicité : des textes tous
         # illisibles sont un problème de sources, pas de crédits, et ne doivent
         # pas déclencher une alerte qui enverrait recharger le compte pour rien.
         print("❌ Toutes les fiches ont échoué — abandon.")
         envoyer_alerte_best_effort(
             "⚠️ LoiClair — Génération des fiches courtes IA en échec total",
-            f"<p>Les {appels_ia} fiches courtes du run quotidien (résumé et thèmes des "
-            f"dossiers) ont toutes échoué (cause fréquente : crédits Anthropic épuisés ou "
+            f"<p>Aucune des {appels_ia} fiches courtes du run quotidien (résumé et thèmes des "
+            f"dossiers) n'a abouti (cause fréquente : crédits Anthropic épuisés ou "
             f"clé révoquée). La recherche, les thèmes et la newsletter ne seront pas à "
             f"jour tant que ce n'est pas corrigé.</p>"
             f'<p>→ Vérifier le solde et la clé : <a href="https://console.anthropic.com/settings/billing">'
