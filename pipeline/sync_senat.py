@@ -1324,7 +1324,7 @@ def _build_senmat_to_uid_map(conn: sqlite3.Connection, pg: psycopg.Connection) -
     Sénateurs en exercice seulement. `debut_mandat_fenetre` (voir
     `_debut_mandat_fenetre`) borne les votes comptés dans leurs statistiques. Les
     sénateurs partis depuis la dernière élection ont leur propre correspondance,
-    `_build_senmat_sortis_map` (D-308), qui ne sert qu'aux listes nominatives.
+    `_build_senmat_sortis_map` (D-308), qui n'entre dans aucune statistique de vote.
     """
     # Récupérer les sénateurs actuels en base
     # Trié par uid : deux homonymes donnent toujours le même gagnant dans `acteurs_par_nom`.
@@ -1383,10 +1383,10 @@ def _build_senmat_sortis_map(conn: sqlite3.Connection, pg: psycopg.Connection, a
     sénateur en exercice que le rapprochement par nom manque (nom d'usage changé) reste
     signalé par le compte « Sénateurs matchés », au lieu d'être pris pour un sortant.
 
-    Cette correspondance ne sert qu'à la liste nominative des scrutins (`votes_nominatifs`,
-    `groupes_votants`). Les colonnes de vote d'`acteurs` restent calculées pour les seuls
-    sénateurs en exercice : un sortant devenu député (un cas au 2026-10-28) y perdrait
-    ses chiffres de député.
+    Cette correspondance sert à la liste nominative des scrutins (`votes_nominatifs`,
+    `groupes_votants`) et aux signataires des textes (`_build_autcod_to_uid_map`). Les
+    colonnes de vote d'`acteurs` restent calculées pour les seuls sénateurs en exercice :
+    un sortant devenu député (un cas au 2026-10-28) y perdrait ses chiffres de député.
     """
     cur = conn.cursor()
     cur.execute("""
@@ -2936,10 +2936,16 @@ def import_mandats_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
 
 
 def _build_autcod_to_uid_map(conn: sqlite3.Connection, pg: psycopg.Connection) -> dict:
-    """Construit un mapping autcod (dump Sénat) → uid, par nom normalisé.
+    """Construit un mapping autcod (dump Sénat) → uid, pour signer textes et rapports.
 
-    Même principe que `_build_senmat_to_uid_map`, mais sur `autcod` : c'est la clé que
-    `ecr` utilise pour désigner un signataire, alors que `votsen` utilise `autmat`.
+    `autcod` est la clé que `ecr` utilise pour désigner un signataire, alors que `votsen`
+    utilise `autmat`. Deux sources, dans cet ordre : les sénateurs en exercice, par nom
+    normalisé comme `_build_senmat_to_uid_map`, puis ceux qui ont siégé depuis
+    `SENAT_DERNIERE_ELECTION` et sont partis, par matricule (`_build_senmat_sortis_map`).
+
+    Sans les partis, leur nom disparaissait des textes qu'ils avaient signés : au
+    2026-12-19, 14 avis et rapports en base n'étaient plus produits par l'import, et neuf
+    résolutions avaient pour auteur principal un coauteur encore en exercice.
     """
     senateurs = lire(pg, "SELECT uid, nom, prenom FROM acteurs WHERE est_senateur_actuel ORDER BY uid")
     par_nom = {}
@@ -2960,6 +2966,22 @@ def _build_autcod_to_uid_map(conn: sqlite3.Connection, pg: psycopg.Connection) -
         cle = (_normalize_name(row["nom"] or ""), _normalize_name(row["prenom"] or ""))
         if cle in par_nom:
             mapping[row["autcod"]] = par_nom[cle]
+
+    # Aucun sénateur en exercice reconnu : panne de source. Les appelants s'arrêtent sur un
+    # mapping vide, que les seuls partis rempliraient.
+    if not mapping:
+        return {}
+
+    # La correspondance des sortis écarte elle-même les sénateurs en exercice.
+    sortis = _build_senmat_sortis_map(conn, pg, {})
+    cur.execute(
+        "SELECT trim(autcod) AS autcod, trim(autmat) AS autmat "
+        "FROM auteur WHERE trim(typautcod) = '1' AND autcod IS NOT NULL AND trim(autcod) != ''"
+    )
+    for row in cur.fetchall():
+        uid = sortis.get(row["autmat"])
+        if uid:
+            mapping.setdefault(row["autcod"], uid)
     return mapping
 
 
@@ -3014,9 +3036,10 @@ def import_cosignataires_senat(conn: sqlite3.Connection, pg: psycopg.Connection)
     for row in cur.fetchall():
         texcod_par_cle.setdefault((row["texnum"], row["sesann"], row["nature"]), row["texcod"])
 
-    # texcod → uid, par rôle, dans l'ordre du dump. Le rôle `o` désigne les
-    # primo-signataires, et le Sénat en déclare souvent plusieurs sur un même texte (310
-    # depuis le 2023-10-02, deux à cinq le plus souvent), tous auteurs à égalité.
+    # texcod → uid, par rôle, dans l'ordre de signature (`ecrnumtri`) : le site affiche le
+    # premier comme auteur principal, qui doit être l'initiateur du dossier. Le rôle `o`
+    # désigne les primo-signataires, et le Sénat en déclare souvent plusieurs sur un même
+    # texte (310 depuis le 2023-10-02, deux à cinq le plus souvent), tous auteurs à égalité.
     # L'open data de l'Assemblée, d'où viennent nos `auteurs_refs`, ne fait pas la
     # distinction et y empile tous les signataires : 5,2 par texte sénatorial en moyenne,
     # jusqu'à 100. C'est donc ici que `auteurs_refs` est remis d'aplomb, comme
@@ -3024,7 +3047,8 @@ def import_cosignataires_senat(conn: sqlite3.Connection, pg: psycopg.Connection)
     par_role: dict[str, dict[str, list]] = {"o": {}, "n": {}}
     cur.execute(
         "SELECT trim(texcod) AS texcod, trim(autcod) AS autcod, trim(signataire) AS role FROM ecr "
-        "WHERE trim(signataire) IN ('o', 'n') AND texcod IS NOT NULL AND autcod IS NOT NULL"
+        "WHERE trim(signataire) IN ('o', 'n') AND texcod IS NOT NULL AND autcod IS NOT NULL "
+        "ORDER BY texcod, CAST(ecrnumtri AS INTEGER), CAST(ecrnum AS INTEGER)"
     )
     for row in cur.fetchall():
         uid = autcod_map.get(row["autcod"])
@@ -3184,7 +3208,8 @@ def import_rapports_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     auteurs_par_rapcod: dict[str, list[str]] = {}
     cur.execute(
         "SELECT rapcod, trim(autcod) AS autcod FROM ecr "
-        "WHERE rapcod IS NOT NULL AND trim(signataire) = 'o'"
+        "WHERE rapcod IS NOT NULL AND trim(signataire) = 'o' "
+        "ORDER BY rapcod, CAST(ecrnumtri AS INTEGER), CAST(ecrnum AS INTEGER)"
     )
     for row in cur.fetchall():
         auteurs_par_rapcod.setdefault(str(row["rapcod"]), []).append(row["autcod"])
@@ -3401,8 +3426,10 @@ def import_resolutions_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
         par_dossier.setdefault(row["loicod"], row)
     resolutions = list(par_dossier.values())
 
-    # Deux rôles distincts sur un texte : `o` le primo-signataire, qui devient
-    # l'initiateur du dossier, `n` les coauteurs, qui deviennent ses cosignataires.
+    # Deux rôles distincts sur un texte : `o` les primo-signataires, tous auteurs à
+    # égalité comme dans `import_cosignataires_senat`, dont le premier devient
+    # l'initiateur du dossier, et `n`, qui deviennent ses cosignataires. `ecrnumtri` est
+    # le rang de signature : l'ordre des lignes du dump ne le suit pas.
     #
     # Ces cosignatures sont écrites ici et non par `import_cosignataires_senat`, qui
     # retrouve un texte par `extract_num_from_uid` : cette fonction exige un uid
@@ -3413,7 +3440,8 @@ def import_resolutions_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     coauteurs: dict[str, list[str]] = {}
     cur.execute(
         "SELECT texcod, trim(autcod) AS autcod, trim(signataire) AS role FROM ecr "
-        "WHERE texcod IS NOT NULL AND trim(signataire) IN ('o', 'n')"
+        "WHERE texcod IS NOT NULL AND trim(signataire) IN ('o', 'n') "
+        "ORDER BY texcod, CAST(ecrnumtri AS INTEGER), CAST(ecrnum AS INTEGER)"
     )
     for row in cur.fetchall():
         cible = primo if row["role"] == "o" else coauteurs
@@ -3430,20 +3458,19 @@ def import_resolutions_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
         uid_dossier = f"DSNRES{r['sesann']}N{r['num']:04d}"
         depot = (r["depot"] or "")[:10] or None
 
-        # Le premier signataire est l'initiateur du dossier ; les suivants sont des
-        # coauteurs, que `import_cosignataires_senat` traite déjà pour les autres textes.
-        initiateur = None
+        auteurs = []
         for autcod in (primo.get(str(r["texcod"])) or []):
-            initiateur = autcod_map.get(autcod)
-            if initiateur:
-                break
+            uid = autcod_map.get(autcod)
+            if uid and uid not in auteurs:
+                auteurs.append(uid)
+        initiateur = auteurs[0] if auteurs else None
         if not initiateur:
             sans_auteur += 1
 
         cosignataires = []
         for autcod in (coauteurs.get(str(r["texcod"])) or []):
             uid = autcod_map.get(autcod)
-            if uid and uid != initiateur and uid not in cosignataires:
+            if uid and uid not in auteurs and uid not in cosignataires:
                 cosignataires.append(uid)
 
         dossiers.append({
@@ -3476,7 +3503,7 @@ def import_resolutions_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
             "date_depot": depot,
             "num_notice": str(r["num"]),
             "lien_texte": build_full_senat_url(r["url"], is_rapport=False),
-            "auteurs_refs": [initiateur] if initiateur else None,
+            "auteurs_refs": auteurs or None,
             "cosignataires_refs": cosignataires or None,
         })
         actes.append({
@@ -3642,10 +3669,10 @@ def import_lois_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     (`debats/import_debats.py`).
 
     Un signet déjà porté par un dossier de l'Assemblée est sauté. Les dossiers déjà créés
-    ici ne reçoivent plus que leurs colonnes qui peuvent changer (statut, promulgation),
-    leurs actes de même, par une mise à jour qui n'écrit que ce qui diffère ; les textes
-    ne sont insérés que s'ils manquent. Une seconde passe sur le même dump n'écrit donc
-    rien.
+    ici ne reçoivent plus que leurs colonnes qui peuvent changer (initiateur et son
+    groupe, statut, promulgation), leurs actes de même, par une mise à jour qui n'écrit
+    que ce qui diffère ; les textes ne sont insérés que s'ils manquent. Une seconde passe
+    sur le même dump n'écrit donc rien.
     """
     cur = conn.cursor()
     presentes = {r["name"] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -3744,12 +3771,13 @@ def import_lois_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
         if row["loicod"] in voulus:
             textes_par_loi.setdefault(row["loicod"], []).append(row)
 
-    # Primo-signataires (`o`) par texte, dans l'ordre du dump : le premier reconnu devient
+    # Primo-signataires (`o`) par texte, dans l'ordre de signature : le premier reconnu devient
     # l'initiateur, comme pour les résolutions. Les coauteurs sont écrits par
     # « Import cosignataires », qui lit nos uid au format de l'Assemblée.
     primo: dict[str, list[str]] = {}
     cur.execute("SELECT trim(texcod) AS texcod, trim(autcod) AS autcod FROM ecr "
-                "WHERE texcod IS NOT NULL AND trim(signataire) = 'o'")
+                "WHERE texcod IS NOT NULL AND trim(signataire) = 'o' "
+                "ORDER BY texcod, CAST(ecrnumtri AS INTEGER), CAST(ecrnum AS INTEGER)")
     for row in cur.fetchall():
         primo.setdefault(row["texcod"], []).append(row["autcod"])
 
@@ -3971,16 +3999,23 @@ def import_lois_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
         ecrire(table, payloads, conflit)
 
     # Dossiers déjà créés : seules les colonnes qui peuvent encore changer, et seulement
-    # si elles diffèrent (`mettre_a_jour`).
+    # si elles diffèrent. Le groupe suit l'initiateur, dont `_ranger_dans_groupe_au_depot`
+    # le déduit. Sans initiateur reconnu, ces colonnes sont omises, donc laissées telles
+    # quelles : un sénateur en exercice dont le nom d'usage change n'est plus dans
+    # `autcod_map`, et son nom déjà en base serait effacé.
+    colonnes_initiateur = ("initiateur_acteur_ref", "initiateur_groupe_uid", "initiateur_groupe_libelle")
     existants = [
-        {k: d[k] for k in ("uid", "statut_final", "date_promulgation", "code_loi", "titre_loi", "url_legifrance")}
+        {k: d[k] for k in ("uid", "statut_final", "date_promulgation", "code_loi", "titre_loi",
+                           "url_legifrance", *(colonnes_initiateur if d["initiateur_acteur_ref"] else ()))}
         for d in dossiers if d["uid"] in deja_crees
     ]
     if existants:
-        n = mettre_a_jour(
+        n = mettre_a_jour_par_colonnes(
             pg, "dossiers_legislatifs", "uid",
-            {"statut_final": "text", "date_promulgation": "timestamp", "code_loi": "text",
-             "titre_loi": "text", "url_legifrance": "text"},
+            {"initiateur_acteur_ref": "text", "initiateur_groupe_uid": "text",
+             "initiateur_groupe_libelle": "text", "statut_final": "text",
+             "date_promulgation": "timestamp", "code_loi": "text", "titre_loi": "text",
+             "url_legifrance": "text"},
             existants,
         )
         print(f"   Dossiers déjà créés mis à jour : {n}")
@@ -4085,7 +4120,8 @@ def import_avis_senat(conn: sqlite3.Connection, pg: psycopg.Connection):
     auteurs_par_rapcod: dict[str, list[str]] = {}
     cur.execute(
         "SELECT rapcod, trim(autcod) AS autcod FROM ecr "
-        "WHERE rapcod IS NOT NULL AND trim(signataire) = 'o'"
+        "WHERE rapcod IS NOT NULL AND trim(signataire) = 'o' "
+        "ORDER BY rapcod, CAST(ecrnumtri AS INTEGER), CAST(ecrnum AS INTEGER)"
     )
     for row in cur.fetchall():
         auteurs_par_rapcod.setdefault(str(row["rapcod"]), []).append(row["autcod"])

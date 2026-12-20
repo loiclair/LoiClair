@@ -145,4 +145,26 @@ export const CORRECTIONS: Correction[] = [
         'A bill now counts towards amendments only if they tabled at least one on it since the start of their term. The topics shown, or their order, change for 34 senators. No deputy is affected.',
     },
   },
+  {
+    id: 'auteurs-senat-manquants',
+    // Corrigé par le rejeu de l'import en base, le même jour.
+    date: '2026-12-19',
+    status: 'corrige',
+    scope: 'score',
+    href: '/Activite',
+    fr: {
+      title: 'Textes du Sénat : des auteurs oubliés',
+      before:
+        'Une proposition de résolution du Sénat signée par plusieurs auteurs n’en gardait qu’un. Les sénateurs partis en cours de mandat manquaient aussi parmi les auteurs, cosignataires et rapporteurs de textes et de rapports du Sénat.',
+      after:
+        'Tous les auteurs sont crédités, et les sénateurs partis depuis octobre 2023 retrouvent leur nom. Les scores des auteurs oubliés montent, et d’autres baissent légèrement par comparaison.',
+    },
+    en: {
+      title: 'Senate texts: missing authors',
+      before:
+        'A Senate motion for a resolution signed by several authors kept only one of them. Senators who left during their term were also missing from the authors, co-signatories and rapporteurs of Senate bills and reports.',
+      after:
+        'All authors are now credited, and senators who have left since October 2023 have their names back. The scores of the missing authors rise, and others drop slightly by comparison.',
+    },
+  },
 ]
