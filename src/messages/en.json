@@ -4179,7 +4179,11 @@
     "editeurDirecteurRole": "president of the association",
     "editeurDocumentsLabel": "Documents:",
     "editeurStatutsLien": "articles of association (PDF, in French)",
-    "editeurJoLien": "notice in the Journal officiel (PDF, in French)"
+    "editeurJoLien": "notice in the Journal officiel (PDF, in French)",
+    "editeurCreationLabel": "Founded:",
+    "editeurCreationValue": "declared to the Paris police prefecture on {declaration}, published in the Journal officiel of {publication}",
+    "editeurObjetLabel": "Purpose:",
+    "editeurObjetValue": "to make French legislation, parliamentary activity, institutions and the legislative process understandable to everyone, in a nonpartisan way (article 2 of the articles of association)"
   },
   "corrections": {
     "pageTitle": "Corrections log",
@@ -4939,7 +4943,7 @@
   },
   "adhesion": {
     "titre": "Become a member of the association",
-    "intro": "Membership is free. The board reviews each request and replies within 30 days.",
+    "intro": "Membership is free and open to any individual or organisation. The board reviews each request and replies within 30 days. It decides freely and does not have to give reasons (article 5 of the articles of association).",
     "nom": "Full name",
     "email": "Email",
     "contribution": "What I would like to bring to the association",

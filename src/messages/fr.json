@@ -4184,7 +4184,11 @@
     "editeurDirecteurRole": "président de l'association",
     "editeurDocumentsLabel": "Documents :",
     "editeurStatutsLien": "statuts (PDF)",
-    "editeurJoLien": "annonce au Journal officiel (PDF)"
+    "editeurJoLien": "annonce au Journal officiel (PDF)",
+    "editeurCreationLabel": "Création :",
+    "editeurCreationValue": "déclarée à la préfecture de police le {declaration}, publiée au Journal officiel du {publication}",
+    "editeurObjetLabel": "Objet :",
+    "editeurObjetValue": "rendre compréhensibles par tous les textes de loi, l'activité parlementaire, les institutions et le processus législatif français, de manière non partisane (article 2 des statuts)"
   },
   "corrections": {
     "pageTitle": "Journal des corrections",
@@ -4944,7 +4948,7 @@
   },
   "adhesion": {
     "titre": "Devenir membre de l'association",
-    "intro": "L'adhésion est gratuite. Le bureau examine chaque demande et vous répond sous 30 jours.",
+    "intro": "L'adhésion est gratuite et ouverte à toute personne, physique ou morale. Le bureau examine chaque demande et vous répond sous 30 jours. Il décide librement et n'a pas à motiver sa réponse (article 5 des statuts).",
     "nom": "Nom et prénom",
     "email": "E-mail",
     "contribution": "Ce que je souhaite apporter à l'association",

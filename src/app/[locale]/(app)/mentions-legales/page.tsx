@@ -35,6 +35,11 @@ export default async function MentionsLegalesPage({ params }: { params: Promise<
       [...new Set(sources.map((s) => s.accueil))].map((cle) => tAccueil(cle)),
     )
 
+  // Jour nu (« 2026-10-05 ») lu en UTC : sans `timeZone`, il reculerait d'un jour
+  // à l'ouest de Greenwich.
+  const dateLongue = (jour: string) =>
+    new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(jour))
+
   return (
     <div className="container mx-auto py-6 max-w-[90rem]">
       <div className="max-w-3xl">
@@ -55,6 +60,14 @@ export default async function MentionsLegalesPage({ params }: { params: Promise<
                   que l'association n'en a pas. */}
               <p><strong>{t('editeurDenominationLabel')}</strong> {ASSOCIATION.nom}</p>
               <p><strong>{t('editeurStatutLabel')}</strong> {t('editeurStatutValue')}</p>
+              <p>
+                <strong>{t('editeurCreationLabel')}</strong>{' '}
+                {t('editeurCreationValue', {
+                  declaration: dateLongue(ASSOCIATION.dateDeclaration),
+                  publication: dateLongue(ASSOCIATION.datePublicationJo),
+                })}
+              </p>
+              <p><strong>{t('editeurObjetLabel')}</strong> {t('editeurObjetValue')}</p>
               <p><strong>{t('editeurRnaLabel')}</strong> {ASSOCIATION.rna}</p>
               <p><strong>{t('editeurSiegeLabel')}</strong> {t('editeurSiegeValue')}</p>
               <p><strong>{t('editeurContactLabel')}</strong> <a href="mailto:contact@loiclair.fr" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">contact@loiclair.fr</a></p>

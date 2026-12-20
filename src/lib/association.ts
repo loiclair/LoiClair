@@ -11,6 +11,8 @@ export const ASSOCIATION = {
   rna: "W751286466",
   /** Date de la déclaration en préfecture, pas celle de la publication au JO. */
   dateDeclaration: "2026-10-05",
+  /** Date du Journal officiel qui porte l'annonce n° 2090. */
+  datePublicationJo: "2026-10-13",
   siege: { rue: "104, rue de Richelieu", codePostal: "75002", ville: "Paris" },
   email: "contact@loiclair.fr",
   /**
