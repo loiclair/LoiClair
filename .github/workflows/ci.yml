@@ -1,7 +1,7 @@
-# Checks bloquants sur tout push vers main : lint, types, compilation. Un seul job,
-# donc un seul checkout, un seul `npm ci` et un seul résultat à lire. Pas de
-# déclencheur `pull_request` : le dépôt ne passe plus par des PR, Dependabot compris
-# (D-162).
+# Checks bloquants sur tout push vers main : lint, types, tests du pipeline,
+# compilation. Un seul job, donc un seul checkout, un seul `npm ci` et un seul résultat
+# à lire. Pas de déclencheur `pull_request` : le dépôt ne passe plus par des PR,
+# Dependabot compris (D-162).
 #
 # Ordre des étapes : du plus rapide au plus lent, pour que l'erreur la plus fréquente
 # sorte la première. Le prix du séquentiel est qu'une erreur de lint masque une erreur
@@ -43,6 +43,15 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint:strict
       - run: npm run typecheck
+
+      # Tests du pipeline, sans base ni réseau : seules les bibliothèques que ses modules
+      # chargent à l'import sont installées, aux versions de `requirements.txt`.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: |
+          grep -E '^(psycopg|python-dotenv|requests)' pipeline/requirements.txt | pip install -r /dev/stdin
+          PYTHONPATH=pipeline python -P -m unittest discover -s pipeline -p 'test_*.py' -v
 
       # Le build lit la base du VPS par un tunnel SSH (D-327), ouvert après lint et
       # types pour qu'une erreur de code ne coûte pas la connexion au serveur.
