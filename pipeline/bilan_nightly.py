@@ -49,9 +49,14 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env.local")
 # Clé de la ligne unique de `sync_etat` lue par `src/components/LastUpdateBadge.tsx`.
 CLE_ETAT = "nightly"
 
-# Étapes dont les compteurs alimentent `activite_elus_mv` : les relancer sans
-# `score-activite` laisserait le score calculé sur les valeurs de la veille.
-ALIMENTENT_LE_SCORE = {"acteurs", "amendements", "questions", "reunions-an", "senat", "debats"}
+# Étapes qui écrivent ce que lit `activite_elus_mv` (compteurs d'`acteurs`, dossiers,
+# textes, missions flash…) : les relancer sans `score-activite` laisserait le score
+# calculé sur les valeurs de la veille. `test_bilan_nightly.py` échoue tant qu'une étape
+# ajoutée à `nightly.ETAPES` n'est pas classée, ici ou parmi celles qui n'y touchent pas.
+ALIMENTENT_LE_SCORE = {
+    "acteurs", "dossiers", "textes", "scrutins", "reunions-an", "senat",
+    "interventions-commission", "amendements", "questions", "debats", "missions-flash",
+}
 
 # `dossiers`, `textes` et `actes` lisent le même fichier de l'Assemblée, qui peut être
 # republié entre deux lancements. Relancer `textes` seul lirait une version plus récente
@@ -107,10 +112,11 @@ def commande_de_relance(echecs: dict[str, int]) -> str:
     que le bilan se relit mieux.
     """
     voulues = set(echecs)
-    if voulues & ALIMENTENT_LE_SCORE:
-        voulues.add("score-activite")
+    # Avant le score, que `dossiers` alimente.
     if voulues & LISENT_LES_DOSSIERS:
         voulues.add("dossiers")
+    if voulues & ALIMENTENT_LE_SCORE:
+        voulues.add("score-activite")
     if voulues & ALIMENTENT_LE_CACHE_DEBATS:
         voulues.add("cache-debats")
     ordre = [e for e in etapes_demandees("") if e in voulues]

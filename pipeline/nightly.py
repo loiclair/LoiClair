@@ -51,10 +51,9 @@ RACINE = Path(__file__).resolve().parent
 #   route lisent les lignes de la veille (orateurs et synthèse des débats en retard de
 #   24 h par nuit ratée, l'alerte du bilan le signale) ; le calcul d'origine ne sert
 #   qu'aux dossiers sans ligne ;
-# - `score-activite` recalcule sur les compteurs écrits par `amendements`,
-#   `questions`, `reunions-an`, `senat` et `debats`, et sur les missions flash écrites
-#   par `missions-flash`. Si l'un d'eux a échoué, le score repart des valeurs de la
-#   veille ;
+# - `score-activite` recalcule sur ce qu'écrivent les étapes de
+#   `bilan_nightly.ALIMENTENT_LE_SCORE`, et passe donc après elles toutes. Si l'une
+#   d'elles a échoué, le score repart de ses valeurs de la veille ;
 # - `traduire-titres` traduit les titres que `dossiers` et `senat` viennent d'écrire ;
 #   ceux des lois, écrits par `application-lois` plus bas, la nuit suivante ;
 # - `search-summaries` résume les textes que les étapes précédentes ont importés ;
