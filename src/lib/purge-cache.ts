@@ -11,7 +11,7 @@
 import { readdir, rm, stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
 
-// Next 16.4 range une page générée à la visite sous
+// Next 16.5.3 range une page générée à la visite sous
 // `route-cache/APP_PAGE/<empreinte de la route>/$/<langue>/<chemin>`, en plusieurs fichiers
 // (`.html`, `.rsc`, `.meta`, dossier `.segments`) : constaté, ce n'est pas documenté. Le
 // code des routes vit ailleurs (`server/app/[locale]/…`) et n'est jamais touché.
@@ -37,8 +37,7 @@ async function disque(cible: number): Promise<{ occupe: number; aLiberer: number
 /** Les pages en cache, de la plus ancienne à la plus récente (date de leur dernière
  *  génération, renouvelée à chaque revalidation d'une page visitée). */
 async function pagesParAnciennete(): Promise<Page[]> {
-  // Absent tant qu'aucune page n'a été générée depuis le démarrage de l'image.
-  const entrees = await readdir(CACHE, { recursive: true, withFileTypes: true }).catch(() => []);
+  const entrees = await readdir(CACHE, { recursive: true, withFileTypes: true });
   const pages = new Map<string, Page>();
   for (const e of entrees) {
     if (!e.isFile()) continue;
@@ -59,6 +58,13 @@ async function purgerSiNecessaire(): Promise<void> {
   const seuil = Number(process.env.PURGE_CACHE_SEUIL) || SEUIL_POURCENT;
   const { occupe, aLiberer } = await disque(seuil - MARGE_POURCENT);
   if (occupe < seuil) return;
+  // La purge vide ce dossier sans le supprimer : absent, soit aucune page n'a été générée
+  // depuis le démarrage de l'image, soit Next range ses pages ailleurs et rien ne limite
+  // plus le cache.
+  if (!(await stat(CACHE).catch(() => null))) {
+    console.error(`Disque à ${Math.round(occupe)} % et rien à purger : ${CACHE} n'existe pas. Si le site a déjà été visité, Next a changé l'emplacement de ses pages en cache (voir purge-cache.ts).`);
+    return;
+  }
   let libere = 0;
   let effacees = 0;
   for (const page of await pagesParAnciennete()) {
