@@ -1,8 +1,8 @@
-// Image de partage (Open Graph) d'un amendement adopté par scrutin public,
+// Image de partage (Open Graph) d'un amendement adopté ou rejeté par scrutin public (LOI-85),
 // `/api/og/amendement?uid=…&locale=…`, pointée par les métadonnées de sa page
 // (`Amendements/[uid]/page.tsx`) quand un vote détaillé l'a tranché. La même image que celle
 // d'un vote (`lib/og-vote.tsx`, exception à D-302 comme `api/og/scrutin`) : le numéro de
-// l'amendement, la date du vote, « Adopté », les nombres et l'hémicycle.
+// l'amendement, la date du vote, « Adopté » ou « Rejeté », les nombres et l'hémicycle.
 //
 // Un amendement adopté à main levée ou en commission n'a pas de chiffres : sa page garde
 // l'image commune, et cette route la rend aussi pour lui si on l'appelle quand même.

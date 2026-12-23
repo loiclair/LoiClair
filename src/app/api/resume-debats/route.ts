@@ -111,11 +111,12 @@ const MAX_APPELS_IA_PARALLELES = 8;
 const VERSION_EMPREINTE_DEBATS = 1;
 
 /**
- * Seule la production range une empreinte. L'app d'essai et les serveurs locaux
- * écrivent dans la même base, parfois avec un autre format de verbatim sous la même
+ * Seule la production range une empreinte. Les serveurs locaux écrivent dans la même
+ * base, parfois avec un autre format de verbatim sous la même
  * VERSION_EMPREINTE_DEBATS : une empreinte rangée par eux ferait servir leur
- * synthèse à la production sans que le hash de la source ne la vérifie. Ailleurs,
- * une synthèse neuve s'écrit avec une empreinte nulle, que la production revérifie.
+ * synthèse à la production sans que le hash de la source ne la vérifie. Une synthèse
+ * neuve s'y écrit donc avec une empreinte nulle, que la production revérifie. L'app
+ * d'essai, en lecture seule (D-336, `lib/base-lecture-seule.ts`), n'écrit rien.
  * `SITE_ENV=production` n'est posée que dans l'app Coolify de production.
  */
 const EST_PRODUCTION = process.env.SITE_ENV?.trim() === 'production';
@@ -759,9 +760,9 @@ export async function POST(request: NextRequest) {
     // plus celui du dossier. Revenir à un ancien prompt ou modèle fait donc
     // repayer la relecture. Les clés lues partent en un seul paramètre tableau.
     // Un échec ne fait que retarder le ménage à la prochaine synthèse.
-    // En production seulement : l'app d'essai et les serveurs locaux écrivent dans
-    // la même base, souvent avec un autre prompt. Ils effaceraient les extractions
-    // de la production, qui repaierait la relecture du dossier entier.
+    // En production seulement : les serveurs locaux écrivent dans la même base,
+    // souvent avec un autre prompt. Ils effaceraient les extractions de la
+    // production, qui repaierait la relecture du dossier entier.
     if (EST_PRODUCTION) {
       try {
         await sql`

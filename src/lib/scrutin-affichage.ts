@@ -18,7 +18,8 @@
 // Enfin, il lit le sort d'un vote (`parseSortLibelle`) et la chambre d'un acte de décision
 // (`deriveChambreKey`), règles partagées par la fiche d'un texte et la page d'un vote.
 //
-// Ce fichier n'importe rien : il est utilisable des deux côtés du rendu.
+// Ce fichier n'importe que des modules sans aucun import, jamais la base (`db.ts`) : il
+// est utilisable des deux côtés du rendu.
 
 import { LEGAL_AN, LEGAL_SN } from '@/lib/parliament-constants';
 import { estAdoptionModifiee } from '@/lib/prochaine-etape';

@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
 
     # Sans borne, un job hérite des 6 heures par défaut : une requête HEAD qui pend
-    # brûlerait 18 % du quota Actions du mois. Les runs attendus tournent autour de
+    # l'occuperait tout ce temps. Les runs attendus tournent autour de
     # 16 minutes.
     timeout-minutes: 30
 

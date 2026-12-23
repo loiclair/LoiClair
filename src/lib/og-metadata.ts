@@ -34,13 +34,13 @@ export function buildAlternates(locale: string, pathname: string) {
 }
 
 /** Adresse de l'image de partage d'un vote (`api/og/scrutin`) : avec celle d'un amendement
- *  adopté par scrutin public, la seule exception à l'image commune, l'hémicycle et le
+ *  adopté ou rejeté par scrutin public, la seule exception à l'image commune, l'hémicycle et le
  *  résultat s'y lisant sans titre (voir D-302). */
 export function ogImageScrutinUrl(locale: string, uid: string): string {
   return `${BASE_URL}/api/og/scrutin?uid=${encodeURIComponent(uid)}&locale=${locale === 'en' ? 'en' : 'fr'}`;
 }
 
-/** Adresse de l'image de partage d'un amendement adopté par scrutin public
+/** Adresse de l'image de partage d'un amendement adopté ou rejeté par scrutin public
  *  (`api/og/amendement`), la même mise en page que celle d'un vote. La page ne la demande
  *  que si l'amendement a un vote détaillé ; sinon elle garde l'image commune. */
 export function ogImageAmendementUrl(locale: string, uid: string): string {

@@ -184,11 +184,11 @@ export type LoiPromulguee = {
 
 /**
  * Lois promulguées depuis le 18 juillet 2024, quelle que soit la date de dépôt de
- * leur texte. C'est le périmètre de toutes les mesures qui portent sur des lois
- * (origine, délais, procédure accélérée, « ce mois-ci ») ; seul le taux de
- * promulgation garde la cohorte de dépôt de `getTauxPromulgation`, parce qu'il
- * rapporte des lois à des textes déposés. Jusqu'au 2026-09-15, ces mesures lisaient
- * cette cohorte et perdaient 41 des 144 lois, justement les plus longues à aboutir.
+ * leur texte. C'est le périmètre des mesures qui portent sur des lois (origine,
+ * délais, procédure accélérée, « ce mois-ci »). Jusqu'au 2026-09-15, elles lisaient la
+ * cohorte de dépôt et perdaient 41 des 144 lois, justement les plus longues à aboutir.
+ * Deux helpers gardent cette cohorte : `getTauxPromulgation`, parce qu'il rapporte des
+ * lois à des textes déposés, et `getAmendementsTotaux`, pour la raison qu'il donne.
  * Appelé par `getEtatDesLieux` et /Facts/delais.
  */
 export async function getLoisPromulguees(): Promise<LoiPromulguee[]> {
@@ -427,7 +427,7 @@ export type AmendementsTotauxResult = {
  * Lois promulguées dont le texte a été déposé depuis le 18 juillet 2024, avec
  * leurs amendements. Appelé par /Facts/amendements et `getEtatDesLieux`.
  *
- * Seul helper des lois à garder la cohorte de dépôt, en réserve assumée : les
+ * Garde la cohorte de dépôt, comme `getTauxPromulgation`, en réserve assumée : les
  * amendements déposés à l'Assemblée sous la 16ᵉ législature ne sont pas en base,
  * donc une loi dont le texte date d'avant juillet 2024 y serait sous-comptée.
  */

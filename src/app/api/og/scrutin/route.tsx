@@ -1,6 +1,6 @@
 // Image de partage (Open Graph) d'un vote, `/api/og/scrutin?uid=…&locale=…`, pointée par
 // les métadonnées de sa page (`Scrutins/[uid]/page.tsx`). Exception à l'image commune du
-// site (D-302), comme celle d'un amendement adopté par scrutin public (`api/og/amendement`) :
+// site (D-302), comme celle d'un amendement adopté ou rejeté par scrutin public (`api/og/amendement`) :
 // l'hémicycle et le résultat s'y lisent sans titre, que les réseaux affichent déjà sous
 // l'image. Le titre officiel, trop long pour 1200 × 630, est ce qui avait fait retirer les
 // images par page.

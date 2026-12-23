@@ -1,4 +1,4 @@
-// Page d'un amendement adopté, `/Amendements/[uid]` : Server Component qui donne une adresse
+// Page d'un amendement adopté, ou rejeté par scrutin public (LOI-85), `/Amendements/[uid]` : Server Component qui donne une adresse
 // à ce que dit l'amendement, à son auteur et, quand un scrutin public l'a tranché, à son
 // vote. C'est elle que partagent les tiroirs de la fiche du texte (`AmendementSheet`) et de
 // « Ce qui me concerne », et vers elle que mènent ces deux listes et la fiche d'un élu.

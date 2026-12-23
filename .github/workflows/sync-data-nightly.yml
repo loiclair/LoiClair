@@ -7,11 +7,10 @@
 name: Mise à jour quotidienne des données LoiClair
 
 on:
-  # Chaque jour, parce que le site promet une mise à jour quotidienne. Tant que le
-  # dépôt est privé, le quota gratuit de 2 000 minutes par mois est serré : environ
-  # 1 400 minutes au total, pour un run d'environ 35 minutes. Si un mois le dépasse,
-  # le levier le plus simple est `1-5` (du lundi au vendredi, le Parlement ne siégeant
-  # pas le week-end), à condition de revoir les textes du site qui disent « chaque nuit ».
+  # Chaque jour, parce que le site promet une mise à jour quotidienne. Le dépôt est
+  # public : les minutes Actions des runners standard y sont gratuites, un run par jour
+  # ne coûte donc rien. Espacer les runs demanderait de revoir les textes du site qui
+  # disent « chaque nuit ».
   #
   # L'heure écrite ici n'est pas l'heure de démarrage : GitHub prend les crons avec
   # environ quatre heures et demie de retard, à un quart d'heure près d'un jour à

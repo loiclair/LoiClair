@@ -137,7 +137,7 @@ export async function amendementsAvecVote(uids: string[]): Promise<Set<string>> 
 }
 
 /**
- * Le vote par scrutin public qui a adopté cet amendement, ou `null` quand aucun n'a pu lui
+ * Le vote par scrutin public qui a adopté ou rejeté cet amendement, ou `null` quand aucun n'a pu lui
  * être relié (`_votes_amendements.py`), le cas général : main levée ou commission. Une panne
  * lève, comme `chargerVotesScrutin`.
  *

@@ -1,4 +1,4 @@
-// Lectures de la page d'un amendement adopté (`Amendements/[uid]/page.tsx`) et de ses deux
+// Lectures de la page d'un amendement adopté, ou rejeté par scrutin public, (`Amendements/[uid]/page.tsx`) et de ses deux
 // tiroirs : sur la fiche du texte (`/api/amendements/[uid]`) et dans « Ce qui me concerne »
 // (`/api/ce-qui-me-concerne/element`). Serveur uniquement : lit la base.
 //

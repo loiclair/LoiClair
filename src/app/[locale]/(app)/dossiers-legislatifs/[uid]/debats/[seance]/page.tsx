@@ -4,8 +4,8 @@
 // dépasse 1 954 interventions, là où le dossier entier peut en compter 15 402 (670 Ko de
 // texte pour la plus grosse séance, contre 7 Mo pour le dossier entier).
 //
-// Le texte des interventions ne vient pas de la base mais du fichier de la séance
-// (`lib/debats-texte.ts`) : un seul fichier par page.
+// Le texte des interventions se lit en base, dans une requête à part de leurs lignes
+// (`lib/debats-texte.ts`), qui lève si l'import a réécrit la séance entre les deux.
 //
 // Le groupe affiché à côté de chaque orateur est celui qu'il avait le jour de la
 // séance (`lib/groupe-au-jour.ts`, D-278), pas son groupe actuel : un débat passé ne
