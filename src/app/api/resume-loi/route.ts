@@ -6,7 +6,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateObject, generateText, jsonSchema } from 'ai'; // Core AI SDK (Vercel) pour appels IA unifiés
 import { modeleIA, optionsIA } from '@/lib/ai-provider';
-import * as cheerio from 'cheerio';
 import { extractText, getDocumentProxy } from 'unpdf';
 import { getSystemPrompt, getUserPromptTemplate, getUserPromptTemplateResumeLoiReduce, getPromptVersion, getSystemPromptResumeLoiMap, getUserPromptTemplateResumeLoiMap, PARAMS_RESUME_LOI, PARAMS_RESUME_LOI_MAP, MODEL_RESUME_LOI, MAX_CHARS_PER_CHUNK_RESUME_LOI, remplirGabarit, decrireEtapeResumeLoi } from '@/lib/prompts';
 import { SCHEMA_RESUME_LOI, type ResumeLoiIa } from '@/lib/ai-schemas';
@@ -16,6 +15,7 @@ import { attendreOuPrendreVerrouIa, consommerPlafondIa, enforceAiRateLimit, plaf
 import { cachedTextResponse } from '@/lib/resume-ai-stream';
 import { reponseCacheAbsent } from '@/lib/resume-ia-delai';
 import { avecReprises, DELAIS_REPRISE_WEB, delaiLimiteDebit, estQuotaEpuise, REPRISES_SDK_DESACTIVEES, texteNonTronque } from '@/lib/ai-retry';
+import { texteDeLaPage } from '@/lib/texte-html';
 
 // La synthèse finale ne streame plus : elle arrive d'un coup, une fois l'objet
 // complet validé contre le schéma. Plus rien ne tient donc la connexion ouverte
@@ -128,22 +128,7 @@ async function fetchAndExtractText(lien: string): Promise<string> {
     const charset = charsetMatch?.[1] ?? 'utf-8';
     const decoder = new TextDecoder(charset);
     const html = decoder.decode(arrayBuffer);
-    const $ = cheerio.load(html);
-
-    // Pages Sénat : sélecteurs précis pour éviter nav/sidebar
-    const hostname = new URL(lien).hostname;
-    if (hostname.includes('senat.fr')) {
-      const contenu = $('[id="formCorrection:contenu"]');
-      if (contenu.length > 0) {
-        return contenu.text().replace(/\s+/g, ' ').trim();
-      }
-      const cols = $('.col-md-8');
-      if (cols.length >= 2) {
-        return $(cols.get(1)!).text().replace(/\s+/g, ' ').trim();
-      }
-    }
-
-    return $('body').text().replace(/\s+/g, ' ').trim();
+    return texteDeLaPage(html, new URL(lien).hostname);
   }
 }
 
