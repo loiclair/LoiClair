@@ -12,13 +12,19 @@
 #   python3 -P importer_exposes.py --dossiers DLR5L17N52976 …   # seulement ces dossiers
 #   python3 -P importer_exposes.py --relire --limite 50   # relit des textes déjà lus
 #
-# Périmètre : les procédures de loi de `decouper_textes.PROCEDURES_LOI`, à tout stade et
-# toute date, hors `hors_liste`. Le texte lu est le premier texte déposé du dossier :
-# le plus ancien de type proposition ou projet (`PION`, `PRJL`) qui n'est ni un texte
+# Périmètre : les procédures de loi de `decouper_textes.PROCEDURES_LOI` et les deux
+# procédures de résolution (`PROCEDURES_RESOLUTION`), à tout stade et toute date, hors
+# `hors_liste`. Le texte lu est le premier texte déposé du dossier : le plus ancien de
+# type proposition ou projet (`PION`, `PRJL`) ou proposition de résolution (`PNRE` :
+# `PNREAN…` à l'Assemblée, `PRESSN…` et `/leg/ppr…` au Sénat, pages de même forme que
+# celles des propositions de loi, vu le 2026-12-20) qui n'est ni un texte
 # de commission (`BTC`) ni un texte adopté (`BTA`, `TAP`), et dont la page HTML est
 # accessible. Seul le texte déposé porte un exposé : le texte transmis à l'autre
 # chambre n'en a pas. Un dossier qui a fusionné plusieurs propositions garde celui de
 # la première.
+#
+# Les rapports (`RAPP`) et rapports d'information (`RION`) des dossiers de résolution ne
+# sont pas lus : ils n'ont pas d'exposé des motifs de l'auteur.
 #
 # Sources :
 #   - Assemblée : page du texte (`/dyn/opendata/<uid>.html`, ou `.asp` pour les vieux
@@ -74,6 +80,12 @@ from decouper_textes import (  # noqa: E402
     telecharger_page,
 )
 
+# Les résolutions (`dossiers_legislatifs.procedure_libelle`) : leurs propositions portent
+# un exposé des motifs comme celles de loi (LOI-151). `decouper_textes.PROCEDURES_LOI` ne
+# les contient volontairement pas : sans article de loi à découper, elles n'y ont rien à faire.
+PROCEDURES_RESOLUTION = ["Résolution", "Résolution Article 34-1"]
+PROCEDURES_EXPOSE = [*PROCEDURES_LOI, *PROCEDURES_RESOLUTION]
+
 # Environ 1 Mo par lot d'écriture : un envoi de plusieurs dizaines de Mo d'un coup a
 # déjà perdu sa connexion en route (CLAUDE.md, écritures en base depuis Python). Un lot
 # part aussi tous les `LOT_DOSSIERS` dossiers, pour qu'une passe de plusieurs heures
@@ -99,7 +111,7 @@ REQUETE_TEXTES = """
     JOIN textes t ON t.dossier_ref = d.uid
     WHERE NOT d.hors_liste
       AND d.procedure_libelle = ANY(%(procedures)s)
-      AND t.type_code IN ('PION', 'PRJL')
+      AND t.type_code IN ('PION', 'PRJL', 'PNRE')
       AND t.uid !~ 'BTC|BTA|TAP'
       AND coalesce(t.url_accessible, true)
       AND t.lien_texte ~* '\\.(html?|asp)$'
@@ -114,7 +126,7 @@ def textes_a_lire(cur, seulement: list[str] | None, relire: bool) -> tuple[list[
     Un dossier est à lire s'il n'a jamais été lu, ou si son premier texte déposé n'est
     plus celui d'où vient son exposé (un dépôt plus ancien arrivé en base). `relire`
     reprend aussi les dossiers déjà lus : c'est la preuve par double passe."""
-    cur.execute(REQUETE_TEXTES, {"procedures": PROCEDURES_LOI})
+    cur.execute(REQUETE_TEXTES, {"procedures": PROCEDURES_EXPOSE})
     lignes = cur.fetchall()
     a_lire = []
     for d_uid, titre, t_uid, lien, date_texte, deja_uid, deja_lu in lignes:
@@ -137,10 +149,10 @@ def textes_a_lire(cur, seulement: list[str] | None, relire: bool) -> tuple[list[
 RE_DEBUT = re.compile(r"(?i)^EXPOS[ÉE] DES MOTIFS\.?$")
 RE_DEBUT_GENERAL = re.compile(r"(?i)^EXPOS[ÉE] G[ÉE]N[ÉE]RAL DES MOTIFS$")
 # Titre du dispositif, qui suit l'exposé : « PROPOSITION DE LOI », « proposition de loi
-# organique », « PROJET DE LOI CONSTITUTIONNELLE ». Puis, pour un projet, le décret de
-# présentation (« Le Premier ministre, »), avant le premier article.
+# organique », « PROJET DE LOI CONSTITUTIONNELLE », « proposition de RÉSOLUTION (EUROPÉENNE) ».
+# Puis, pour un projet, le décret de présentation (« Le Premier ministre, »), avant le premier article.
 RE_DISPOSITIF = re.compile(
-    r"(?i)^(?:PROPOSITION|PROJET) DE LOI(?: ORGANIQUE| CONSTITUTIONNELLE)?\.?$|^Le Premier ministre,?$"
+    r"(?i)^(?:PROPOSITION|PROJET) DE (?:LOI(?: ORGANIQUE| CONSTITUTIONNELLE)?|R[ÉE]SOLUTION(?: EUROP[ÉE]ENNE)?)\.?$|^Le Premier ministre,?$"
 )
 # Fin de l'exposé général du budget : le tableau d'évaluation des recettes, qui le
 # suit sous le même titre du sommaire mais ne donne que des chiffres, ou à défaut le
@@ -153,7 +165,7 @@ RE_FIN_GENERAL = re.compile(
     r"|Évaluation des recettes du budget général)$"
 )
 # Pied de page des longs textes : « – 1 – », « Projet de loi de finances | 1 ».
-RE_PIED = re.compile(r"^(?:– \d+ –|(?:Projet|Proposition) de loi.* \| \d+)$")
+RE_PIED = re.compile(r"^(?:– \d+ –|(?:Projet|Proposition) de (?:loi|r[ée]solution).* \| \d+)$")
 # Une note de l'Assemblée, sur sa ligne : « [(1)] … », « ([1]) … », « [1] … ». Et son
 # appel dans le texte, sous l'une des mêmes formes, pas forcément celle de la note
 # (budget de la Sécurité sociale 2027 : appel « ([1]) », note « [1] »).
@@ -240,7 +252,7 @@ RE_FIN_EXPOSE_ARTICLE = re.compile(
 RE_STRUCTURE_FINALE = re.compile(r"^(?:(?:[IVX]+|[A-Z]{1,2}|\d+) ?[–-] .{0,150}|\d+)$")
 # Titre courant en capitales laissé en fin d'exposé général par la mise en page (loi des
 # comptes 2023 : « PROJET DE LOI RELATIF AUX RÉSULTATS DE LA GESTION… »).
-RE_TITRE_COURANT = re.compile(r"^(?:PROJET|PROPOSITION) DE LOI\b[^a-z]*$")
+RE_TITRE_COURANT = re.compile(r"^(?:PROJET|PROPOSITION) DE (?:LOI|R[ÉE]SOLUTION)\b[^a-z]*$")
 
 
 def _rogner(corps: list[str]) -> list[str]:
@@ -352,7 +364,7 @@ def expose_senat(lignes: list[str]) -> tuple[str | None, dict]:
 # titre complet, sur une ligne sans point (« Proposition de loi organique tendant à
 # actualiser… »). Premier article écrit « Article 1 er », que `RE_TITRE_ARTICLE` ne
 # reconnaît pas.
-RE_DISPOSITIF_SENAT = re.compile(r"(?i)^(?:Proposition|Projet) de loi\b[^.]*$|^Article (?:1 ?er|premier|unique)\b")
+RE_DISPOSITIF_SENAT = re.compile(r"(?i)^(?:Proposition|Projet) de (?:loi|r[ée]solution)\b[^.]*$|^Article (?:1 ?er|premier|unique)\b")
 
 
 def expose_texte_senat(lignes: list[str]) -> tuple[str | None, dict]:
@@ -367,11 +379,11 @@ def expose_texte_senat(lignes: list[str]) -> tuple[str | None, dict]:
     return _propre(lignes[seg[0] + 1 : seg[1]]) or None, {"forme": "sénat, page du texte"}
 
 
-RE_SIGNET_SENAT = re.compile(r"^(https?://www\.senat\.fr/leg/)(p[pj]l[\d-]+)\.html?$")
+RE_SIGNET_SENAT = re.compile(r"^(https?://www\.senat\.fr/leg/)(p(?:[pj]l|pr)[\d-]+)\.html?$")
 
 
 def url_expose_senat(lien: str) -> str:
-    """`/leg/ppl24-518.html` → `/leg/exposes-des-motifs/ppl24-518-expose.html`."""
+    """`/leg/ppl24-518.html` → `/leg/exposes-des-motifs/ppl24-518-expose.html` (idem `ppr`, résolutions)."""
     m = RE_SIGNET_SENAT.match(lien)
     if not m:
         raise ValueError(f"adresse du Sénat inattendue ({lien})")

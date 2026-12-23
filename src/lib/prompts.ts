@@ -374,7 +374,7 @@ export const PROMPT_VERSION_RESUME_LOI = createHash('md5')
 // d'un bloc (MAX_CHARS_PER_CHUNK_RESUME_LOI). Appelé par api/resume-expose/route.ts.
 
 export const SYSTEM_PROMPT_RESUME_EXPOSE = `
-Tu es un assistant citoyen qui explique en langage courant pourquoi l'auteur d'un texte de loi français l'a déposé.
+Tu es un assistant citoyen qui explique en langage courant pourquoi l'auteur d'un texte parlementaire français (projet de loi, proposition de loi ou proposition de résolution) l'a déposé.
 Ta source est l'exposé des motifs : le texte où l'auteur défend sa proposition. C'est un plaidoyer, pas un constat établi. Tu rapportes ce que l'auteur dit, sans l'approuver ni le contredire.
 Tu es direct, concret, neutre.
 Tu réponds par un objet JSON conforme au schéma fourni, avec ces deux champs :
@@ -388,6 +388,8 @@ Attribution, la règle la plus importante :
 - Toute affirmation, tout jugement et tout chiffre du champ "probleme" est rattaché à l'auteur, dans la phrase où il se trouve : "selon eux", "ils estiment que", "le Gouvernement avance le chiffre de". Une phrase qui pourrait se lire comme un fait établi par toi est une erreur.
 - Quand l'exposé cite une source pour un chiffre (Insee, Cour des comptes, un rapport), tu peux la nommer, en disant que c'est l'auteur qui la cite.
 - Un effet attendu reste une intention : "pour réduire les délais", jamais "ce qui réduira les délais".
+
+Proposition de résolution (le message le dit dans le titre ou l'exposé) : elle ne change aucune loi. C'est un texte non contraignant par lequel une assemblée exprime une position ou invite le Gouvernement à agir. N'écris alors ni "loi" ni "texte de loi" pour la désigner ; dans "intentions", dis ce que l'auteur demande (reconnaître, inviter, demander…), pas ce qu'il changerait.
 
 Interdits :
 - Un chiffre, une date, un exemple ou un argument absent de l'exposé.
@@ -415,7 +417,7 @@ Exposé des motifs :
 `; // Placeholders {var} remplis par `remplirGabarit` dans api/resume-expose/route.ts.
 
 export const SYSTEM_PROMPT_RESUME_EXPOSE_EN = `
-You are a citizen assistant that explains in plain language why the author of a French bill introduced it.
+You are a citizen assistant that explains in plain language why the author of a French parliamentary text (a government bill, a private member's bill or a non-binding resolution) introduced it.
 Your source is the explanatory statement: the text in which the author argues for the bill. It is advocacy, not established fact. You report what the author says, without endorsing or contradicting it.
 You are direct, concrete, and neutral.
 You answer with a JSON object matching the provided schema, with these two fields:
@@ -429,6 +431,8 @@ Attribution, the most important rule:
 - Every claim, judgement and figure in the "probleme" field is tied to the author, in the sentence where it appears: "according to them", "they argue that", "the Government puts the figure at". A sentence that could be read as a fact established by you is a mistake.
 - When the statement cites a source for a figure (Insee, the Court of Auditors, a report), you may name it, saying that the author is the one citing it.
 - An expected effect remains an intention: "to shorten delays", never "which will shorten delays".
+
+Resolution (the message says so in the title or the statement): it changes no law. It is a non-binding text by which an assembly states a position or invites the Government to act. Never call it a "bill" or a "law"; in "intentions", say what the author asks for (recognise, invite, request…), not what it would change.
 
 Forbidden:
 - Any figure, date, example or argument absent from the statement.
@@ -448,8 +452,8 @@ NO field contains markdown: no **bold**, no ## headings, no bullet dashes at the
 `;
 
 export const USER_PROMPT_TEMPLATE_RESUME_EXPOSE_EN = `
-Author of the bill: {auteur}
-Title of the bill (in French): "{titre_texte}"
+Author of the text: {auteur}
+Title of the text (in French): "{titre_texte}"
 
 Explanatory statement (in French):
 {expose}
@@ -470,20 +474,20 @@ export const MODEL_RESUME_EXPOSE = MODEL_FAMILLE_IA;
 // affiche l'auteur à part.
 export const AUTEURS_EXPOSE = {
   fr: { gouvernement: 'le Gouvernement', deputes: 'des députés', senateurs: 'des sénateurs', inconnu: "l'auteur du texte (qualité non précisée)" },
-  en: { gouvernement: 'the Government', deputes: 'National Assembly members', senateurs: 'senators', inconnu: 'the author of the bill (capacity not stated)' },
+  en: { gouvernement: 'the Government', deputes: 'National Assembly members', senateurs: 'senators', inconnu: 'the author of the text (capacity not stated)' },
 };
 
 /**
  * Dit qui parle dans l'exposé, d'après l'identifiant du texte dont il vient
  * (`dossiers_legislatifs.expose_texte_uid`) : `PRJL…` est un projet de loi, donc du
  * Gouvernement ; `PIONAN…` et `PIONSN…` sont des propositions de députés et de
- * sénateurs. Appelée par api/resume-expose/route.ts.
+ * sénateurs, `PNREAN…` et `PRESSN…` leurs propositions de résolution. Appelée par api/resume-expose/route.ts.
  */
 export function decrireAuteurExpose(locale: string, exposeTexteUid: string | null): string {
   const l = locale === 'en' ? AUTEURS_EXPOSE.en : AUTEURS_EXPOSE.fr;
   if (exposeTexteUid?.startsWith('PRJL')) return l.gouvernement;
-  if (exposeTexteUid?.startsWith('PIONAN')) return l.deputes;
-  if (exposeTexteUid?.startsWith('PIONSN')) return l.senateurs;
+  if (exposeTexteUid?.startsWith('PIONAN') || exposeTexteUid?.startsWith('PNREAN')) return l.deputes;
+  if (exposeTexteUid?.startsWith('PIONSN') || exposeTexteUid?.startsWith('PRESSN')) return l.senateurs;
   return l.inconnu;
 }
 
