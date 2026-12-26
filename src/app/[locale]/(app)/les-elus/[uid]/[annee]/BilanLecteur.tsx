@@ -358,12 +358,14 @@ export default function BilanLecteur({ cartes, libelles, nomFichier, shareUrl: s
           .bilan-mobile { display: none; }
           .bilan-page { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; overflow-x: clip; --l: 340px; --decal: 105px; }
           .bilan-scene { display: flex; align-items: center; justify-content: center; gap: 24px; width: 100%; }
-          .bilan-pile { position: relative; flex: 1; height: calc(var(--l) * 16 / 9 + var(--l) * 0.06); }
+          /* isolate : sans lui, les z-index des cartes (97 à 100) passent devant la recherche et la barre du haut (50). */
+          .bilan-pile { position: relative; isolation: isolate; flex: 1; height: calc(var(--l) * 16 / 9 + var(--l) * 0.06); }
           .bilan-pile-carte { position: absolute; top: 0; left: 50%; width: var(--l); margin-left: calc(var(--l) / -2); border-radius: 16px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,0.25); cursor: pointer; transform-origin: 50% 100%; filter: saturate(0.35); transition: transform .55s cubic-bezier(.2,.7,.2,1), opacity .55s, filter .55s; }
           .bilan-pile-carte.devant { cursor: default; filter: none; box-shadow: 0 0 0 1px rgba(0,0,0,0.04), 0 28px 70px rgba(0,0,0,0.38); }
           .bilan-pile-voile { position: absolute; inset: 0; background: var(--background); transition: opacity .55s; pointer-events: none; }
           .bilan-page.plein .bilan-pile-voile { background: #111; }
-          .bilan-fleche { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--border); background: var(--background); color: var(--foreground); cursor: pointer; }
+          /* Devant le paquet : sur une tablette, les cartes du fond recouvrent les flèches. */
+          .bilan-fleche { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--border); background: var(--background); color: var(--foreground); cursor: pointer; }
           .bilan-fleche:disabled { opacity: 0.35; cursor: default; }
           .bilan-fermer { display: none; }
           /* Plein écran : API Fullscreen sur ce cadre, ou calque fixe à défaut. */
