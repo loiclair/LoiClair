@@ -38,6 +38,7 @@ next-env.d.ts
 /Docs
 /mockups
 CLAUDE.md
+AGENTS.md
 ARCHITECTURE.md
 BRAND_ID.md
 DECISIONS.md
