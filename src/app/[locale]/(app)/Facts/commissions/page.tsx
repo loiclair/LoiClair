@@ -346,7 +346,7 @@ export default async function CommissionsPage({
                 ? 'inline-flex items-center gap-1 text-xs mt-0.5 font-medium'
                 : 'text-xs mt-0.5 text-muted-foreground'
             }
-            style={p.pctSansCrEcrit >= SEUIL_ALERTE_VIDEO ? { color: '#b45309' } : undefined}
+            style={p.pctSansCrEcrit >= SEUIL_ALERTE_VIDEO ? { color: 'var(--alerte)' } : undefined}
           >
             {p.pctSansCrEcrit >= SEUIL_ALERTE_VIDEO && (
               <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -360,7 +360,7 @@ export default async function CommissionsPage({
           {p.pctSansCrEcrit !== undefined && p.pctSansCrEcrit >= SEUIL_ALERTE_VIDEO && (
             <AlertTriangle
               className="h-3.5 w-3.5 shrink-0"
-              style={{ color: '#b45309' }}
+              style={{ color: 'var(--alerte)' }}
               aria-hidden="true"
             />
           )}

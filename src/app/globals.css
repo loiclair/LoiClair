@@ -195,6 +195,8 @@
   --bandeau-pour: #15803d;
   --bandeau-contre: #b91c1c;
   --bandeau-logo: brightness(0) opacity(0.78);
+  /* Texte et icône d'alerte ambre : le ton foncé ne tenait que 3,3:1 sur les cartes sombres. */
+  --alerte: #b45309;
 }
 
 .dark {
@@ -218,6 +220,7 @@
   --bandeau-pour: #4ade80;
   --bandeau-contre: #f87171;
   --bandeau-logo: brightness(0) invert(1) opacity(0.92);
+  --alerte: #f59e0b;
   --gold: oklch(0.78 0.12 80); /* Or Doux plus clair en dark */
   --background: oklch(0.18 0.005 60); /* Brun très foncé */
   --foreground: oklch(0.96 0.005 80); /* Blanc chaud */

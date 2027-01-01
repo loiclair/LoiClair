@@ -196,7 +196,7 @@ function StatChip({
         {videoWarning?.isAlert && (
           <AlertTriangle
             className="h-3.5 w-3.5 shrink-0"
-            style={{ color: '#b45309' }}
+            style={{ color: 'var(--alerte)' }}
             aria-hidden="true"
           />
         )}
@@ -211,7 +211,7 @@ function StatChip({
       {videoWarning && (
         <span
           className={videoWarning.isAlert ? 'font-medium' : 'text-muted-foreground'}
-          style={videoWarning.isAlert ? { color: '#b45309' } : undefined}
+          style={videoWarning.isAlert ? { color: 'var(--alerte)' } : undefined}
         >
           {videoWarning.text}
         </span>

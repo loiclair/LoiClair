@@ -1944,7 +1944,7 @@ export default function EluProfileClient({
                             ? 'block text-xs font-medium mt-1'
                             : 'block text-xs text-muted-foreground mt-1'
                         }
-                        style={commissionVideoWarning.pctSansCr >= 20 ? { color: '#b45309' } : undefined}
+                        style={commissionVideoWarning.pctSansCr >= 20 ? { color: 'var(--alerte)' } : undefined}
                       >
                         {t('commissionVideoNote', {
                           pct: commissionVideoWarning.pctSansCr,

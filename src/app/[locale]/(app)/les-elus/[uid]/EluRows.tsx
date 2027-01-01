@@ -1289,7 +1289,7 @@ export function FonctionRow({
                       ? 'inline-flex items-center gap-1 text-xs font-medium ml-1.5'
                       : 'text-xs text-muted-foreground ml-1.5'
                   }
-                  style={commissionVideoWarning.pctSansCr >= 20 ? { color: '#b45309' } : undefined}
+                  style={commissionVideoWarning.pctSansCr >= 20 ? { color: 'var(--alerte)' } : undefined}
                 >
                   {commissionVideoWarning.pctSansCr >= 20 && (
                     <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
