@@ -7,8 +7,8 @@ import { Link } from "@/i18n/navigation"
 /**
  * Pièces communes des maquettes de la landing : la surface qui porte une maquette,
  * la carte blanche posée dessus, la ligne grise qui figure du texte, le badge IA, et la
- * mise en page des six sections numérotées (sur-titre, texte d'un côté, maquette de
- * l'autre). Utilisées par `PourVousSection`, `LoiEnClair`, `SectionsBenefices`,
+ * mise en page des six sections illustrées (texte d'un côté, maquette de l'autre).
+ * Utilisées par `PourVousSection`, `LoiEnClair`, `SectionsBenefices`,
  * `LettreSection`, `ActualiteLois` et `FaqAccueil`.
  *
  * Les maquettes ne montrent jamais de texte ou de chiffre inventé qui se lirait comme
@@ -34,10 +34,12 @@ export function Surface({ children, style }: { children: ReactNode; style?: CSSP
 /**
  * Carte blanche posée sur une `Surface`, comme une page du site en miniature.
  * `bordure` colore son filet : doré pour une carte écrite par une IA, comme sur la fiche.
+ * `classe` sert à retirer une carte sur téléphone (`max-sm:hidden`).
  */
-export function Carte({ children, bordure }: { children: ReactNode; bordure?: string }) {
+export function Carte({ children, bordure, classe }: { children: ReactNode; bordure?: string; classe?: string }) {
   return (
     <div
+      className={classe}
       style={{
         borderRadius: 14,
         border: `1px solid ${bordure ?? "var(--border)"}`,
@@ -89,43 +91,19 @@ export function Bande({ ton, children }: { ton: "beige" | "sombre"; children: Re
   return <div className={ton === "sombre" ? "landing-bande-sombre dark" : "landing-bande-beige"}>{children}</div>
 }
 
-/** Marge haute et basse d'une section de l'accueil : beaucoup d'air entre deux bandes. */
-export const MARGE_SECTION = "clamp(5rem, 10vw, 9.5rem)"
+/** Marge haute et basse d'une section de l'accueil. */
+export const MARGE_SECTION = "clamp(3rem, 6vw, 6rem)"
 
 /**
- * Sur-titre d'une section : son numéro en gris, puis son nom en petites capitales de la
- * couleur primaire (« 01 Pour vous »). Lu par `SectionIllustree`, `LettreSection` et
- * `FaqAccueil`.
- */
-export function SurTitre({ numero, libelle }: { numero: number; libelle: string }) {
-  return (
-    <p
-      className="flex items-center"
-      style={{ gap: "0.6rem", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--primary)" }}
-    >
-      <span className="text-muted-foreground" style={{ fontVariantNumeric: "tabular-nums" }}>
-        {String(numero).padStart(2, "0")}
-      </span>
-      {libelle}
-    </p>
-  )
-}
-
-/**
- * Section illustrée et numérotée : sur-titre (`numero`, `surTitre`), titre et texte d'un
- * côté, la maquette de l'autre, à partir de `lg`. `inverse` met la maquette à gauche,
- * pour alterner d'une section à la suivante. En dessous de `lg`, le texte passe toujours
- * au-dessus de la maquette.
+ * Section illustrée : titre et texte d'un côté, la maquette de l'autre, à partir de `lg`.
+ * `inverse` met la maquette à gauche, pour alterner d'une section à la suivante. En
+ * dessous de `lg`, le texte passe toujours au-dessus de la maquette.
  */
 export function SectionIllustree({
-  numero,
-  surTitre,
   texte,
   visuel,
   inverse = false,
 }: {
-  numero: number
-  surTitre: string
   texte: ReactNode
   visuel: ReactNode
   inverse?: boolean
@@ -134,11 +112,10 @@ export function SectionIllustree({
     <section className="max-w-[90rem] mx-auto px-10 lg:px-20" style={{ paddingBlock: MARGE_SECTION }}>
       <div
         className="grid grid-cols-1 lg:grid-cols-2 lg:items-center"
-        style={{ gap: "2.5rem clamp(2.5rem, 5vw, 5rem)" }}
+        style={{ gap: "1.75rem clamp(2.5rem, 5vw, 5rem)" }}
       >
         <div className={inverse ? "lg:order-2" : undefined} style={{ minWidth: 0 }}>
-          <SurTitre numero={numero} libelle={surTitre} />
-          <div style={{ marginTop: "0.75rem" }}>{texte}</div>
+          {texte}
         </div>
         <div className={inverse ? "lg:order-1" : undefined} style={{ minWidth: 0 }}>
           {visuel}
@@ -150,18 +127,22 @@ export function SectionIllustree({
 
 /**
  * Colonne de texte d'une section illustrée : titre, paragraphe, ligne au cadenas
- * facultative (`garde`, ce qui reste sur l'appareil du lecteur), puis un ou deux liens.
+ * facultative (`garde`, ce qui reste sur l'appareil du lecteur), puis ses actions, toutes
+ * facultatives : des liens (`liens`), ou un bouton déjà rendu (`action`) quand le geste
+ * n'ouvre pas une page.
  */
 export function TexteSection({
   titre,
   texte,
   garde,
-  liens,
+  liens = [],
+  action,
 }: {
   titre: string
   texte: string
   garde?: string
-  liens: { libelle: string; href: string }[]
+  liens?: { libelle: string; href: string }[]
+  action?: ReactNode
 }) {
   return (
     <>
@@ -173,23 +154,21 @@ export function TexteSection({
       </p>
       {garde && (
         <p className="flex items-start text-muted-foreground" style={{ gap: "0.5rem", marginTop: "1rem", maxWidth: "34rem", fontSize: "0.875rem", lineHeight: 1.55 }}>
-          <LockKeyhole aria-hidden style={{ width: 16, height: 16, flex: "none", marginTop: "0.15rem", color: "var(--primary)" }} />
+          <LockKeyhole aria-hidden style={{ width: 16, height: 16, flex: "none", marginTop: "0.15rem", color: "var(--accueil-lien)" }} />
           {garde}
         </p>
       )}
-      <div className="flex flex-wrap" style={{ gap: "0.5rem 1.75rem", marginTop: "1.25rem" }}>
-        {liens.map(({ libelle, href }) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex items-center hover:underline"
-            style={{ gap: 6, fontSize: "0.9375rem", fontWeight: 600, color: "var(--primary)" }}
-          >
-            {libelle}
-            <ArrowRight aria-hidden style={{ width: 16, height: 16 }} />
-          </Link>
-        ))}
-      </div>
+      {(liens.length > 0 || action) && (
+        <div className="flex flex-wrap" style={{ gap: "0 1.75rem", marginTop: "0.6rem" }}>
+          {liens.map(({ libelle, href }) => (
+            <Link key={href} href={href} className="accueil-lien">
+              {libelle}
+              <ArrowRight aria-hidden />
+            </Link>
+          ))}
+          {action}
+        </div>
+      )}
     </>
   )
 }

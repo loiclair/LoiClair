@@ -745,9 +745,16 @@
   background-image: url("/images/landing/motif-accueil-clair.svg");
   background-size: 480px 360px;
 }
-/* En thème clair seulement : posée sans condition, elle remplacerait aussi celle du thème
-   sombre, qu'il aurait fallu recopier ici. */
-:root:not(.dark) .landing-page { --muted-foreground: #6B635C; }
+/* En thème clair seulement : posées sans condition, ces valeurs remplaceraient aussi celles
+   du thème sombre, qu'il aurait fallu recopier ici. Le texte posé sur le teal vif (boutons)
+   y passe au brun du pied de page : blanc, il ne faisait que 2,2:1. */
+:root:not(.dark) .landing-page { --muted-foreground: #6B635C; --primary-foreground: #1C1917; }
+/* Couleur des liens de l'accueil : le teal foncé du logo en clair, le teal vif, lisible sur
+   fond sombre, dans le thème sombre et dans les bandes `.dark`. Le teal vif du site ne fait
+   que 2:1 sur le crème et le beige. Déclarée aussi sur la bande : une variable se calcule là
+   où elle est posée, et la bande hériterait sinon du teal foncé de la page. */
+:root:not(.dark) .landing-page { --accueil-lien: var(--surtitre); }
+.dark .landing-page, .landing-page .landing-bande-sombre { --accueil-lien: var(--primary); }
 .dark .landing-page {
   background-color: var(--background);
   background-image: url("/images/landing/motif-accueil-sombre.svg");
@@ -763,6 +770,30 @@
 .dark .landing-bande-beige .landing-surface { background-color: var(--background); }
 .landing-bande-sombre { background-color: var(--background); color: var(--foreground); }
 .dark .landing-bande-sombre { background-color: oklch(0.13 0.005 60); }
+
+/* Lien d'une section de l'accueil, ou bouton qui en a l'allure (`BoutonMesElus.tsx`) : 44 px
+   de haut pour le doigt. */
+.accueil-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--accueil-lien);
+  cursor: pointer;
+}
+.accueil-lien svg { width: 16px; height: 16px; flex: none; }
+@media (hover: hover) {
+  .accueil-lien:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+/* Lien au milieu d'une phrase (FAQ) : la marge intérieure d'un élément en ligne agrandit la
+   zone de tap sans écarter les lignes. */
+.accueil-lien-phrase { padding-block: 13px; text-decoration: underline; }
+/* Badge IA d'un titre de section : zone de tap de 44 px sans grossir le badge. */
+.accueil-badge-ia a { position: relative; }
+.accueil-badge-ia a::after { content: ""; position: absolute; inset: -14px -4px; }
 
 /* Pastilles de thème du hero (`HeroSearch.tsx`) : fond et contour teintés de teal pour
    qu'elles se lisent comme des boutons, texte en couleur de texte (le teal sur fond pâle
@@ -984,6 +1015,10 @@
    s'y ajouter, seule la plus grande compte. */
 .carte-nl form { margin-top: 32px; }
 
+/* Exemple d'adresse du formulaire (`NewsletterForm.tsx`), sur le blanc du champ dans les
+   deux thèmes : 4,8:1, contre 3,4:1 pour la demi-teinte par défaut. */
+.nl-champ::placeholder { color: #78716C; opacity: 1; }
+
 /* Page /newsletter : une colonne sur téléphone, la carte en premier ; deux dès
    820 px de contenu, texte à gauche et carte à droite. La bascule suit la largeur
    du contenu (`.nl-page` est le conteneur), pas celle de l'écran. */
@@ -991,9 +1026,10 @@
 /* Numéro de « Qui est concerné » dans la liste des rubriques : un or plus marqué
    que `--gold` dans chaque thème, plus foncé en clair, plus clair en sombre. Un or
    fixe (#B8862F) ressortait en clair mais paraissait plus terne que les autres
-   numéros en sombre. Une variable, parce qu'un style en ligne ne suit pas le thème. */
-:root { --nl-or-fort: #B8862F; }
-.dark { --nl-or-fort: #F0CF84; }
+   numéros en sombre. Une variable, parce qu'un style en ligne ne suit pas le thème.
+   `--nl-erreur` : message d'erreur du formulaire hors de la carte (`NewsletterForm.tsx`). */
+:root { --nl-or-fort: #B8862F; --nl-erreur: #B91C1C; }
+.dark { --nl-or-fort: #F0CF84; --nl-erreur: #EF4444; }
 .nl-grille { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1120px; padding: 32px 0 64px; }
 /* Sur une colonne, la carte garde sa largeur d'ordinateur au plus : étirée sur une
    tablette, elle laissait un grand vide à droite d'un formulaire plafonné à 30rem. */
@@ -1008,7 +1044,7 @@
 /* « L'élu du jour » (`EluDuJour.tsx`) : boutons qui se soulèvent, lignes d'activité qui
    s'éclairent, logo du groupe. Le survol ne vaut qu'avec un vrai pointeur : au doigt, il resterait
    collé après le tap, qui n'a que l'enfoncement. */
-.elu-jour-bouton { transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease; }
+.elu-jour-bouton { min-height: 44px; transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease; }
 .elu-jour-bouton svg { transition: transform 180ms ease, color 180ms ease; }
 .elu-jour-bouton:active { transform: scale(0.97); }
 .elu-jour-fait { transition: background-color 180ms ease; }

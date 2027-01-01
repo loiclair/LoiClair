@@ -144,7 +144,7 @@ export function CarrouselActualite({
         disabled={eteinte}
         aria-label={sens === 1 ? suivant : precedent}
         className="flex items-center justify-center rounded-full border bg-card"
-        style={{ width: 36, height: 36, opacity: eteinte ? 0.35 : 1, cursor: eteinte ? "default" : "pointer" }}
+        style={{ width: 44, height: 44, opacity: eteinte ? 0.35 : 1, cursor: eteinte ? "default" : "pointer" }}
       >
         <Icone aria-hidden style={{ width: 18, height: 18 }} />
       </button>
@@ -182,7 +182,7 @@ export function CarrouselActualite({
             aria-label={arrete || !mouvement ? reprendre : arreter}
             aria-pressed={arrete}
             className="flex items-center justify-center rounded-full border bg-card"
-            style={{ width: 36, height: 36, opacity: !mouvement || positions <= 1 ? 0.35 : 1, cursor: "pointer" }}
+            style={{ width: 44, height: 44, opacity: !mouvement || positions <= 1 ? 0.35 : 1, cursor: "pointer" }}
           >
             {arrete || !mouvement ? <Play aria-hidden style={{ width: 15, height: 15 }} /> : <Pause aria-hidden style={{ width: 15, height: 15 }} />}
           </button>
@@ -209,7 +209,7 @@ export function CarrouselActualite({
       </ul>
       {/* La rangée de points garde sa hauteur avant la mesure, et quand tout tient à
         l'écran : apparue après coup, elle poussait vers le bas tout ce qui la suit. */}
-      <div className="flex justify-center" style={{ gap: 6, marginTop: "1rem", minHeight: 24 }}>
+      <div className="flex justify-center" style={{ gap: 6, marginTop: "0.375rem", minHeight: 44 }}>
         {positions > 1 &&
           Array.from({ length: positions }, (_, i) => (
             <button
@@ -218,10 +218,10 @@ export function CarrouselActualite({
               onClick={() => aller(i)}
               aria-label={point.replace("{n}", String(i + 1))}
               aria-current={i === active ? "true" : undefined}
-              // Une zone de clic de 24 px autour d'un point de 8 : un point seul serait
-              // trop petit pour un doigt.
+              // Une zone de 44 px de haut autour d'un point de 8, mais de 24 de large : à 44,
+              // dix points ne tiendraient pas sur un téléphone.
               className="flex items-center justify-center"
-              style={{ width: i === active ? 32 : 24, height: 24, padding: 0, cursor: "pointer" }}
+              style={{ width: i === active ? 32 : 24, height: 44, padding: 0, cursor: "pointer" }}
             >
               <span
                 style={{

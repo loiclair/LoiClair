@@ -9,6 +9,7 @@ import { GroupLogoImage } from "@/components/ui/GroupLogoImage"
 import { Link } from "@/i18n/navigation"
 import { AIBadgeTitre } from "@/app/[locale]/(app)/dossiers-legislatifs/[uid]/resume-ia/AICardElements"
 import { fragmentElu, seanceVersSlug } from "@/app/[locale]/(app)/dossiers-legislatifs/[uid]/debats/seance-slug"
+import { EnteteActualite } from "./EnteteActualite"
 import { TrouverLeVotre } from "./TrouverLeVotre"
 import { lireEluDuJour } from "@/lib/elu-du-jour"
 import { formatJourNu } from "@/lib/jour-paris"
@@ -17,10 +18,6 @@ import { appellation, buildMailto, type Locale } from "@/lib/mailto"
 import { SCRUTIN_COLORS } from "@/lib/scrutin-affichage"
 import { libelleTheme } from "@/lib/themes-dossiers"
 import { titreDossier, titreTraduit } from "@/lib/titre-dossier"
-
-/** Teintes des trois sujets, dans l'ordre : prises dans la palette apolitique
- *  (`BRAND_ID.md` §8), en fond pâle sous un texte à la couleur normale. */
-const TEINTES_THEMES = ["var(--primary)", "var(--gold)", "var(--element-quiz)"]
 
 /** Couleurs de l'ⓘ sur le fond d'une carte, celles par défaut visant un bandeau sombre. */
 const COULEURS_INFO = { repos: "var(--muted-foreground)", actif: "var(--foreground)" }
@@ -83,7 +80,7 @@ function Fait({ href, icone: Icone, intitule, date, mention, titre }: {
           {titre.charAt(0).toUpperCase() + titre.slice(1)}
         </span>
       </span>
-      <ArrowRight aria-hidden className="elu-jour-fleche" style={{ width: 16, height: 16, flex: "none", color: "var(--primary)" }} />
+      <ArrowRight aria-hidden className="elu-jour-fleche" style={{ width: 16, height: 16, flex: "none", color: "var(--accueil-lien)" }} />
     </Link>
   )
 }
@@ -193,16 +190,7 @@ export async function EluDuJour({ locale }: { locale: string }) {
       className="max-w-[90rem] mx-auto px-10 lg:px-20"
       style={{ paddingBottom: "clamp(3rem, 6vw, 5rem)" }}
     >
-      {/* Même en-tête que « Les lois dans l'actualité » : titre et règle sur une ligne. */}
-      <h2 style={{ fontSize: "1rem", lineHeight: 1.5, fontWeight: 400 }}>
-        <span style={{ fontWeight: 700, fontSize: "1.0625rem", letterSpacing: "-0.01em" }}>{t("titre")}</span>
-        {titresTraduits && (
-          <span style={{ display: "inline-block", marginLeft: 8, verticalAlign: "1px" }}>
-            <AIBadgeTitre pluriel />
-          </span>
-        )}
-        <span className="text-muted-foreground"> · {t("sousTitre")}</span>
-      </h2>
+      <EnteteActualite titre={t("titre")} sousTitre={t("sousTitre")} badge={titresTraduits ? <AIBadgeTitre pluriel /> : null} />
 
       <div
         className={`elu-jour-carte${aDesFaits ? " elu-jour-carte-faits lg:grid-cols-2" : ""} border bg-card grid grid-cols-1`}
@@ -224,7 +212,8 @@ export async function EluDuJour({ locale }: { locale: string }) {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between" style={{ flex: 1, minWidth: 0, gap: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <h3 style={{ fontSize: "1.25rem", lineHeight: 1.25, fontWeight: 700, letterSpacing: "-0.01em" }}>
-                  <Link href={fiche} prefetch={false} className="hover:underline">{nom}</Link>
+                  {/* La marge intérieure agrandit la zone de tap sans écarter les lignes. */}
+                  <Link href={fiche} prefetch={false} className="hover:underline" style={{ paddingBlock: 10 }}>{nom}</Link>
                 </h3>
                 <p style={{ marginTop: 3, fontSize: 14, lineHeight: 1.4 }}>{role}</p>
                 {elu.groupe && !logo && (
@@ -258,31 +247,16 @@ export async function EluDuJour({ locale }: { locale: string }) {
             <div style={{ marginTop: 18 }}>
               <p className="flex items-center" style={{ gap: 7, fontSize: 14, fontWeight: 700 }}>
                 {tElus("themesPredilectionTitre")}
-                <InfoBulle ariaLabel={tElus("infoBulleAria")} texte={tElus("themesPredilectionInfo")} couleurs={COULEURS_INFO} />
+                <InfoBulle ariaLabel={tElus("infoBulleAria")} texte={tElus("themesPredilectionInfo")} couleurs={COULEURS_INFO} grandeCible />
               </p>
               {/* Des étiquettes, plus petites et sans contour : elles ne doivent pas peser
                   autant que les boutons, juste en dessous. */}
               <ul className="flex flex-wrap" style={{ gap: 6, marginTop: 8, padding: 0, listStyle: "none" }}>
-                {elu.themes.map((theme, i) => {
-                  const teinte = TEINTES_THEMES[i % TEINTES_THEMES.length]
-                  return (
-                    <li
-                      key={theme}
-                      className="flex items-center"
-                      style={{
-                        gap: 6,
-                        borderRadius: 6,
-                        padding: "2px 8px",
-                        fontSize: 12.5,
-                        lineHeight: 1.5,
-                        backgroundColor: `color-mix(in srgb, ${teinte} 10%, transparent)`,
-                      }}
-                    >
-                      <span aria-hidden style={{ width: 6, height: 6, flex: "none", borderRadius: 999, backgroundColor: teinte }} />
-                      {libelleTheme(theme, tThemes)}
-                    </li>
-                  )
-                })}
+                {elu.themes.map((theme) => (
+                  <li key={theme} className="bg-muted" style={{ borderRadius: 6, padding: "2px 8px", fontSize: 12.5, lineHeight: 1.5 }}>
+                    {libelleTheme(theme, tThemes)}
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -366,7 +340,7 @@ export async function EluDuJour({ locale }: { locale: string }) {
                   <Taux
                     valeur={pourcent(participation.taux / 100, decimales)}
                     intitule={t("participation")}
-                    info={<InfoBulle ariaLabel={tElus("infoBulleAria")} texte={tElus("tooltipVotesFinaux")} couleurs={COULEURS_INFO} />}
+                    info={<InfoBulle ariaLabel={tElus("infoBulleAria")} texte={tElus("tooltipVotesFinaux")} couleurs={COULEURS_INFO} grandeCible />}
                     part={participation.taux / 100}
                     repere={participation.moyenne != null ? participation.moyenne / 100 : null}
                     moyenne={participation.moyenne != null ? moyenne(pourcent(participation.moyenne / 100, decimales)) : null}

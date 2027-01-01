@@ -391,7 +391,7 @@
     }
   },
   "landing": {
-    "heroPunchline": "LoiClair suit les lois de leur dépôt à leur application, produit des résumés de textes clairs et concis depuis les sources publiques avec l'aide de l'IA, ainsi que des analyses de l'activité des députés et sénateurs qui les votent. <b>On rend les lois claires. À vous de juger.</b>",
+    "heroPunchline": "LoiClair résume les textes de loi à partir des sources publiques, avec l'aide de l'IA, et suit l'activité des députés et sénateurs qui les votent. <b>On rend les lois claires. À vous de juger.</b>",
     "s5SourcesLabel": "Nos sources",
     "s5LogoAnLabel": "Assemblée nationale",
     "s5LogoSenatLabel": "Sénat",
@@ -423,29 +423,13 @@
       "gratuit": "Gratuit, sans compte",
       "nonPartisan": "Non partisan"
     },
-    "methode": {
-      "loisTexte": "On relie chaque dossier à son texte officiel, tel que publié par l'Assemblée, le Sénat ou Légifrance. Une IA le résume avec des instructions strictes et publiques, les mêmes pour tous les textes. Chaque résumé est signalé comme écrit par une IA, porte un lien vers le modèle, les instructions et les paramètres utilisés, et indique le texte officiel qu'il résume, qui seul fait foi.",
-      "chiffresTexte": "On part des données que publient l'Assemblée, le Sénat, le Gouvernement et Légifrance, dans un périmètre toujours écrit : quels textes, quels élus, depuis quelle date. La même formule s'applique chaque jour, publiée sur la page de chaque chiffre, et chaque page dit à côté du résultat ce que le chiffre ne mesure pas."
-    },
-    "regles": {
-      "calculTitre": "Aucun chiffre n'est généré par une IA.",
-      "calculTexte": "Une formule publiée les recalcule chaque jour, depuis les données officielles.",
-      "iaTitre": "Tout texte généré par une IA est signalé.",
-      "iaTexte": "Et accompagné du texte officiel qu'il résume."
-    },
-    "nEstPas": {
-      "opinionTexte": "On traduit sans éditorialiser : aucun commentaire de l'actualité, aucune consigne de vote.",
-      "officielTexte": "Pour toute portée juridique, les textes publiés par les institutions font foi.",
-      "jugementTexte": "Nos indicateurs décrivent une activité publique, pas la valeur d'un élu."
-    },
     "s5SourcesDetail": "Le détail de chaque source",
     "heroTitle": "Les lois qui changent votre quotidien, enfin claires.",
     "loiEnClair": {
       "lien": "Parcourir les textes",
       "aria": "Aperçu des sections d'une fiche de loi",
-      "surTitre": "Les lois",
       "titre": "Comprendre une loi en deux minutes",
-      "texte": "Un projet de loi, c'est souvent des dizaines de pages écrites par et pour des juristes. LoiClair en fait un résumé clair : ce que le texte change, pour qui, et où il en est. Chaque résumé indique le texte officiel qu'il résume, qui seul fait foi."
+      "texte": "Ce que le texte change, pour qui, et où il en est. Chaque résumé indique le texte officiel qu'il résume, qui seul fait foi."
     },
     "maquettes": {
       "methode": "Méthode",
@@ -460,9 +444,8 @@
     },
     "pourVous": {
       "titre": "Ce que les lois changent pour vous",
-      "texte": "Cochez ce qui décrit votre situation : locataire, parent, retraité, étudiant… LoiClair vous montre les textes en cours et les lois récentes qui vous touchent, et dit pourquoi. Ensuite, chaque texte que vous ouvrez vous dit d'abord ce qu'il change pour vous.",
+      "texte": "Cochez votre situation : locataire, parent, retraité, étudiant… LoiClair vous montre les textes en cours et les lois récentes qui vous touchent, et dit pourquoi.",
       "lien": "Décrire ma situation",
-      "surTitre": "Pour vous",
       "garde": "Ce que vous cochez reste sur votre appareil : LoiClair ne le reçoit jamais."
     },
     "s5LogoElectionsLabel": "Résultats des élections",
@@ -486,65 +469,42 @@
       "reprendre": "Reprendre le défilement"
     },
     "debats": {
-      "surTitre": "Les débats",
       "titre": "Des heures de débat, résumées en arguments",
-      "texte": "Ce que disent les défenseurs du texte, ce que lui reprochent ses opposants : les arguments échangés en séance, à l'Assemblée comme au Sénat. Et le compte rendu intégral, séance par séance, pour qui veut tout lire.",
+      "texte": "Sur la fiche d'un texte débattu : les arguments de ses défenseurs et de ses opposants, à l'Assemblée comme au Sénat, et le compte rendu intégral.",
       "lien": "Trouver un texte et son débat"
     },
     "votes": {
-      "surTitre": "Les votes",
       "titre": "Chaque vote, en détail, et facile à partager",
-      "texte": "Pour, contre, abstention : chaque siège de l'hémicycle, la position de chaque groupe, et les élus qui ont voté contre le leur. Vos élus y sont mis en avant. Un vote, un texte, un élu ou un amendement se partage en un geste, avec son image.",
+      "texte": "Chaque siège de l'hémicycle, la position de chaque groupe, et les élus qui ont voté contre le leur. Le tout se partage en un geste, avec son image.",
       "lien": "Voir le dernier vote"
     },
     "chiffres": {
-      "surTitre": "Les chiffres",
       "titre": "L'activité du Parlement, expliquée en chiffres",
-      "texte": "Un tableau de bord simple : onze mesures de la législature, recalculées chaque jour. Et pour aller plus loin, les faits en détail : qui écrit les lois qui passent, combien d'amendements sont adoptés, nos élus votent-ils… Chaque analyse dit sa source, sa méthode et ses limites. Aucun chiffre n'est calculé par une IA.",
+      "texte": "Onze mesures de la législature, recalculées chaque jour, et des analyses détaillées : qui écrit les lois qui passent, combien d'amendements sont adoptés… Chacune dit sa source, sa méthode et ses limites.",
       "lien": "Voir l'état des lieux",
       "lien2": "Explorer les faits"
     },
     "elus": {
-      "surTitre": "Vos élus",
       "titre": "Trouvez vos élus, suivez leurs votes et leur activité",
-      "texte": "Entrez votre code postal : voici votre député et vos sénateurs. Leur vote sur chaque texte, leur présence en commission, leurs amendements et leurs questions au Gouvernement. Un texte vous fait réagir ? Écrivez-leur en deux clics. Ensuite, le détail de chaque vote met leur choix en évidence.",
+      "texte": "Entrez votre code postal : voici votre député et vos sénateurs, leurs votes, leurs amendements et leurs questions au Gouvernement. Écrivez-leur en deux clics.",
       "garde": "Vos élus restent sur votre appareil, comme votre situation.",
       "lien": "Trouver mes élus"
     },
     "faq": {
       "titre": "Questions fréquentes",
       "sousTitre": "Une autre question ? Écrivez-nous à <mail>contact@loiclair.fr</mail>.",
-      "non": "Non.",
       "catLoiclair": "LoiClair",
       "catMethode": "La méthode",
       "catNeutralite": "Neutralité",
       "catDonnees": "Vos données",
-      "soutenirQ": "Comment soutenir LoiClair ?",
-      "soutenirA": "En devenant membre de l'association, gratuitement, ou en parlant du site autour de vous. La page <lien>Soutenir LoiClair</lien> dit aussi les financements que nous refusons.",
-      "sourcesQ": "D'où viennent les informations ?",
-      "sourcesA": "De l'Assemblée nationale, du Sénat, de Légifrance, du Conseil constitutionnel et d'autres sources publiques, relues chaque nuit.",
-      "resumeQ": "Comment LoiClair résume-t-il une loi ?",
-      "iaErreurQ": "L'IA peut-elle se tromper ?",
-      "iaErreurA": "Oui. C'est pourquoi chaque résumé est signalé comme écrit par une IA et indique le texte officiel qu'il résume, qui seul fait foi. Chaque erreur corrigée est publiée, avec sa date.",
-      "chiffresQ": "Comment LoiClair arrive-t-il à ses chiffres ?",
-      "officielQ": "LoiClair est-il un site officiel ?",
-      "jugementQ": "LoiClair juge-t-il les élus ?",
-      "erreurQ": "J'ai trouvé une erreur : comment la signaler ?",
-      "erreurA": "Par le lien « Une idée ? Un problème ? », en bas de chaque page, ou à contact@loiclair.fr. Chaque correction entre au <lien>journal des corrections</lien>, avec sa date et ce qui a changé.",
-      "ecrireQ": "Quand j'écris à un élu, LoiClair voit-il mon message ?",
-      "ecrireA": "Non. Le bouton ouvre votre propre messagerie, adresse de l'élu remplie : le message part de chez vous.",
-      "oui": "Oui.",
       "methodeLien": "Notre méthode",
-      "iaSignaleeQ": "Les textes écrits par une IA sont-ils signalés ?",
-      "calculQ": "Les chiffres sont-ils calculés par une IA ?",
-      "surTitre": "Vos questions",
       "fonctionnement": {
         "q": "Comment ça marche ?",
         "a": "De la donnée brute à une information claire et vérifiable, en sept étapes :",
         "steps": [
           {
             "title": "On part des données officielles",
-            "desc": "Ce que publient l'Assemblée, le Sénat, le Gouvernement et Légifrance."
+            "desc": "Ce que publient l'Assemblée nationale, le Sénat, le Gouvernement, Légifrance, le Conseil constitutionnel et d'autres sources publiques, relu chaque nuit."
           },
           {
             "title": "On recoupe les sources",
@@ -574,27 +534,15 @@
       },
       "equipe": {
         "q": "Qui fait LoiClair, et avec quels moyens ?",
-        "a": "Une association loi 1901 fondée par quatre citoyens bénévoles : pas de salarié, pas d'entreprise, pas de sponsor ni de subvention publique. Ses frais sont aujourd'hui couverts par les dons de ses fondateurs. Côté technique, le site repose sur des briques modernes et éprouvées, choisies pour rester rapides, fiables et économiques à faire tourner :"
-      },
-      "campPolitique": {
-        "q": "Est-ce que LoiClair défend un camp politique ?",
-        "a": "Non. Les chiffres et les résumés sont produits à partir des données officielles des institutions, sans interprétation partisane. L'unique parti pris est que ces données doivent être accessibles à tout le monde."
+        "a": "Une association loi 1901 fondée par quatre citoyens bénévoles : pas de salarié, pas d'entreprise, pas de sponsor ni de subvention publique. Ses frais sont aujourd'hui couverts par les dons de ses fondateurs. Pour la soutenir, devenez membre, gratuitement, ou parlez du site autour de vous : la page <lien>Soutenir LoiClair</lien> dit aussi les financements que nous refusons. Côté technique, le site est open source et repose sur des briques modernes et éprouvées, choisies pour rester rapides, fiables et économiques à faire tourner :"
       },
       "gratuite": {
         "q": "Est-ce que LoiClair est gratuit ?",
-        "a": "Oui, et le restera. Aucune donnée n'est vendue, aucun contenu n'est verrouillé derrière un paywall."
-      },
-      "publicite": {
-        "q": "Y a-t-il de la publicité sur le site ?",
-        "a": "Aucune. Pas de bannières, pas de retargeting, pas de cookies publicitaires."
+        "a": "Oui, et le restera. Pas de compte à créer, aucun contenu verrouillé derrière un paywall, aucune donnée vendue. Aucune publicité non plus : pas de bannières, pas de retargeting, pas de cookies publicitaires."
       },
       "newsletter": {
         "q": "Que deviennent mes données si je m'inscris à la newsletter ?",
         "a": "Votre adresse e-mail est conservée dans notre base de données, hébergée par OVHcloud aux États-Unis, en attendant un serveur en Europe, et chez Resend, le service qui envoie la lettre, lui aussi aux États-Unis. Elle ne sert qu'à vous envoyer la newsletter. Vous pouvez vous désinscrire à tout moment, ou demander sa suppression à contact@loiclair.fr."
-      },
-      "cookies": {
-        "q": "Est-ce que LoiClair utilise des cookies de tracking ?",
-        "a": "Non. Les seuls cookies, sans aucun suivi, retiennent votre choix de langue et servent à la vérification anti-robots des fiches. La fréquentation est mesurée sans cookie (pages consultées, pays, type d'appareil) pour savoir ce qui est lu : aucun profil n'est constitué, aucun suivi n'est fait d'un site à l'autre, et rien n'est recoupé avec votre e-mail si vous êtes abonné. Vos recherches, elles, restent locales à votre appareil."
       },
       "modelesIa": {
         "q": "Pourquoi GPT-6 Luna et Claude Haiku 5.5, et pas d'autres modèles d'IA ?",
@@ -612,18 +560,39 @@
         ],
         "partTitre": "Quitte votre appareil :",
         "part": [
-          "comme sur tout site, votre adresse IP et la page consultée, que voient nos hébergeurs ; la fréquentation est mesurée sans cookie ;",
+          "comme sur tout site, votre adresse IP et la page consultée, que voient nos hébergeurs ;",
           "ce que vous nous envoyez vous-même : votre e-mail pour la newsletter, un signalement, une demande d'adhésion, votre avis sur le site ;",
+          "le message que vous écrivez à un élu, mais par votre propre messagerie : le bouton l'ouvre, adresse de l'élu remplie, et LoiClair ne voit pas ce que vous envoyez ;",
           "votre adresse IP, vue par les sites d'où viennent certaines images : votre navigateur télécharge les photos des élus directement chez l'Assemblée nationale et le Sénat, et les petits logos des journaux cités chez Google."
         ],
-        "fin": "Le détail, prestataire par prestataire, est sur la page <confidentialite>Confidentialité</confidentialite>."
+        "fin": "Le détail, prestataire par prestataire, est sur la page <confidentialite>Confidentialité</confidentialite>.",
+        "cookies": "Aucun cookie de tracking : les seuls cookies retiennent votre choix de langue et servent à la vérification anti-robots des fiches. La fréquentation est mesurée sans cookie (pages consultées, pays, type d'appareil) pour savoir ce qui est lu : aucun profil n'est constitué, aucun suivi n'est fait d'un site à l'autre, et rien n'est recoupé avec votre e-mail si vous êtes abonné."
+      },
+      "resumeIa": {
+        "q": "Comment l'IA résume-t-elle une loi, et peut-elle se tromper ?",
+        "a": "On relie chaque dossier à son texte officiel, tel que publié par l'Assemblée, le Sénat ou Légifrance. Une IA le résume avec des instructions strictes et publiques, les mêmes pour tous les textes. Oui, elle peut se tromper : c'est pourquoi tout texte généré par une IA est signalé. Chaque résumé porte un lien vers le modèle, les instructions et les paramètres utilisés, et indique le texte officiel qu'il résume, qui seul fait foi. Chaque erreur corrigée est publiée, avec sa date."
+      },
+      "chiffres": {
+        "q": "Comment LoiClair arrive-t-il à ses chiffres ?",
+        "a": "Aucun chiffre n'est généré par une IA. On part des données que publient l'Assemblée, le Sénat, le Gouvernement et Légifrance, dans un périmètre toujours écrit : quels textes, quels élus, depuis quelle date. La même formule s'applique chaque jour, publiée sur la page de chaque chiffre, et chaque page dit à côté du résultat ce que le chiffre ne mesure pas."
+      },
+      "parti": {
+        "q": "LoiClair prend-il parti ?",
+        "a": "Non. Les chiffres et les résumés sont produits à partir des données officielles des institutions, sans interprétation partisane. On traduit sans éditorialiser : aucun commentaire de l'actualité, aucune consigne de vote. On ne juge pas non plus les élus : nos indicateurs décrivent une activité publique, pas la valeur d'un élu. L'unique parti pris est que ces données doivent être accessibles à tout le monde."
+      },
+      "officiel": {
+        "q": "LoiClair est-il un site officiel ?",
+        "a": "Non. Pour toute portée juridique, les textes publiés par les institutions font foi."
+      },
+      "erreur": {
+        "q": "J'ai trouvé une erreur : comment la signaler ?",
+        "a": "Par le lien « Une idée ? Un problème ? », en bas de chaque page, ou à contact@loiclair.fr. Chaque correction entre au <lien>journal des corrections</lien>, avec sa date et ce qui a changé."
       }
     },
     "bandeFinale": {
       "titre": "Une loi vous intrigue ? Lisez-la en deux minutes."
     },
     "lettre": {
-      "surTitre": "La lettre du lundi",
       "titre": "La semaine au Parlement, dans votre boîte chaque lundi",
       "texte": "L'essentiel de la semaine parlementaire par e-mail : clair, gratuit et non partisan."
     },

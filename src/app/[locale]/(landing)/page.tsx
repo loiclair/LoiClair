@@ -3,11 +3,11 @@
 // (« Leur année 2026 au Parlement », `BilanAccueil`, cartes d'un élu fictif sur fond
 // sombre), « Les lois dans l'actualité », « L'élu du jour »
 // (un parlementaire en mandat tiré au sort chaque jour), six
-// sections numérotées et illustrées (01 Pour vous, 02 Les lois, 03 Les débats, 04 Les
-// votes, 05 Les chiffres, 06 Vos élus), dont la maquette change de côté d'une section à
-// la suivante, puis 07 « La lettre du lundi » (l'inscription à la newsletter), 08 la FAQ
-// (seule FAQ du site), la bande finale et les sources, juste avant le pied de page. La
-// méthode, qui occupait l'ancien accueil, et les règles de confiance vivent dans la FAQ.
+// sections illustrées (Pour vous, Les lois, Les débats, Les votes, Les chiffres, Vos
+// élus), dont la maquette change de côté d'une section à la suivante, puis « La lettre du
+// lundi » (l'inscription à la newsletter), la FAQ (seule FAQ du site), la bande finale et
+// les sources, juste avant le pied de page. La méthode, qui occupait l'ancien accueil, et les règles de
+// confiance vivent dans la FAQ.
 // Les sections alternent leur fond, crème texturé, beige ou brun profond (`Bande`).
 // Lisent la base : `BilanAccueil` (le bilan est-il figé ?), `ActualiteLois` (dont les votes et les parcours de ses cartes),
 // `EluDuJour`, `VotesSection` (le dernier vote) et `ChiffresSection` (le vrai taux de promulgation).

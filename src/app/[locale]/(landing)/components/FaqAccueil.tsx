@@ -4,26 +4,20 @@ import { ArrowRight } from "lucide-react"
 
 import { Link } from "@/i18n/navigation"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { MARGE_SECTION, STYLE_TITRE_SECTION, SurTitre } from "./Maquettes"
+import { MARGE_SECTION, STYLE_TITRE_SECTION } from "./Maquettes"
 
 /**
- * Section 08 de la landing, la FAQ, seule FAQ du site : le titre, l'adresse de contact et
- * le lien vers la méthode à gauche (collés en haut de l'écran à partir de `md`), les
- * questions en quatre catégories à droite. Rendue par `(landing)/page.tsx`, après « La
- * lettre du lundi ».
+ * La FAQ de la landing, seule FAQ du site : le titre, l'adresse de contact et le lien vers
+ * la méthode à gauche (collés en haut de l'écran à partir de `md`), onze questions en
+ * quatre catégories à droite. Rendue par `(landing)/page.tsx`, après « La lettre du lundi ».
  *
- * Elle a repris la FAQ de `/about`, retirée de cette page (retour d'Alex du 2026-11-22) :
- * ses questions (`landing.faq.fonctionnement`, `equipe`, `campPolitique`, `gratuite`,
- * `publicite`, `newsletter`, `cookies`, `modelesIa`, `appareil`) remplacent leurs
- * doublons de l'accueil, avec leurs compléments (les sept étapes, les briques techniques,
- * ce qui reste sur l'appareil et ce qui le quitte). Elle porte aussi ce que disait la
- * section « Pourquoi nous faire confiance » : les textes de l'ancienne section méthode
- * (`landing.methode.*`), deux des règles (`landing.regles.ia*`, `landing.regles.calcul*`),
- * et « Ce que LoiClair n'est pas » (`landing.nEstPas.*Texte`). « Sans éditorialiser » vit
- * dans la réponse sur le camp politique (D-184).
+ * Une question par sujet : celles qui se recoupaient (publicité, soutien, sources, erreurs
+ * de l'IA, jugement des élus, cookies, message à un élu) sont passées dans la réponse de
+ * leur voisine, sans perdre un fait. « Sans éditorialiser » vit dans la réponse `parti`
+ * (D-184), « open source » dans `equipe`, « sans compte » dans `gratuite`.
  *
- * Questions repliées par défaut, sauf la première. Sans `forceMount`, Radix ne monte pas
- * le contenu d'une question fermée, et les réponses manqueraient au HTML que lisent les
+ * Toutes les questions sont repliées au départ. Sans `forceMount`, Radix ne monte pas le
+ * contenu d'une question fermée, et les réponses manqueraient au HTML que lisent les
  * moteurs de recherche ; montées de force, la classe `[[data-state=closed]>&]:hidden`
  * les cache tant que leur `AccordionContent` est fermé.
  */
@@ -37,26 +31,18 @@ const BRIQUES = ["Next.js", "PostgreSQL", "Coolify", "Python", "GitHub Actions",
 const STYLE_REPONSE = { fontSize: "0.9375rem", lineHeight: 1.6 } as const
 
 export async function FaqAccueil({ locale }: { locale: string }) {
-  const [t, tLanding] = await Promise.all([
-    getTranslations({ locale, namespace: "landing.faq" }),
-    getTranslations({ locale, namespace: "landing" }),
-  ])
+  const t = await getTranslations({ locale, namespace: "landing.faq" })
   // Balise d'une réponse qui devient un lien souligné vers `href`.
   const lien = (href: string) =>
     function LienReponse(chunks: ReactNode) {
       return (
-        <Link href={href} className="underline hover:text-foreground">
+        <Link href={href} className="accueil-lien-phrase hover:text-foreground">
           {chunks}
         </Link>
       )
     }
-  const non = (texte: string) => `${t("non")} ${texte}`
-  const oui = (texte: string) => `${t("oui")} ${texte}`
-  // Une règle, son titre puis sa phrase d'appui (« Aucun chiffre n'est généré par une
-  // IA. Une formule publiée… »).
-  const regle = (cle: "ia" | "calcul") => `${tLanding(`regles.${cle}Titre`)} ${tLanding(`regles.${cle}Texte`)}`
-  // Les questions venues de /about, un objet `{ q, a }` chacune.
-  const venue = (cle: string, reponse?: ReactNode): Pick<Question, "cle" | "question" | "reponse"> => ({
+  // Chaque question est un objet `{ q, a }` de `landing.faq`.
+  const question = (cle: string, reponse?: ReactNode): Pick<Question, "cle" | "question" | "reponse"> => ({
     cle,
     question: t(`${cle}.q`),
     reponse: reponse ?? t(`${cle}.a`),
@@ -67,9 +53,9 @@ export async function FaqAccueil({ locale }: { locale: string }) {
     {
       titre: t("catLoiclair"),
       questions: [
-        venue("gratuite"),
+        question("gratuite"),
         {
-          ...venue("equipe"),
+          ...question("equipe", t.rich("equipe.a", { lien: lien("/nous-aider") })),
           complement: (
             <div className="flex flex-wrap" style={{ gap: 8, marginTop: 12 }}>
               {BRIQUES.map((brique) => (
@@ -80,15 +66,13 @@ export async function FaqAccueil({ locale }: { locale: string }) {
             </div>
           ),
         },
-        venue("publicite"),
-        { cle: "soutenir", question: t("soutenirQ"), reponse: t.rich("soutenirA", { lien: lien("/nous-aider") }) },
       ],
     },
     {
       titre: t("catMethode"),
       questions: [
         {
-          ...venue("fonctionnement"),
+          ...question("fonctionnement"),
           // Les sept étapes, numérotées, de la donnée brute à l'information publiée.
           complement: (
             <ol style={{ display: "grid", gap: 12, marginTop: 14 }}>
@@ -108,29 +92,24 @@ export async function FaqAccueil({ locale }: { locale: string }) {
             </ol>
           ),
         },
-        { cle: "sources", question: t("sourcesQ"), reponse: t("sourcesA") },
-        { cle: "resume", question: t("resumeQ"), reponse: tLanding("methode.loisTexte") },
-        { cle: "iaSignalee", question: t("iaSignaleeQ"), reponse: oui(regle("ia")) },
-        { cle: "iaErreur", question: t("iaErreurQ"), reponse: t("iaErreurA") },
-        { cle: "chiffres", question: t("chiffresQ"), reponse: tLanding("methode.chiffresTexte") },
-        { cle: "calcul", question: t("calculQ"), reponse: non(regle("calcul")) },
-        venue("modelesIa", t.rich("modelesIa.a", { prompts: lien("/documentation/choix-modele-ia") })),
+        question("resumeIa"),
+        question("chiffres"),
+        question("modelesIa", t.rich("modelesIa.a", { prompts: lien("/documentation/choix-modele-ia") })),
       ],
     },
     {
       titre: t("catNeutralite"),
       questions: [
-        venue("campPolitique", `${t("campPolitique.a")} ${tLanding("nEstPas.opinionTexte")}`),
-        { cle: "officiel", question: t("officielQ"), reponse: non(tLanding("nEstPas.officielTexte")) },
-        { cle: "jugement", question: t("jugementQ"), reponse: non(tLanding("nEstPas.jugementTexte")) },
-        { cle: "erreur", question: t("erreurQ"), reponse: t.rich("erreurA", { lien: lien("/documentation/corrections") }) },
+        question("parti"),
+        question("officiel"),
+        question("erreur", t.rich("erreur.a", { lien: lien("/documentation/corrections") })),
       ],
     },
     {
       titre: t("catDonnees"),
       questions: [
         {
-          ...venue("appareil"),
+          ...question("appareil"),
           // Deux listes plutôt qu'un paragraphe : le lecteur cherche d'un coup d'œil si une
           // donnée précise part ou reste. Chaque ligne décrit le code tel qu'il est ; un
           // envoi ajouté au site doit s'y ajouter.
@@ -146,13 +125,12 @@ export async function FaqAccueil({ locale }: { locale: string }) {
                   </ul>
                 </div>
               ))}
+              <p>{t("appareil.cookies")}</p>
               <p>{t.rich("appareil.fin", { confidentialite: lien("/confidentialite") })}</p>
             </div>
           ),
         },
-        { cle: "ecrire", question: t("ecrireQ"), reponse: t("ecrireA") },
-        venue("cookies"),
-        venue("newsletter"),
+        question("newsletter"),
       ],
     },
   ]
@@ -164,15 +142,13 @@ export async function FaqAccueil({ locale }: { locale: string }) {
           en une colonne, le titre défile avec le reste. `top` fixe : Safari ne recalcule
           pas la contrainte d'un `sticky` dont le `top` change (ARCHITECTURE.md §Pièges). */}
         <div className="md:sticky" style={{ top: "5.5rem", alignSelf: "start", minWidth: 0 }}>
-          {/* Section numérotée comme les autres (retour d'Alex du 2026-11-22). */}
-          <SurTitre numero={8} libelle={t("surTitre")} />
-          <h2 className="text-balance" style={{ ...STYLE_TITRE_SECTION, marginTop: "0.75rem" }}>
+          <h2 className="text-balance" style={STYLE_TITRE_SECTION}>
             {t("titre")}
           </h2>
           <p className="text-muted-foreground" style={{ marginTop: "0.9rem", fontSize: "1.0625rem", lineHeight: 1.6 }}>
             {t.rich("sousTitre", {
               mail: (chunks) => (
-                <a href="mailto:contact@loiclair.fr" className="underline hover:text-foreground">
+                <a href="mailto:contact@loiclair.fr" className="accueil-lien-phrase hover:text-foreground">
                   {chunks}
                 </a>
               ),
@@ -181,21 +157,21 @@ export async function FaqAccueil({ locale }: { locale: string }) {
           {/* Le lien de l'ancienne section « Pourquoi nous faire confiance ». */}
           <Link
             href="/about"
-            className="inline-flex items-center hover:underline"
-            style={{ marginTop: "1rem", gap: 6, fontSize: "0.9375rem", fontWeight: 600, color: "var(--primary)" }}
+            className="accueil-lien"
+            style={{ marginTop: "0.4rem" }}
           >
             {t("methodeLien")}
-            <ArrowRight aria-hidden style={{ width: 16, height: 16 }} />
+            <ArrowRight aria-hidden />
           </Link>
         </div>
         <div className="md:col-span-2" style={{ display: "flex", flexDirection: "column", gap: "2.25rem", minWidth: 0 }}>
-          {categories.map(({ titre, questions }, ci) => (
+          {categories.map(({ titre, questions }) => (
             <div key={titre}>
-              <h3 style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--primary)" }}>{titre}</h3>
-              <Accordion type="multiple" defaultValue={ci === 0 ? [questions[0].cle] : undefined} style={{ marginTop: "0.6rem" }}>
+              <h3 style={{ fontSize: "1.25rem", fontWeight: 700, lineHeight: 1.3, letterSpacing: "-0.02em" }}>{titre}</h3>
+              <Accordion type="multiple" style={{ marginTop: "0.6rem" }}>
                 {questions.map(({ cle, question, reponse, complement }) => (
                   <AccordionItem key={cle} value={cle} className="border-t border-b-0 last:border-b border-foreground/15">
-                    <AccordionTrigger className="font-semibold hover:no-underline" style={{ paddingBlock: "1.05rem", fontSize: "1.0625rem", lineHeight: 1.4 }}>
+                    <AccordionTrigger niveau="h4" className="font-semibold hover:no-underline" style={{ paddingBlock: "1.05rem", fontSize: "1.0625rem", lineHeight: 1.4 }}>
                       {question}
                     </AccordionTrigger>
                     <AccordionContent forceMount className="[[data-state=closed]>&]:hidden">

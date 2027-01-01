@@ -1,7 +1,7 @@
 "use client"
 
 import { Link, useRouter } from "@/i18n/navigation"
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import {
   ArrowRight,
@@ -19,10 +19,10 @@ import {
  * Contenu du hero de la landing, sur une colonne centrée : le titre, le paragraphe de
  * présentation, une grande barre de recherche, puis cinq sujets du quotidien qui ouvrent
  * la liste des textes filtrée par thème, suivis de « Tous les thèmes » et de leur nombre
- * (`nbThemes`, `null` sans base), qui ouvre la liste menu Thème déplié. Les quatre
- * preuves courtes (gratuit, sources, non partisan, open source) sont dans la carte de
- * fin, `BandeFinale.tsx`. Rendu par `Hero.tsx`, qui lui passe les sujets (`sujets`) et
- * le nombre de thèmes (`nbThemes`).
+ * (`nbThemes`, `null` sans base), qui ouvre la liste menu Thème déplié. Rendu par
+ * `Hero.tsx`, qui lui passe les sujets (`sujets`) et le nombre de thèmes (`nbThemes`). Les
+ * quatre preuves courtes (gratuit, sources, non partisan, open source) sont dans la carte
+ * de fin, `BandeFinale.tsx`.
  *
  * La recherche ne cherche rien ici : elle ouvre `/dossiers-legislatifs#q=…`, dont
  * `DossiersResultsClient` joue la requête au montage. La requête reste dans le hash,
@@ -31,17 +31,32 @@ import {
  * Client pour la saisie et pour l'effet de frappe des exemples.
  */
 
+const MOINS_ANIMATIONS = "(prefers-reduced-motion: reduce)"
+
+/** Suit la préférence du lecteur pour moins d'animations. */
+function abonnerMoinsAnimations(rappel: () => void) {
+  const requete = window.matchMedia(MOINS_ANIMATIONS)
+  requete.addEventListener("change", rappel)
+  return () => requete.removeEventListener("change", rappel)
+}
+
 /**
- * Les exemples qui s'écrivent seuls dans la barre. `enPause` arrête les minuteurs tant que
- * l'effet est masqué (champ rempli ou au focus) : sinon le composant se redessine toutes
- * les 30 à 60 ms pour un texte que personne ne voit.
+ * Les exemples qui s'écrivent seuls dans la barre, en boucle. Qui demande moins
+ * d'animations a le premier exemple d'emblée, sans frappe ni curseur (`fixe`). `enPause`
+ * arrête les minuteurs tant que l'effet est masqué (champ rempli ou au focus) : sinon le
+ * composant se redessine toutes les 30 à 60 ms pour un texte que personne ne voit.
  */
-function useTypewriter(words: string[], enPause: boolean): string {
+function useTypewriter(words: string[], enPause: boolean): { texte: string; fixe: boolean } {
   const [displayed, setDisplayed] = useState("")
   const [i, setI] = useState(0)
   const [phase, setPhase] = useState<"typing" | "holding" | "deleting">("typing")
+  const fixe = useSyncExternalStore(
+    abonnerMoinsAnimations,
+    () => window.matchMedia(MOINS_ANIMATIONS).matches,
+    () => false,
+  )
   useEffect(() => {
-    if (!words.length || enPause) return
+    if (!words.length || fixe || enPause) return
     const w = words[i % words.length]
     if (phase === "typing") {
       if (displayed.length < w.length) {
@@ -62,8 +77,8 @@ function useTypewriter(words: string[], enPause: boolean): string {
     }
     setI((x) => (x + 1) % words.length)
     setPhase("typing")
-  }, [displayed, phase, i, words, enPause])
-  return displayed
+  }, [displayed, phase, i, words, enPause, fixe])
+  return { texte: fixe ? words[0] : displayed, fixe }
 }
 
 /**
@@ -88,9 +103,11 @@ const ICONES_SUJETS: Record<SujetHero["icone"], LucideIcon> = {
 // Taille commune des pastilles de sujet et de « Tous les thèmes » : 14 px et marges
 // serrées sur téléphone, pour en tenir deux par ligne dans les 310 px utiles d'un écran
 // de 390 px ; 15 px au bureau. En `clamp`, pour la même raison que la barre ci-dessous.
+// 44 px de haut, pour le doigt.
 const STYLE_PASTILLE = {
   gap: "0.4rem",
-  padding: "0.5rem clamp(0.75rem, 1.2vw, 0.95rem)",
+  minHeight: 44,
+  paddingInline: "clamp(0.75rem, 1.2vw, 0.95rem)",
   fontSize: "clamp(0.875rem, 0.25vw + 0.8rem, 0.9375rem)",
   fontWeight: 500,
   lineHeight: 1.2,
@@ -120,7 +137,7 @@ export function HeroSearch({ sujets, nbThemes }: { sujets: SujetHero[]; nbThemes
   const router = useRouter()
   const [valeur, setValeur] = useState("")
   const [focus, setFocus] = useState(false)
-  const displayed = useTypewriter(words, !!valeur || focus)
+  const { texte: exemple, fixe: exempleFixe } = useTypewriter(words, !!valeur || focus)
 
   function chercher(e: FormEvent) {
     e.preventDefault()
@@ -178,8 +195,9 @@ export function HeroSearch({ sujets, nbThemes }: { sujets: SujetHero[]; nbThemes
           className="absolute top-1/2 -translate-y-1/2 text-muted-foreground"
           style={{ left: 22, width: 22, height: 22, pointerEvents: "none" }}
         />
-        {/* La bordure suit le focus par un état, `focus-within` en classe Tailwind étant
-          de ceux qui déraillent sur Safari. */}
+        {/* La bordure et l'anneau suivent le focus par un état, les classes Tailwind de focus
+          étant de celles qui déraillent sur Safari. L'anneau est un `outline`, qui ne décale
+          rien : une ombre à variable CSS n'est pas fiable sur Safari. */}
         <input
           type="text"
           value={valeur}
@@ -189,14 +207,16 @@ export function HeroSearch({ sujets, nbThemes }: { sujets: SujetHero[]; nbThemes
           aria-label={t("searchLabel")}
           enterKeyHint="search"
           autoComplete="off"
-          className="w-full rounded-full border bg-card shadow-sm outline-none"
+          className="w-full rounded-full border bg-card shadow-sm"
           style={{
             height: HAUTEUR_BARRE,
             paddingLeft: 58,
             paddingRight: MARGE_DROITE,
             fontSize: POLICE_BARRE,
             fontWeight: 500,
-            borderColor: focus ? "var(--primary)" : undefined,
+            borderColor: focus ? "var(--accueil-lien)" : undefined,
+            outline: focus ? "2px solid var(--accueil-lien)" : "none",
+            outlineOffset: 2,
             transition: "border-color 150ms",
           }}
         />
@@ -219,11 +239,13 @@ export function HeroSearch({ sujets, nbThemes }: { sujets: SujetHero[]; nbThemes
               overflow: "hidden",
             }}
           >
-            <span className="font-medium text-foreground">{displayed}</span>
-            <span
-              className="inline-block w-[2px] h-[1em] bg-primary align-text-bottom ml-px"
-              style={{ animation: "blink-cursor 1s steps(1) infinite" }}
-            />
+            <span className="font-medium text-foreground">{exemple}</span>
+            {!exempleFixe && (
+              <span
+                className="inline-block w-[2px] h-[1em] bg-primary align-text-bottom ml-px"
+                style={{ animation: "blink-cursor 1s steps(1) infinite" }}
+              />
+            )}
           </span>
         )}
         <button
@@ -242,17 +264,15 @@ export function HeroSearch({ sujets, nbThemes }: { sujets: SujetHero[]; nbThemes
           const Icone = ICONES_SUJETS[icone]
           return (
             <li key={slug}>
-              {/* Teinte et survol dans `.landing-sujet` (`globals.css`) ; la flèche dit
-                qu'on part vers une liste, comme sur les autres liens de l'accueil. */}
+              {/* Teinte et survol dans `.landing-sujet` (`globals.css`). */}
               <Link
                 href={`/dossiers-legislatifs#theme=${slug}`}
                 title={nomComplet !== libelle ? nomComplet : undefined}
                 className="landing-sujet inline-flex items-center rounded-full"
-                style={{ ...STYLE_PASTILLE, paddingRight: "clamp(0.6rem, 1vw, 0.8rem)" }}
+                style={STYLE_PASTILLE}
               >
                 <Icone aria-hidden strokeWidth={1.75} style={{ width: 16, height: 16, flex: "none", color: "var(--primary)" }} />
                 {libelle}
-                <ArrowRight aria-hidden strokeWidth={2} style={{ width: 14, height: 14, flex: "none", color: "var(--primary)" }} />
               </Link>
             </li>
           )

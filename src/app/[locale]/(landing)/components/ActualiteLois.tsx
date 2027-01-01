@@ -17,6 +17,7 @@ import { getStatusBadgeClass } from "@/lib/status-mapping"
 import { titreDossier, titreTraduit } from "@/lib/titre-dossier"
 import { AIBadgeTitre } from "@/app/[locale]/(app)/dossiers-legislatifs/[uid]/resume-ia/AICardElements"
 import { CarrouselActualite } from "./CarrouselActualite"
+import { EnteteActualite } from "./EnteteActualite"
 
 /**
  * « Les lois dans l'actualité », juste sous le hero : jusqu'à dix vrais textes, ceux qui
@@ -239,19 +240,12 @@ export async function ActualiteLois({ locale }: { locale: string }) {
         point={t.raw("point") as string}
         arreter={t("arreter")}
         reprendre={t("reprendre")}
-        // Le titre et sa règle sur une seule ligne, à gauche des flèches, plus discrets que
-        // les titres des sections numérotées, qu'ils ne doivent pas concurrencer (retours
-        // d'Alex du 2026-11-22). La ligne passe à la ligne sur un écran étroit.
         entete={
-          <h2 style={{ fontSize: "1rem", lineHeight: 1.5, fontWeight: 400 }}>
-            <span style={{ fontWeight: 700, fontSize: "1.0625rem", letterSpacing: "-0.01em" }}>{t("titre")}</span>
-            {titresTraduits && (
-              <span style={{ display: "inline-block", marginLeft: 8, verticalAlign: "1px" }}>
-                <AIBadgeTitre pluriel />
-              </span>
-            )}
-            <span className="text-muted-foreground"> · {t("sousTitre", { jours: JOURS_ACTUALITE })}</span>
-          </h2>
+          <EnteteActualite
+            titre={t("titre")}
+            sousTitre={t("sousTitre", { jours: JOURS_ACTUALITE })}
+            badge={titresTraduits ? <AIBadgeTitre pluriel /> : null}
+          />
         }
       >
         {lois.map((loi) => {

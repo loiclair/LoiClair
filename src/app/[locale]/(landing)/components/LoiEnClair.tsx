@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server"
 import { BadgeIA, Carte, Ligne, SectionIllustree, Surface, TexteSection } from "./Maquettes"
 
 /**
- * Section 02 « Les lois » de la landing : « Comprendre une loi en deux minutes », maquette
+ * Section « Les lois » de la landing : « Comprendre une loi en deux minutes », maquette
  * à gauche. Rendue par `(landing)/page.tsx`, après `PourVousSection`.
  *
  * La maquette est celle de la v8 approuvée (`mockups/landing-benefices/`), retenue par
@@ -35,13 +35,13 @@ export async function LoiEnClair({ locale }: { locale: string }) {
     getTranslations({ locale, namespace: "resumeIA" }),
   ])
 
-  // Le texte officiel : quinze lignes serrées, dont une courte, comme un alinéa qui finit.
-  const lignesOfficielles = [100, 96, 100, 92, 98, 100, 88, 97, 100, 94, 60, 100, 95, 99, 72]
+  // Le texte officiel : quinze lignes serrées, dont deux courtes, comme un alinéa qui finit.
+  // Les sept dernières ne s'affichent pas sur téléphone, où les cartes s'empilent.
+  const lignesOfficielles = [100, 96, 100, 92, 98, 100, 88, 70]
+  const lignesGrandEcran = [100, 94, 97, 100, 95, 99, 72]
 
   return (
     <SectionIllustree
-      numero={2}
-      surTitre={t("surTitre")}
       inverse
       texte={<TexteSection titre={t("titre")} texte={t("texte")} liens={[{ libelle: t("lien"), href: "/dossiers-legislatifs" }]} />}
       visuel={
@@ -60,6 +60,11 @@ export async function LoiEnClair({ locale }: { locale: string }) {
                 {lignesOfficielles.map((l, i) => (
                   <Ligne key={i} largeur={l} hauteur={5} />
                 ))}
+                <span className="grid max-sm:hidden" style={{ gap: 5 }}>
+                  {lignesGrandEcran.map((l, i) => (
+                    <Ligne key={i} largeur={l} hauteur={5} />
+                  ))}
+                </span>
               </div>
             </Carte>
             {/* La flèche dorée, celle des contenus écrits par une IA : vers la droite au

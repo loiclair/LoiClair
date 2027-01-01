@@ -84,8 +84,7 @@ export async function BilanAccueil({ locale }: { locale: string }) {
             <span
               style={{
                 display: "inline-block", backgroundColor: OR, color: "#1C1917", borderRadius: 999,
-                padding: "3px 11px", fontSize: 12, fontWeight: 700, letterSpacing: "0.06em",
-                textTransform: "uppercase", marginBottom: 16,
+                padding: "3px 11px", fontSize: 13, fontWeight: 700, marginBottom: 16,
               }}
             >
               {t("badge", { annee: BILAN_ACCUEIL_ANNEE })}

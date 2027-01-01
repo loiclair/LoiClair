@@ -3,7 +3,7 @@
 /**
  * Formulaire d'inscription à la newsletter : adresse, consentement, Turnstile,
  * puis `POST /api/newsletter/subscribe` et redirection vers /newsletter/merci.
- * Appelé par /newsletter (variante `carte`) et /about (variante `light`).
+ * Appelé par /newsletter (variante `carte`), /about et l'accueil (variante `light`).
  */
 import { useState } from "react"
 import { useTranslations } from "next-intl"
@@ -14,7 +14,7 @@ import { useTurnstile } from "@/hooks/useTurnstile"
 interface NewsletterFormProps {
   /**
    * carte = dans la carte de /newsletter, papier crème dans les deux thèmes ·
-   * light = pill bordée sur le fond de /about, qui suit le thème
+   * light = pill bordée sur le fond de /about ou de l'accueil, qui suit le thème
    */
   variant: "carte" | "light"
 }
@@ -41,8 +41,9 @@ const ANNEAU_FOCUS = "#B8862F"
 // sur le fond de /about.
 const BORD_PILL = { carte: "#E2DACB", light: "#E7E5E4" }
 // Message d'erreur : un rouge foncé sur la crème de la carte, qui ne change pas avec
-// le thème.
-const ROUGE_ERREUR = { carte: "#B91C1C", light: "#ef4444" }
+// le thème. Ailleurs, il suit le fond (globals.css) : le rouge vif ne fait que 3,2:1 sur
+// le beige de /about, le rouge foncé se perd sur le brun de l'accueil.
+const ROUGE_ERREUR = { carte: "#B91C1C", light: "var(--nl-erreur)" }
 
 export default function NewsletterForm({ variant }: NewsletterFormProps) {
   const t = useTranslations("newsletter")
@@ -158,16 +159,19 @@ export default function NewsletterForm({ variant }: NewsletterFormProps) {
           alignItems: "center",
           background: "#fff",
           borderRadius: "9999px",
-          padding: empile ? "0.6875rem 1.375rem" : "6px 6px 6px 1.5rem",
+          padding: empile ? 0 : "6px 6px 6px 0",
           border: `1.5px solid ${champActif ? ANNEAU_FOCUS : BORD_PILL[variant]}`,
           boxShadow: champActif ? `0 0 0 2px ${ANNEAU_FOCUS}` : "none",
           transition: "border-color 0.15s, box-shadow 0.15s",
         }}
       >
         {/* Le placeholder disparaît à la saisie et ne vaut pas un nom pour tous
-            les lecteurs d'écran : le champ porte son `aria-label`. */}
+            les lecteurs d'écran : le champ porte son `aria-label`. Les marges de la pill
+            sont dans le champ, qui la remplit : tout ce qu'on touche d'elle ouvre la
+            saisie. Couleur de l'exemple : `.nl-champ` (globals.css). */}
         <input
           type="email"
+          className="nl-champ"
           autoComplete="email"
           aria-label={t("emailLabel")}
           placeholder={t("emailPlaceholder")}
@@ -185,15 +189,18 @@ export default function NewsletterForm({ variant }: NewsletterFormProps) {
             background: "transparent",
             color: "#1C1917",
             minWidth: 0,
-            padding: "0.25rem 0",
+            height: empile ? 52 : 46,
+            borderRadius: 9999,
+            padding: empile ? "0 1.375rem" : "0 0.75rem 0 1.5rem",
           }}
         />
         {!empile && bouton}
       </div>
       {empile && bouton}
 
-      {/* Consentement RGPD */}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", maxWidth: "22rem", textAlign: "left", marginTop: variant === "carte" ? "0.375rem" : 0 }}>
+      {/* Consentement RGPD : une ligne de 44 px au moins, dont le libellé prend toute la
+          hauteur, pour que le doigt coche sans viser la case. */}
+      <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", minHeight: 44, maxWidth: "24rem", textAlign: "left" }}>
         <input
           type="checkbox"
           id={`nl-consent-${variant}`}
@@ -201,9 +208,9 @@ export default function NewsletterForm({ variant }: NewsletterFormProps) {
           onChange={(e) => setConsent(e.target.checked)}
           disabled={status === "loading"}
           style={{
-            width: 14,
-            height: 14,
-            margin: "2px 0 0 0",
+            width: 20,
+            height: 20,
+            margin: 0,
             accentColor: "#D4A54A",
             flexShrink: 0,
             cursor: "pointer",
@@ -216,6 +223,7 @@ export default function NewsletterForm({ variant }: NewsletterFormProps) {
             color: TEXTE_DISCRET[variant],
             lineHeight: 1.55,
             cursor: "pointer",
+            paddingBlock: 13,
           }}
         >
           {t("consentLabel")}{" "}
@@ -225,6 +233,10 @@ export default function NewsletterForm({ variant }: NewsletterFormProps) {
               color: LIEN_DISCRET[variant],
               textDecoration: "underline",
               textUnderlineOffset: "2px",
+              // Zone de tap agrandie surtout vers le bas : au-dessus, elle prendrait les
+              // appuis destinés à la case.
+              whiteSpace: "nowrap",
+              padding: "6px 0 23px",
             }}
           >
             {t("privacyLink")}
@@ -233,17 +245,14 @@ export default function NewsletterForm({ variant }: NewsletterFormProps) {
       </div>
 
       {/* Erreur */}
-      {/* Dans la carte, la place de l'erreur est réservée (deux lignes, `3em` à
-          l'interligne 1,5) : sinon la carte grandissait à son apparition. Deux
-          lignes, parce que le message le plus long (« La vérification de sécurité
-          n'a pas abouti… », 78 caractères) en prend deux sur téléphone. L'élément
-          reste dans la page, vide, pour que `role="alert"` annonce son contenu
-          quand il change. Sur /about, l'erreur n'apparaît qu'au besoin. */}
-      {(empile || status === "error") && (
-        <p role="alert" style={{ fontSize: "0.72rem", lineHeight: 1.5, minHeight: empile ? "3em" : undefined, color: ROUGE_ERREUR[variant], margin: 0 }}>
-          {status === "error" ? errorMsg : null}
-        </p>
-      )}
+      {/* La place de l'erreur est réservée (deux lignes, `3em` à l'interligne 1,5) :
+          sinon le formulaire grandissait à son apparition. Deux lignes, parce que le
+          message le plus long (« La vérification de sécurité n'a pas abouti… »,
+          78 caractères) en prend deux sur téléphone. L'élément reste dans la page,
+          vide, pour que `role="alert"` annonce son contenu quand il change. */}
+      <p role="alert" style={{ fontSize: "0.72rem", lineHeight: 1.5, minHeight: "3em", color: ROUGE_ERREUR[variant], margin: 0 }}>
+        {status === "error" ? errorMsg : null}
+      </p>
 
       {/* Widget Turnstile invisible — rendu programmatique via le hook */}
       <div ref={setTurnstileContainer} />

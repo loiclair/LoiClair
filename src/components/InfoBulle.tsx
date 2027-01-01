@@ -15,11 +15,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  *  court-circuitent les gestionnaires internes de Radix (`composeEventHandlers` les saute), qui
  *  sinon refermeraient la bulle au même tap : appui, sortie du doigt et clic la ferment tous.
  *  `couleurs` sert hors du bandeau sombre (cartes de la fiche élu, élu du jour de l'accueil) :
- *  sans elle, l'icône garde les couleurs du bandeau, pâles sur fond clair. */
-export function InfoBulle({ ariaLabel, texte, couleurs = { repos: 'var(--bandeau-texte-pale)', actif: 'var(--bandeau-texte)' } }: {
+ *  sans elle, l'icône garde les couleurs du bandeau, pâles sur fond clair.
+ *  `grandeCible` porte la zone de tap de 20 à 44 px (accueil), là où rien d'autre ne se
+ *  touche autour. */
+export function InfoBulle({ ariaLabel, texte, couleurs = { repos: 'var(--bandeau-texte-pale)', actif: 'var(--bandeau-texte)' }, grandeCible = false }: {
   ariaLabel: string;
   texte: string;
   couleurs?: { repos: string; actif: string };
+  grandeCible?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -58,8 +61,8 @@ export function InfoBulle({ ariaLabel, texte, couleurs = { repos: 'var(--bandeau
             display: 'inline-flex',
             alignItems: 'center',
             // Zone de tap élargie sans décaler le titre : le padding est repris par la marge.
-            padding: '4px',
-            margin: '-4px',
+            padding: grandeCible ? 16 : 4,
+            margin: grandeCible ? -16 : -4,
             color: hovered || open ? couleurs.actif : couleurs.repos,
             background: 'transparent',
             border: 'none',

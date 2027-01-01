@@ -51,7 +51,7 @@ export async function BandeFinale({ locale }: { locale: string }) {
         <Link
           href="/dossiers-legislatifs"
           className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground"
-          style={{ marginTop: "1.75rem", gap: 8, padding: "0.8rem 1.3rem", fontSize: "0.9375rem", fontWeight: 600, lineHeight: 1 }}
+          style={{ marginTop: "1.75rem", minHeight: 44, gap: 8, paddingInline: "1.3rem", fontSize: "0.9375rem", fontWeight: 600, lineHeight: 1 }}
         >
           {tLoi("lien")}
           <ArrowRight aria-hidden style={{ width: 16, height: 16 }} />

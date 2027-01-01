@@ -7,14 +7,16 @@ import { FACTS_ARTICLES } from "@/lib/facts-registry"
 import { ECHELLE_HEMICYCLE } from "@/lib/hemicycle"
 import { POSITIONS_SIEGES } from "@/lib/hemicycle-sieges"
 import { getDernierScrutinNominatif } from "@/lib/landing-queries"
+import { BoutonMesElus } from "./BoutonMesElus"
 import { BadgeIA, Carte, Ligne, SectionIllustree, Surface, TexteSection } from "./Maquettes"
 
 /**
- * Sections 03 à 06 de la landing, chacune un bénéfice pour le lecteur avec sa maquette
+ * Quatre des six sections illustrées de la landing, chacune un bénéfice pour le lecteur avec sa maquette
  * figurée (D-207) : « Les débats » (`DebatsSection`), « Les votes » (`VotesSection`),
  * « Les chiffres » (`ChiffresSection`) et « Vos élus » (`ElusSection`). Rendues par
- * `(landing)/page.tsx` après `PourVousSection` (01) et `LoiEnClair` (02), maquette à
- * droite pour les numéros impairs, à gauche pour les pairs.
+ * `(landing)/page.tsx` après `PourVousSection` et `LoiEnClair`, maquette tour à tour à
+ * droite et à gauche. Sur téléphone, les votes et les chiffres ne gardent que leur première
+ * carte, pour raccourcir la page.
  *
  * Les intitulés des maquettes sont ceux du site (`resumeIA`, `scrutinVotes`, `elus`,
  * `etatDesLieux`, `kpisHub`) ou de `landing.maquettes`, le contenu est figuré par des
@@ -33,12 +35,12 @@ const NEUTRE = "color-mix(in srgb, var(--muted-foreground) 45%, transparent)"
 /** Teinte légère d'une couleur sur le fond de carte, valable en thème clair et sombre. */
 const teinte = (couleur: string, part: number) => `color-mix(in srgb, ${couleur} ${part}%, transparent)`
 
-/** Intitulé d'une carte de maquette, en petites capitales grises. */
+/** Intitulé d'une carte de maquette, en petit et gris. */
 function Intitule({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
     <span
       className="text-muted-foreground"
-      style={{ display: "block", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", ...style }}
+      style={{ display: "block", fontSize: 12, fontWeight: 700, ...style }}
     >
       {children}
     </span>
@@ -73,7 +75,7 @@ function Portrait({ taille }: { taille: number }) {
 }
 
 // ---------------------------------------------------------------------------
-// 03 Les débats
+// Les débats
 // ---------------------------------------------------------------------------
 
 /** Une colonne d'arguments figurés : l'icône du camp, son libellé, trois arguments. */
@@ -108,8 +110,6 @@ export async function DebatsSection({ locale }: { locale: string }) {
   ])
   return (
     <SectionIllustree
-      numero={3}
-      surTitre={t("surTitre")}
       texte={<TexteSection titre={t("titre")} texte={t("texte")} liens={[{ libelle: t("lien"), href: "/dossiers-legislatifs" }]} />}
       visuel={
         <Surface>
@@ -137,7 +137,7 @@ export async function DebatsSection({ locale }: { locale: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// 04 Les votes
+// Les votes
 // ---------------------------------------------------------------------------
 
 // Cadre du dessin, celui de `Scrutins/[uid]/HemicycleVote.tsx` : le plan normalisé tient
@@ -171,20 +171,18 @@ export async function VotesSection({ locale }: { locale: string }) {
   const plan = POSITIONS_SIEGES.AN
   return (
     <SectionIllustree
-      numero={4}
-      surTitre={t("surTitre")}
       inverse
       texte={
         <TexteSection
           titre={t("titre")}
           texte={t("texte")}
-          liens={[{ libelle: t("lien"), href: scrutin ? `/Scrutins/${scrutin}` : "/dossiers-legislatifs" }]}
+          liens={scrutin ? [{ libelle: t("lien"), href: `/Scrutins/${scrutin}` }] : []}
         />
       }
       visuel={
         <Surface>
           {/* L'hémicycle du résultat et ses trois positions, puis les élus qui ont voté
-            contre leur groupe et le bouton de partage du vote. Une colonne sous 560 px. */}
+            contre leur groupe et le bouton de partage du vote, absents sur téléphone. */}
           <div aria-hidden className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 8 }}>
             <Carte>
               <Intitule>{tMaquettes("resultat")}</Intitule>
@@ -199,7 +197,7 @@ export async function VotesSection({ locale }: { locale: string }) {
                 <Pastille>{tElus("votePositionAbstention")}</Pastille>
               </div>
             </Carte>
-            <Carte>
+            <Carte classe="max-sm:hidden">
               <Intitule>{tMaquettes("dissidents")}</Intitule>
               <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
                 {[[70, 40], [62, 46], [76, 36]].map(([a, b], i) => (
@@ -228,7 +226,7 @@ export async function VotesSection({ locale }: { locale: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// 05 Les chiffres
+// Les chiffres
 // ---------------------------------------------------------------------------
 
 /** Tuile du tableau de bord figuré : un contenu en haut, deux lignes dessous. */
@@ -274,8 +272,6 @@ export async function ChiffresSection({ locale }: { locale: string }) {
 
   return (
     <SectionIllustree
-      numero={5}
-      surTitre={t("surTitre")}
       texte={
         <TexteSection
           titre={t("titre")}
@@ -290,7 +286,8 @@ export async function ChiffresSection({ locale }: { locale: string }) {
         <Surface>
           {/* À gauche le tableau de bord, dont la première tuile porte le vrai taux de
             promulgation, sa question au-dessus ; à droite la liste des faits, chacun une
-            question, puis ce que chaque page de chiffre dit à côté du résultat. */}
+            question, puis ce que chaque page de chiffre dit à côté du résultat. Sur
+            téléphone, le tableau de bord seul. */}
           <div aria-hidden className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 8 }}>
             <Carte>
               <Intitule>{tEdl("pageTitle")}</Intitule>
@@ -320,7 +317,7 @@ export async function ChiffresSection({ locale }: { locale: string }) {
                 </Tuile>
               </div>
             </Carte>
-            <Carte>
+            <Carte classe="max-sm:hidden">
               <Intitule>{tHub("pageTitle")}</Intitule>
               <div style={{ marginTop: 4 }}>
                 {[[92, 60], [86, 48], [90, 66], [80, 52]].map(([a, b], i) => (
@@ -348,7 +345,7 @@ export async function ChiffresSection({ locale }: { locale: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// 06 Vos élus
+// Vos élus
 // ---------------------------------------------------------------------------
 
 export async function ElusSection({ locale }: { locale: string }) {
@@ -365,15 +362,13 @@ export async function ElusSection({ locale }: { locale: string }) {
   ]
   return (
     <SectionIllustree
-      numero={6}
-      surTitre={t("surTitre")}
       inverse
       texte={
         <TexteSection
           titre={t("titre")}
           texte={t("texte")}
           garde={t("garde")}
-          liens={[{ libelle: t("lien"), href: "/les-elus" }]}
+          action={<BoutonMesElus libelle={t("lien")} />}
         />
       }
       visuel={

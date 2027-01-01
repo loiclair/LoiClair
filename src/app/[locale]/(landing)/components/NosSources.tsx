@@ -34,11 +34,11 @@ export async function NosSources({ locale }: { locale: string }) {
       </ul>
       <Link
         href="/about#sources"
-        className="inline-flex items-center hover:underline"
-        style={{ marginTop: "0.75rem", gap: 6, fontSize: "0.875rem", fontWeight: 600, color: "var(--primary)" }}
+        className="accueil-lien"
+        style={{ marginTop: "0.25rem" }}
       >
         {t("s5SourcesDetail")}
-        <ArrowRight aria-hidden style={{ width: 14, height: 14 }} />
+        <ArrowRight aria-hidden />
       </Link>
     </section>
   )

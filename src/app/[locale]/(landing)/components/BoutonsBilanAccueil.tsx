@@ -2,7 +2,7 @@
 
 // Les deux boutons de la section « Leur année 2026 au Parlement » de l'accueil : « Trouver
 // mes élus » ouvre la fenêtre `TrouverMonDeputeModal` (montée par la mise en page de
-// l'accueil, comme pour `TrouverLeVotre`), « Classement 2026 » mène à `/Activite/2026`,
+// l'accueil, comme pour `BoutonMesElus`), « Classement 2026 » mène à `/Activite/2026`,
 // et un lien discret dessous mène à la liste de tous les élus (`/les-elus`).
 // Entrées : les libellés déjà traduits et l'année. Appelant : `BilanAccueil.tsx`.
 
@@ -30,7 +30,7 @@ export function BoutonsBilanAccueil({
         href="/les-elus"
         prefetch={false}
         className="inline-flex items-center text-muted-foreground hover:text-foreground underline-offset-4 hover:underline transition-colors"
-        style={{ marginTop: 16, gap: 2, fontSize: 15 }}
+        style={{ marginTop: 6, minHeight: 44, gap: 2, fontSize: 15 }}
       >
         {tousLesElus}
         <ChevronRight aria-hidden style={{ width: 16, height: 16 }} />

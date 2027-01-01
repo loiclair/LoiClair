@@ -5,10 +5,10 @@ import { ACTIVE_BASE, BASE_PILL_STYLE } from "@/lib/pastille-or"
 import { BadgeIA, Carte, Ligne, SectionIllustree, Surface, TexteSection } from "./Maquettes"
 
 /**
- * Section 01 « Pour vous » de la landing : « Ce que les lois changent pour vous ». Elle
+ * Section « Pour vous » de la landing : « Ce que les lois changent pour vous ». Elle
  * présente la page « Ce qui me concerne » et la section « Ce qui change pour vous » de
  * chaque fiche de texte. Rendue par `(landing)/page.tsx`, première des six sections
- * numérotées, maquette à droite.
+ * illustrées, maquette à droite.
  *
  * La ligne au cadenas porte la promesse de confidentialité (D-243) : la situation reste
  * dans le navigateur, le site ne la reçoit jamais. Le texte ne dit pas « chaque loi » :
@@ -40,8 +40,6 @@ export async function PourVousSection({ locale }: { locale: string }) {
 
   return (
     <SectionIllustree
-      numero={1}
-      surTitre={t("surTitre")}
       texte={
         <TexteSection
           titre={t("titre")}
