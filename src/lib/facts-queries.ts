@@ -951,3 +951,452 @@ export async function getCumulMandats(): Promise<CumulMandatsResult> {
     ),
   }
 }
+
+// ──────────────────────────────────────────────────────────────────────
+// Présence et interventions en commission (/Facts/commissions)
+// ──────────────────────────────────────────────────────────────────────
+
+export type CommissionActeur = {
+  uid: string
+  prenom: string | null
+  nom: string | null
+  chambre: "AN" | "SN"
+  groupe: string | null
+  nb_commission_presences: number | null
+  nb_interventions_commission: number
+  interv_non_applicable: boolean
+  est_president_chambre: boolean
+  est_president_groupe: boolean
+  jours_actifs: number
+  /** Part (%) des présences en réunion de cet élu (AN) sans compte rendu écrit. */
+  pctSansCrEcrit: number | null
+}
+
+export type CommissionCouverture = {
+  uid: string
+  libelle: string
+  nbTotal: number
+  nbVideo: number
+  /** Part des comptes rendus avec texte écrit (sans renvoi vidéo), en % arrondi à l'entier. */
+  pctEcrit: number
+  /** Part des comptes rendus renvoyant au portail vidéo, en % arrondi à l'entier. */
+  pctVideo: number
+}
+
+export type ConcentrationParole = {
+  /** Nombre d'élus dans les 10 % les plus loquaces (arrondi à l'entier, min 1). */
+  top10Count: number
+  /** Part (%) de toutes les interventions de la chambre concentrée par ce top 10 %. */
+  top10Pct: number
+  /** Élus présents à >= 100 réunions qui interviennent moins d'1 fois toutes les 5 réunions (< 0,2). */
+  silentCount: number
+  /** Nombre total d'élus présents à >= 100 réunions (base du pourcentage). */
+  pres100Count: number
+  /** Part (%) d'élus présents (>= 100 réunions) peu loquaces (< 0,2 intervention/réunion). */
+  silentPct: number
+}
+
+export type CommissionsStatsResult = {
+  deputes: CommissionActeur[]
+  senateurs: CommissionActeur[]
+  presencesAN: number[]
+  presencesSN: number[]
+  interventionsAN: number[]
+  interventionsSN: number[]
+  meanPresencesAN: number
+  meanPresencesSN: number
+  medianPresencesAN: number
+  medianPresencesSN: number
+  meanInterventionsAN: number
+  meanInterventionsSN: number
+  medianInterventionsAN: number
+  medianInterventionsSN: number
+  nbIntervNonApplicableSN: number
+  reunionsAN: number
+  reunionsSN: number
+  /** Nombre moyen de réunions tenues par une commission permanente sur la période. */
+  moyReunionsComperAN: number
+  moyReunionsComperSN: number
+  /** Semaines d'activité des commissions (>= 5 réunions dans la chambre), hors trêves. */
+  semainesActivesAN: number
+  semainesActivesSN: number
+  /** Réunions par semaine d'activité (hors trêves) : rythme moyen d'un élu et d'une commission permanente. */
+  presParSemaineAN: number
+  presParSemaineSN: number
+  comperParSemaineAN: number
+  comperParSemaineSN: number
+  intervParSemaineAN: number
+  intervParSemaineSN: number
+  /** Interventions par réunion où l'élu est présent (AN écrit seul et Sénat). */
+  intervParReunionAN: number
+  medianIntervParReunionAN: number
+  intervParReunionSN: number
+  medianIntervParReunionSN: number
+  /** Concentration de la parole et part des présents peu loquaces (élus >= 180 j). */
+  concentrationAN: ConcentrationParole
+  concentrationSN: ConcentrationParole
+  crAN: { total: number; video: number; pctVideo: number }
+  crSN: { total: number; video: number; pctVideo: number }
+  couvertureComperAN: CommissionCouverture[]
+  organes: Record<string, { libelle: string; couleur: string | null }>
+}
+
+/**
+ * Présences et interventions en commission des parlementaires en exercice (hors
+ * ministres), lues sur `activite_elus_mv` pour rester strictement alignées avec
+ * `/Activite` et les fiches élus (fenêtres de mandat, jours retirés, présidents
+ * de commission non applicables).
+ *
+ * Complété par les agrégats de `commission_reunions` et `commission_comptes_rendus`
+ * (volume de réunions et part de renvois vidéo par commission permanente à
+ * l'Assemblée). Appelé par `/Facts/commissions` et le MCP (`chiffres.ts`).
+ */
+export async function getCommissionsStats(): Promise<CommissionsStatsResult> {
+  type ActeurRow = {
+    uid: string
+    prenom: string | null
+    nom: string | null
+    chambre: string
+    groupe: string | null
+    nb_commission_presences: number | null
+    nb_interventions_commission: number | null
+    interv_non_applicable: boolean | null
+    est_president_chambre: boolean | null
+    est_president_groupe: boolean | null
+    jours_actifs: number | null
+  }
+  type ReunionAggRow = { chambre: string; nb: number }
+  type CrAggRow = { chambre: string; total: number; video: number }
+  type ComperCrRow = {
+    uid: string
+    libelle: string | null
+    libelle_abrege: string | null
+    total: number
+    video: number
+  }
+
+  const [acteursRows, reunionsRows, crRows, comperRows, comperReunionsANRows, comperReunionsSNRows, semainesActivesRows, deputesComperRows] = await Promise.all([
+    sql<ActeurRow[]>`
+      select uid, prenom, nom, chambre, groupe,
+        nb_commission_presences,
+        coalesce(nb_interventions_commission, 0)::int as nb_interventions_commission,
+        coalesce(interv_non_applicable, false) as interv_non_applicable,
+        coalesce(est_president_chambre, false) as est_president_chambre,
+        coalesce(est_president_groupe, false) as est_president_groupe,
+        coalesce(jours_actifs, 0)::int as jours_actifs
+      from activite_elus_mv
+      order by nom, prenom, uid`,
+    sql<ReunionAggRow[]>`
+      select chambre, count(*)::int as nb
+      from commission_reunions
+      group by chambre
+      order by chambre`,
+    sql<CrAggRow[]>`
+      select chambre,
+        count(*)::int as total,
+        count(*) filter (where renvoi_video)::int as video
+      from commission_comptes_rendus
+      group by chambre
+      order by chambre`,
+    sql<ComperCrRow[]>`
+      select o.uid, o.libelle, o.libelle_abrege,
+        count(*)::int as total,
+        count(*) filter (where cr.renvoi_video)::int as video
+      from commission_comptes_rendus cr
+      inner join organes o on o.uid = cr.organe_ref
+      where cr.chambre = 'AN'
+        and o.code_type = 'COMPER'
+        and o.date_fin is null
+      group by o.uid, o.libelle, o.libelle_abrege
+      order by o.uid`,
+    sql<{ organe_ref: string; nb: number }[]>`
+      select r.organe_ref, count(*)::int as nb
+      from commission_reunions r
+      inner join organes o on o.uid = r.organe_ref
+      where r.chambre = 'AN'
+        and o.code_type = 'COMPER'
+        and o.date_fin is null
+      group by r.organe_ref
+      order by r.organe_ref`,
+    sql<{ organe_ref: string; nb: number }[]>`
+      select organe_ref, count(*)::int as nb
+      from commission_reunions
+      where chambre = 'SEN'
+        and type_reunion = 'COM_PERMANENTE'
+        and organe_ref is not null
+      group by organe_ref
+      order by organe_ref`,
+    sql<{ chambre: string; nb_semaines: number }[]>`
+      select chambre, count(*)::int as nb_semaines
+      from (
+        select chambre, date_trunc('week', date_reunion)::date as sem
+        from commission_reunions
+        where date_reunion <= current_date
+        group by chambre, 2
+        having count(*) >= 5
+      ) s
+      group by chambre
+      order by chambre`,
+    sql<{ acteur_uid: string; total_pres: number; sans_cr_ecrit: number }[]>`
+      with cr_par_jour as (
+        select organe_ref, date_debut,
+          bool_or(not renvoi_video and nb_orateurs > 0) as a_ecrit,
+          bool_or(renvoi_video) as a_video
+        from commission_comptes_rendus
+        where chambre = 'AN'
+        group by organe_ref, date_debut
+      )
+      select p.acteur_uid,
+        count(*)::int as total_pres,
+        count(*) filter (where c.organe_ref is null or (c.a_video and not c.a_ecrit))::int as sans_cr_ecrit
+      from commission_presences p
+      inner join commission_reunions r on r.uid = p.reunion_uid
+      left join cr_par_jour c on c.organe_ref = r.organe_ref and c.date_debut = r.date_reunion
+      where r.chambre = 'AN'
+        and p.statut = 'present'
+        and r.date_reunion >= ${LEGISLATURE_17_START}::date
+      group by p.acteur_uid
+      order by p.acteur_uid`,
+  ])
+
+  const groupeUids = Array.from(
+    new Set(acteursRows.map((r) => r.groupe).filter((g): g is string => g !== null)),
+  )
+  const organes: Record<string, { libelle: string; couleur: string | null }> = {}
+  if (groupeUids.length > 0) {
+    const organesRows = await sql<
+      { uid: string; libelle: string | null; libelle_abrege: string | null; couleur_associee: string | null }[]
+    >`
+      select uid, libelle, libelle_abrege, couleur_associee
+      from organes
+      where uid = any(${groupeUids})
+      order by uid`
+    for (const o of organesRows) {
+      organes[o.uid] = {
+        libelle: o.libelle || o.libelle_abrege || o.uid,
+        couleur: o.couleur_associee,
+      }
+    }
+  }
+
+  const couvertureComperAN: CommissionCouverture[] = comperRows
+    .map((r) => {
+      const pctVideo = r.total > 0 ? Math.round((r.video / r.total) * 100) : 0
+      const pctEcrit = 100 - pctVideo
+      return {
+        uid: r.uid,
+        libelle: r.libelle_abrege || r.libelle || r.uid,
+        nbTotal: r.total,
+        nbVideo: r.video,
+        pctEcrit,
+        pctVideo,
+      }
+    })
+    .sort((a, b) => a.pctEcrit - b.pctEcrit || a.uid.localeCompare(b.uid))
+
+  const pctSansCrMap = new Map<string, number>()
+  for (const row of deputesComperRows) {
+    if (row.total_pres > 0) {
+      pctSansCrMap.set(row.acteur_uid, Math.round((row.sans_cr_ecrit / row.total_pres) * 100))
+    }
+  }
+
+  const acteurs: CommissionActeur[] = acteursRows
+    .filter((r): r is ActeurRow & { chambre: "AN" | "SN" } => r.chambre === "AN" || r.chambre === "SN")
+    .map((r) => ({
+      uid: r.uid,
+      prenom: r.prenom,
+      nom: r.nom,
+      chambre: r.chambre,
+      groupe: r.groupe,
+      nb_commission_presences: r.nb_commission_presences,
+      nb_interventions_commission: r.nb_interventions_commission ?? 0,
+      interv_non_applicable: Boolean(r.interv_non_applicable),
+      est_president_chambre: Boolean(r.est_president_chambre),
+      est_president_groupe: Boolean(r.est_president_groupe),
+      jours_actifs: r.jours_actifs ?? 0,
+      pctSansCrEcrit: r.chambre === "AN" ? (pctSansCrMap.get(r.uid) ?? null) : null,
+    }))
+
+  const deputes = acteurs.filter((a) => a.chambre === "AN")
+  const senateurs = acteurs.filter((a) => a.chambre === "SN")
+
+  const presencesAN = deputes
+    .map((a) => a.nb_commission_presences)
+    .filter((n): n is number => typeof n === "number")
+  const presencesSN = senateurs
+    .map((a) => a.nb_commission_presences)
+    .filter((n): n is number => typeof n === "number")
+
+  const interventionsAN = deputes
+    .filter((a) => !a.interv_non_applicable)
+    .map((a) => a.nb_interventions_commission)
+  const interventionsSN = senateurs
+    .filter((a) => !a.interv_non_applicable)
+    .map((a) => a.nb_interventions_commission)
+
+  const nbIntervNonApplicableSN = senateurs.filter((a) => a.interv_non_applicable).length
+
+  const reunionsAN = reunionsRows.find((r) => r.chambre === "AN")?.nb ?? 0
+  const reunionsSN = reunionsRows.find((r) => r.chambre === "SEN")?.nb ?? 0
+  const moyReunionsComperAN = mean(comperReunionsANRows.map((r) => r.nb))
+  const moyReunionsComperSN = mean(comperReunionsSNRows.map((r) => r.nb))
+  const semainesActivesAN = semainesActivesRows.find((r) => r.chambre === "AN")?.nb_semaines ?? 1
+  const semainesActivesSN = semainesActivesRows.find((r) => r.chambre === "SEN")?.nb_semaines ?? 1
+
+  // Rythmes par semaine d'activité (hors trêves parlementaires) sur les
+  // élus ayant >= 180 jours actifs (hors présidents de chambre).
+  const arrondi1 = (n: number) => Math.round(n * 10) / 10
+  const moyenneFlottante = (vals: number[]) =>
+    vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0
+
+  const dep180 = deputes.filter((a) => !a.est_president_chambre && a.jours_actifs >= 180)
+  const sen180 = senateurs.filter((a) => !a.est_president_chambre && a.jours_actifs >= 180)
+
+  const maxJoursAN = Math.max(...dep180.map((a) => a.jours_actifs), 1)
+  const maxJoursSN = Math.max(...sen180.map((a) => a.jours_actifs), 1)
+
+  const presParSemaineAN = arrondi1(
+    moyenneFlottante(
+      dep180
+        .filter((a) => typeof a.nb_commission_presences === "number" && a.jours_actifs > 0)
+        .map((a) => {
+          const semElu = semainesActivesAN * Math.min(1, a.jours_actifs / maxJoursAN)
+          return semElu > 0 ? (a.nb_commission_presences as number) / semElu : 0
+        }),
+    ),
+  )
+  const presParSemaineSN = arrondi1(
+    moyenneFlottante(
+      sen180
+        .filter((a) => typeof a.nb_commission_presences === "number" && a.jours_actifs > 0)
+        .map((a) => {
+          const semElu = semainesActivesSN * Math.min(1, a.jours_actifs / maxJoursSN)
+          return semElu > 0 ? (a.nb_commission_presences as number) / semElu : 0
+        }),
+    ),
+  )
+  const intervParSemaineAN = arrondi1(
+    moyenneFlottante(
+      dep180
+        .filter((a) => !a.interv_non_applicable && a.jours_actifs > 0)
+        .map((a) => {
+          const semElu = semainesActivesAN * Math.min(1, a.jours_actifs / maxJoursAN)
+          return semElu > 0 ? a.nb_interventions_commission / semElu : 0
+        }),
+    ),
+  )
+  const intervParSemaineSN = arrondi1(
+    moyenneFlottante(
+      sen180
+        .filter((a) => !a.interv_non_applicable && a.jours_actifs > 0)
+        .map((a) => {
+          const semElu = semainesActivesSN * Math.min(1, a.jours_actifs / maxJoursSN)
+          return semElu > 0 ? a.nb_interventions_commission / semElu : 0
+        }),
+    ),
+  )
+
+  const comperParSemaineAN = arrondi1(moyReunionsComperAN / semainesActivesAN)
+  const comperParSemaineSN = arrondi1(moyReunionsComperSN / semainesActivesSN)
+
+  const medianeFlottante = (vals: number[]) => {
+    if (vals.length === 0) return 0
+    const s = [...vals].sort((a, b) => a - b)
+    const mid = Math.floor(s.length / 2)
+    return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+  }
+
+  const ratiosIntervAN = dep180
+    .filter(
+      (a) =>
+        !a.interv_non_applicable &&
+        typeof a.nb_commission_presences === "number" &&
+        a.nb_commission_presences > 0,
+    )
+    .map((a) => a.nb_interventions_commission / (a.nb_commission_presences as number))
+  const intervParReunionAN = arrondi1(moyenneFlottante(ratiosIntervAN))
+  const medianIntervParReunionAN = arrondi1(medianeFlottante(ratiosIntervAN))
+
+  const ratiosIntervSN = sen180
+    .filter(
+      (a) =>
+        !a.interv_non_applicable &&
+        typeof a.nb_commission_presences === "number" &&
+        a.nb_commission_presences > 0,
+    )
+    .map((a) => a.nb_interventions_commission / (a.nb_commission_presences as number))
+  const intervParReunionSN = arrondi1(moyenneFlottante(ratiosIntervSN))
+  const medianIntervParReunionSN = arrondi1(medianeFlottante(ratiosIntervSN))
+
+  const calcConcentration = (rows: CommissionActeur[]): ConcentrationParole => {
+    const eligibles = rows.filter((a) => !a.interv_non_applicable)
+    const intervs = eligibles
+      .map((a) => a.nb_interventions_commission)
+      .sort((a, b) => b - a)
+    const total = intervs.reduce((acc, n) => acc + n, 0)
+    const top10Count = Math.max(1, Math.round(intervs.length * 0.1))
+    const top10Sum = intervs.slice(0, top10Count).reduce((acc, n) => acc + n, 0)
+    const top10Pct = total > 0 ? Math.round((top10Sum / total) * 100) : 0
+
+    const pres100 = eligibles.filter(
+      (a) => typeof a.nb_commission_presences === "number" && a.nb_commission_presences >= 100,
+    )
+    const silentCount = pres100.filter(
+      (a) => a.nb_interventions_commission / (a.nb_commission_presences as number) < 0.2,
+    ).length
+    const silentPct = pres100.length > 0 ? Math.round((silentCount / pres100.length) * 100) : 0
+
+    return { top10Count, top10Pct, silentCount, pres100Count: pres100.length, silentPct }
+  }
+  const concentrationAN = calcConcentration(dep180)
+  const concentrationSN = calcConcentration(sen180)
+
+  const crSummary = (chambre: "AN" | "SEN") => {
+    const row = crRows.find((r) => r.chambre === chambre)
+    const total = row?.total ?? 0
+    const video = row?.video ?? 0
+    const pctVideo = total > 0 ? Math.round((video / total) * 100) : 0
+    return { total, video, pctVideo }
+  }
+
+  return {
+    deputes,
+    senateurs,
+    presencesAN,
+    presencesSN,
+    interventionsAN,
+    interventionsSN,
+    meanPresencesAN: mean(presencesAN),
+    meanPresencesSN: mean(presencesSN),
+    medianPresencesAN: Math.round(median(presencesAN)),
+    medianPresencesSN: Math.round(median(presencesSN)),
+    meanInterventionsAN: mean(interventionsAN),
+    meanInterventionsSN: mean(interventionsSN),
+    medianInterventionsAN: Math.round(median(interventionsAN)),
+    medianInterventionsSN: Math.round(median(interventionsSN)),
+    nbIntervNonApplicableSN,
+    reunionsAN,
+    reunionsSN,
+    moyReunionsComperAN,
+    moyReunionsComperSN,
+    semainesActivesAN,
+    semainesActivesSN,
+    presParSemaineAN,
+    presParSemaineSN,
+    comperParSemaineAN,
+    comperParSemaineSN,
+    intervParSemaineAN,
+    intervParSemaineSN,
+    intervParReunionAN,
+    medianIntervParReunionAN,
+    intervParReunionSN,
+    medianIntervParReunionSN,
+    concentrationAN,
+    concentrationSN,
+    crAN: crSummary("AN"),
+    crSN: crSummary("SEN"),
+    couvertureComperAN,
+    organes,
+  }
+}

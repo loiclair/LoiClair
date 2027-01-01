@@ -837,7 +837,15 @@ export async function ActiviteContenu({ locale, annee, annees }: {
             l'Assemblée reste hors score, et les présidents de commission non notés. */}
         <p className="flex gap-3">
           <MessageSquare className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />
-          <span>{t('methodologyInterventionsCommission')}</span>
+          <span>
+            {t('methodologyInterventionsCommission')}{' '}
+            <Link
+              href="/Facts/commissions"
+              className="underline hover:text-foreground font-medium"
+            >
+              {t('methodologyCommissionsLink')}
+            </Link>
+          </span>
         </p>
         <p className="flex gap-3">
           <AlertCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />

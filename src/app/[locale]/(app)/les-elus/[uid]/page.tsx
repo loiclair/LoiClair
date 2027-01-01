@@ -150,6 +150,39 @@ async function presidenceCommission(
 }
 
 /**
+ * Part (%) des présences en commission de ce député (depuis le 18 juillet 2024)
+ * qui n'ont pas de compte rendu écrit (renvoi vidéo ou absence de CR). Retourne
+ * `pctSansCr` dès 1 % (affiché en gris sous 20 %, en alerte ambre dès 20 %).
+ */
+async function commissionVideoAlerte(
+  acteur: { uid?: string; est_depute_actuel?: boolean | null },
+): Promise<{ pctSansCr: number } | null> {
+  if (!acteur.est_depute_actuel || !acteur.uid) return null;
+  const [row] = await sql<{ total_pres: number; sans_cr_ecrit: number }[]>`
+    with cr_par_jour as (
+      select organe_ref, date_debut,
+        bool_or(not renvoi_video and nb_orateurs > 0) as a_ecrit,
+        bool_or(renvoi_video) as a_video
+      from commission_comptes_rendus
+      where chambre = 'AN'
+      group by organe_ref, date_debut
+    )
+    select count(*)::int as total_pres,
+      count(*) filter (where c.organe_ref is null or (c.a_video and not c.a_ecrit))::int as sans_cr_ecrit
+    from commission_presences p
+    inner join commission_reunions r on r.uid = p.reunion_uid
+    left join cr_par_jour c on c.organe_ref = r.organe_ref and c.date_debut = r.date_reunion
+    where p.acteur_uid = ${acteur.uid}
+      and r.chambre = 'AN'
+      and p.statut = 'present'
+      and r.date_reunion >= DATE '2024-07-18'`;
+  if (!row || row.total_pres === 0) return null;
+  const pctSansCr = Math.round((row.sans_cr_ecrit / row.total_pres) * 100);
+  if (pctSansCr < 1) return null;
+  return { pctSansCr };
+}
+
+/**
  * Le mandat que l'élu a quitté, pour la fiche d'un ancien élu (`estAncienElu`) :
  * la pastille « Ancien député » et, quand elle est connue, la date de fin. `null`
  * pour un élu en exercice, un ministre ou le Président de la République.
@@ -668,9 +701,10 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
     }
   }
 
-  const [libelleParOrgane, presidenceDeCommission] = await Promise.all([
+  const [libelleParOrgane, presidenceDeCommission, alerteVideoCommission] = await Promise.all([
     libellesOrganes(acteur.mandats),
     presidenceCommission(acteur, mandatsSenatRows),
+    commissionVideoAlerte(acteur),
   ]);
   const dateMandat = dateDuMandat(acteur as Parameters<typeof dateDuMandat>[0]);
   // La ligne de chambre reprend la date de l'en-tête (voir `dateDuMandat`) : sans
@@ -1157,6 +1191,7 @@ export default async function EluProfilePage({ params }: { params: Promise<{ loc
       fonctionBureau={fonctionBureau(acteur as Parameters<typeof fonctionBureau>[0])}
       presidenceGroupe={presidenceGroupe(acteur)}
       presidenceCommission={presidenceDeCommission}
+      commissionVideoWarning={alerteVideoCommission}
       anciennePresidence={anciennePresidence()}
       dateMandat={dateMandat}
       mandatTermine={termine}

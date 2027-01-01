@@ -152,6 +152,8 @@ interface Props {
    *  `page.tsx`, LOI-124) : libellé court dans la pastille, nom complet en infobulle
    *  quand on le connaît (Assemblée seulement). */
   presidenceCommission?: { court: string; long: string | null } | null;
+  /** Part (>= 1 %) des présences en commission de ce député sans CR écrit (gris < 20 %, ambre >= 20 %). */
+  commissionVideoWarning?: { pctSansCr: number } | null;
   /** Dernière présidence de groupe close dans la fenêtre de la chambre, nulle chez un
    *  président en fonction (`presidencePassee`). */
   anciennePresidence?: AnciennePresidence | null;
@@ -301,6 +303,7 @@ export default function EluProfileClient({
   fonctionBureau = null,
   presidenceGroupe = null,
   presidenceCommission = null,
+  commissionVideoWarning = null,
   anciennePresidence = null,
   dateMandat = null,
   mandatTermine = null,
@@ -1678,6 +1681,7 @@ export default function EluProfileClient({
                   metricRaw={metricRaw}
                   metricCount={metricCount}
                   sansClassement
+                  commissionVideoWarning={commissionVideoWarning}
                 />
               ))}
             </div>
@@ -1753,6 +1757,7 @@ export default function EluProfileClient({
                   metricValues={metricValues}
                   metricRaw={metricRaw}
                   metricCount={metricCount}
+                  commissionVideoWarning={commissionVideoWarning}
                 />
               ))}
             </div>
@@ -1930,7 +1935,23 @@ export default function EluProfileClient({
                   <p className="elu-chiffres-bloc">{t.rich('chiffreParolesSeance', { count: comptesMandat.nb_prises_parole, b: chiffre })}</p>
                 )}
                 {nbInterventionsCommission > 0 && (
-                  <p className="elu-chiffres-bloc">{t.rich('chiffreInterventionsCommission', { count: nbInterventionsCommission, b: chiffre })}</p>
+                  <p className="elu-chiffres-bloc">
+                    {t.rich('chiffreInterventionsCommission', { count: nbInterventionsCommission, b: chiffre })}
+                    {commissionVideoWarning && (
+                      <span
+                        className={
+                          commissionVideoWarning.pctSansCr >= 20
+                            ? 'block text-xs font-medium mt-1'
+                            : 'block text-xs text-muted-foreground mt-1'
+                        }
+                        style={commissionVideoWarning.pctSansCr >= 20 ? { color: '#b45309' } : undefined}
+                      >
+                        {t('commissionVideoNote', {
+                          pct: commissionVideoWarning.pctSansCr,
+                        })}
+                      </span>
+                    )}
+                  </p>
                 )}
               </div>
             )}

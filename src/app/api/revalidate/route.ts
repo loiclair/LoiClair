@@ -64,6 +64,7 @@ const PAGES_NOCTURNES = [
   '/Facts/amendements',
   '/Facts/budget/assemblee-nationale',
   '/Facts/budget/senat',
+  '/Facts/commissions',
   '/Facts/cumul-des-mandats',
   '/Facts/delais',
   '/Facts/loyaute',

@@ -236,6 +236,7 @@ const FACTS_ROUTES: Record<Exclude<FactsHref, "/Activite">, FactsRouteConfig> = 
   "/Facts/amendements": { titleKey: "amendementsTitle", ledeKey: "ledeAmendements", sourcePills: [SRC_AN, SRC_SENAT] },
   "/Facts/budget/assemblee-nationale": { titleKey: "budgetAssembleeTitle", ledeKey: "ledeBudgetAssemblee", sourcePills: [SRC_AN_COMPTES], hideUpdated: true },
   "/Facts/budget/senat": { titleKey: "budgetSenatTitle", ledeKey: "ledeBudgetSenat", sourcePills: [SRC_SENAT_COMPTES], hideUpdated: true },
+  "/Facts/commissions": { titleKey: "commissionsTitle", ledeKey: "ledeCommissions", sourcePills: [SRC_AN, SRC_SENAT] },
 }
 
 interface PageL2Config {

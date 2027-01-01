@@ -21,6 +21,7 @@ import { allerASection } from '@/components/BarreAncres';
 import type { RoleQuitte } from '@/lib/ancien-elu';
 import type { NatureMandat } from '@/lib/mandats-nationaux';
 import { InfoBulle } from '@/components/InfoBulle';
+import { AlertTriangle } from 'lucide-react';
 import { statutBulletColor, translateStatut } from '@/lib/statut';
 import { getDefinition } from '@/lib/definitions';
 import { formatJourNu } from '@/lib/jour-paris';
@@ -1210,6 +1211,7 @@ export function FonctionRow({
   metricRaw,
   metricCount,
   sansClassement = false,
+  commissionVideoWarning = null,
 }: {
   fonctionKey: FonctionKey;
   activiteScore: ActiviteScore;
@@ -1217,6 +1219,7 @@ export function FonctionRow({
   metricRaw: Record<MetricKey, string | null>;
   metricCount: Record<MetricKey, number | null>;
   sansClassement?: boolean;
+  commissionVideoWarning?: { pctSansCr: number } | null;
 }) {
   const t = useTranslations('elus');
   const fonction = ACTIVITE_FUNCTIONS[fonctionKey];
@@ -1277,6 +1280,25 @@ export function FonctionRow({
                     texte={t(chambre === 'AN' ? 'intervHorsScoreAssemblee' : 'intervNonApplicable')}
                     couleurs={COULEURS_INFO}
                   />
+                </span>
+              )}
+              {m === 'cpInterv' && chambre === 'AN' && commissionVideoWarning && (
+                <span
+                  className={
+                    commissionVideoWarning.pctSansCr >= 20
+                      ? 'inline-flex items-center gap-1 text-xs font-medium ml-1.5'
+                      : 'text-xs text-muted-foreground ml-1.5'
+                  }
+                  style={commissionVideoWarning.pctSansCr >= 20 ? { color: '#b45309' } : undefined}
+                >
+                  {commissionVideoWarning.pctSansCr >= 20 && (
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {t('commissionVideoShort', {
+                      pct: commissionVideoWarning.pctSansCr,
+                    })}
+                  </span>
                 </span>
               )}
             </span>

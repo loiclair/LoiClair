@@ -14,6 +14,7 @@ import {
   getParticipationMoyennes,
   getLoyauteMoyennes,
   getCumulMandats,
+  getCommissionsStats,
   getLoisPromulguees,
   delaisDepotPromulgation,
 } from '@/lib/facts-queries';
@@ -173,6 +174,21 @@ const EXTRACTEURS: Record<string, () => Promise<Record<string, unknown>>> = {
     sieges: SIEGES_SN,
     totaux: BUDGET_SN,
   }),
+  '/Facts/commissions': async () => {
+    const r = await getCommissionsStats();
+    return {
+      assemblee_presences_moyenne: r.meanPresencesAN,
+      assemblee_presences_mediane: r.medianPresencesAN,
+      senat_presences_moyenne: r.meanPresencesSN,
+      senat_presences_mediane: r.medianPresencesSN,
+      senat_interventions_moyenne: r.meanInterventionsSN,
+      senat_interventions_mediane: r.medianInterventionsSN,
+      assemblee_interventions_brut_moyenne: r.meanInterventionsAN,
+      assemblee_part_comptes_rendus_video_pct: r.crAN.pctVideo,
+      deputes_mesures: r.presencesAN.length,
+      senateurs_mesures: r.presencesSN.length,
+    };
+  },
 };
 
 export type SujetChiffres = {
